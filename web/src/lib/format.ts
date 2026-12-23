@@ -16,6 +16,7 @@ const signedWhole = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0, s
 const signedKg = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2, signDisplay: 'exceptZero' })
 
 export const formatWhole = (value: number) => whole.format(value)
+export const plural = (count: number, word: string) => `${formatWhole(count)} ${word}${count === 1 ? '' : 's'}`
 export const formatDecimal = (value: number) => oneDecimal.format(value)
 export const formatCompact = (value: number) => compact.format(value)
 export const formatPercent = (value: number) => `${percent.format(value)}%`

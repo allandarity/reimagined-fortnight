@@ -21,11 +21,25 @@ it('leads with how many lifts beat last time', async () => {
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('14–20 Dec 2026')
 })
 
+it('shows what is behind the number you pick', async () => {
+  renderPage(<WeekPage onWeek={() => {}} />, server)
+  expect(await screen.findByRole('tab', { name: /^Lifts up/ })).toHaveAttribute('aria-selected', 'true')
+  expect(screen.getByRole('heading', { name: 'Lift by lift' })).toBeVisible()
+  await userEvent.click(screen.getByRole('tab', { name: /^Volume/ }))
+  expect(await screen.findByRole('heading', { name: 'Volume by lift' })).toBeVisible()
+  expect(screen.queryByRole('heading', { name: 'Lift by lift' })).not.toBeInTheDocument()
+  // One stop for the tab key, the arrows go through the tiles
+  await userEvent.keyboard('{ArrowRight}')
+  expect(await screen.findByRole('tab', { name: /^Working sets/, selected: true })).toHaveFocus()
+})
+
 it('puts lifts that are ready for more weight first', async () => {
   renderPage(<WeekPage onWeek={() => {}} />, server)
-  const rows = within(await screen.findByRole('table', { name: 'What to aim for next' })).getAllByRole('row')
-  expect(rows[1]).toHaveTextContent('Squat (Barbell)102.5 kg × 8, 8100 kg × 12, 12More weight')
-  expect(rows[2]).toHaveTextContent('Overhead Press (Barbell)50 kg × 950 kg × 8More reps')
+  const rows = within(await screen.findByRole('list', { name: 'What to aim for next' })).getAllByRole('listitem')
+  expect(rows[0]).toHaveTextContent('Squat (Barbell)more weight102.5 kg × 8, 8')
+  expect(rows[1]).toHaveTextContent('Overhead Press (Barbell)50 kg × 9')
+  // Folded away until you open it
+  expect(rows[1]).toHaveTextContent('Last time50 kg × 8')
 })
 
 it('goes back a week but not past the last one', async () => {
@@ -55,10 +69,11 @@ it('shows the routine whose turn it is', async () => {
     'GET /routines': () => ({ ...routines, routines: [withPress] }),
   })
   expect(await screen.findByRole('link', { name: 'Lower B' })).toBeVisible()
-  const plan = screen.getByRole('table', { name: 'What to do' })
-  expect(plan).toHaveTextContent('Squat (Barbell)3102.5 kg × 8, 8more weight')
+  const plan = screen.getByRole('list', { name: 'What to do in Lower B' })
+  expect(plan).toHaveTextContent('3 × Squat (Barbell)more weight102.5 kg × 8, 8')
   // The same sets as on the routines page, so what is in Hevy matches both
-  expect(await within(plan).findByText('4 (+1)')).toBeVisible()
+  expect(await within(plan).findByText('+1 set')).toBeVisible()
+  expect(plan).toHaveTextContent('4 × Overhead Press (Barbell)')
 })
 
 it('leads to each workout of the week and to any other from the calendar', async () => {

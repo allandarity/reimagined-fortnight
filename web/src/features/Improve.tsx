@@ -1,11 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { Lightbulb } from 'lucide-react'
+import { ChevronDown, Lightbulb } from 'lucide-react'
 import { Fragment, type ReactNode } from 'react'
 import type { LiftAction, LiftStatus, MuscleHistoryRow, SetTarget } from '../api/generated'
 import { getMuscleHistoryOptions, listLiftsOptions } from '../api/generated/@tanstack/react-query.gen'
-import { Card } from '../components/ui/Card'
-import { formatDecimal, formatVolume, formatWeight, muscleName } from '../lib/format'
+import { formatDecimal, formatVolume, formatWeight, muscleName, plural } from '../lib/format'
 import { usePerson } from '../lib/person'
 import { LiftLink } from './LiftLink'
 
@@ -19,41 +18,48 @@ export interface Tip {
   items?: { key: string; label: ReactNode; value: ReactNode }[]
 }
 
-/** The question every page answers. It looks the same everywhere, so it is easy to find. */
+/** The question every page answers. The first tip is open, the others are one line each until you want to know why. */
 export function Improve({ tips, title = 'What to improve', actions }: { tips: Tip[]; title?: string; actions?: ReactNode }) {
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
+    <section className="flex min-w-0 flex-col gap-1 rounded-xl bg-card p-4 sm:px-5">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h2 className="flex items-center gap-2 text-base font-semibold">
           <Lightbulb aria-hidden className="size-5 text-gold" />
           {title}
-        </span>
-      }
-      actions={actions}
-    >
+        </h2>
+        {actions}
+      </header>
       {tips.length === 0 ? (
         <p className="text-sm text-muted">Nothing stands out. Keep adding a rep or a little weight each time.</p>
       ) : (
-        <ul aria-label={title} className="-mb-4 gap-x-8 text-sm md:columns-2">
-          {tips.map((tip) => (
-            <li key={tip.key} className="flex break-inside-avoid flex-col gap-0.5 pb-4">
-              <span className="font-semibold">{tip.title}</span>
-              <span className="text-muted">{tip.why}</span>
-              {tip.items && (
-                <ul className="mt-1 flex flex-col">
-                  {tip.items.map((item) => (
-                    <li key={item.key} className="flex justify-between gap-3 border-t border-line py-1">
-                      <span className="min-w-0">{item.label}</span>
-                      <span className="shrink-0 text-right text-muted tabular-nums">{item.value}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+        <ul aria-label={title} className="flex flex-col">
+          {tips.map((tip, index) => (
+            <li key={tip.key} className="border-t border-line first:border-0">
+              <details open={index === 0} className="group">
+                <summary className="flex list-none items-baseline gap-3 rounded py-2 text-sm hover:bg-well [&::-webkit-details-marker]:hidden">
+                  <span className="min-w-0 flex-1 font-semibold">{tip.title}</span>
+                  {tip.items && <span className="shrink-0 text-sm text-muted">{plural(tip.items.length, 'lift')}</span>}
+                  <ChevronDown aria-hidden className="size-4 shrink-0 self-center text-muted group-open:rotate-180" />
+                </summary>
+                <div className="flex max-w-2xl flex-col gap-2 pb-3 text-sm">
+                  <p className="text-muted">{tip.why}</p>
+                  {tip.items && (
+                    <ul className="flex flex-col">
+                      {tip.items.map((item) => (
+                        <li key={item.key} className="flex justify-between gap-3 py-1">
+                          <span className="min-w-0">{item.label}</span>
+                          <span className="shrink-0 text-right text-muted tabular-nums">{item.value}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </details>
             </li>
           ))}
         </ul>
       )}
-    </Card>
+    </section>
   )
 }
 
@@ -216,7 +222,7 @@ export function muscleTips(rows: MuscleHistoryRow[], target: SetTarget): Tip[] {
 }
 
 export const NextWeekLink = () => (
-  <Link to="/routines" hash="next-week" className="text-sm font-medium hover:underline">
+  <Link to="/routines" search={{ view: 'next-week' }} className="text-sm font-medium hover:underline">
     See next week's plan
   </Link>
 )

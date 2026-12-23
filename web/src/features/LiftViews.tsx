@@ -1,4 +1,4 @@
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { ArrowDown } from 'lucide-react'
 import { useState } from 'react'
 import type { LiftStatus, MuscleGroup, MuscleHistory, MuscleHistoryRow, Trend } from '../api/generated'
@@ -6,7 +6,7 @@ import { ChartCard } from '../components/charts/ChartCard'
 import { LiftMap, type MapCorners, type MapScale, percentScale, shareScale } from '../components/charts/LiftMap'
 import { Legend } from '../components/charts/parts'
 import { Sparkline } from '../components/charts/Sparkline'
-import { TrendBadge, trendLabel } from '../components/ui/Badges'
+import { TrendBadge, trendLabel, TrendMark } from '../components/ui/Badges'
 import { Card } from '../components/ui/Card'
 import { Choice } from '../components/ui/Choice'
 import { Table } from '../components/ui/Table'
@@ -74,14 +74,14 @@ export function MuscleList({
   const all = groups.flatMap((group) => group.lifts)
   return (
     <nav aria-label="Muscles" className="min-w-0">
-      <ul className="flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:gap-1">
+      <ul className="flex gap-2 overflow-x-auto p-0.5">
         {[{ muscle: undefined, lifts: all, row: undefined }, ...groups].map(({ muscle, lifts, row }) => (
           <li key={muscle ?? 'all'} className="shrink-0">
             <button
               type="button"
               aria-pressed={muscle === picked}
               onClick={() => onPick(muscle)}
-              className="flex w-44 flex-col gap-1.5 rounded-md border border-line bg-card px-3 py-2 text-left text-sm hover:border-muted aria-pressed:border-accent aria-pressed:ring-1 aria-pressed:ring-accent lg:w-full"
+              className="flex w-44 flex-col gap-1.5 rounded-xl bg-card px-3 py-2 text-left text-sm ring-line hover:ring-1 aria-pressed:ring-2 aria-pressed:ring-accent"
             >
               <span className="flex w-full items-baseline justify-between gap-2">
                 <span className="truncate font-medium">{muscle ? muscleName(muscle) : 'All muscles'}</span>
@@ -96,17 +96,7 @@ export function MuscleList({
                   <span className="shrink-0 text-muted tabular-nums">{lifts.length} lifts</span>
                 )}
               </span>
-              <span
-                role="img"
-                aria-label={trends.map((trend) => `${count(lifts, trend)} ${trendLabel(trend).toLowerCase()}`).join(', ')}
-                className="flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full"
-              >
-                {trends
-                  .filter((trend) => count(lifts, trend) > 0)
-                  .map((trend) => (
-                    <span key={trend} style={{ flexGrow: count(lifts, trend), background: colors[trend] }} />
-                  ))}
-              </span>
+              <TrendBar lifts={lifts} />
             </button>
           </li>
         ))}
@@ -115,17 +105,171 @@ export function MuscleList({
   )
 }
 
-export function LiftsByMuscle({ groups, history }: { groups: Group[]; history: MuscleHistory }) {
+interface LiftListProps {
+  groups: Group[]
+  history: MuscleHistory
+  /** A lift or a muscle. */
+  picked?: string
+  /** Without it a lift opens its own page, for when there is no room beside the list. */
+  onLift?: (id: string) => void
+  onMuscle?: (muscle?: MuscleGroup) => void
+}
+
+const row =
+  'flex w-full flex-col rounded-lg px-3 py-1.5 text-left text-sm hover:bg-well aria-pressed:bg-accent/12'
+
+/** Every lift under its muscle, small enough to see many at once. */
+export function LiftList({ groups, history, picked, onLift, onMuscle }: LiftListProps) {
   return (
-    <div className="flex min-w-0 flex-col gap-6">
-      {groups.map((group) => (
-        <MuscleCard key={group.muscle} group={group} history={history} />
-      ))}
+    <div className="flex flex-col gap-2">
+      {onMuscle && (
+        <button type="button" aria-pressed={!picked} onClick={() => onMuscle()} className={`${row} font-semibold`}>
+          All muscles
+        </button>
+      )}
+      {groups.map(({ muscle, lifts, row: sets }) => {
+        const heading = (
+          <span className="flex w-full items-baseline justify-between gap-2 [font-stretch:100%]">
+            <span className="font-semibold">{muscleName(muscle)}</span>
+            {sets && (
+              <span className="font-normal text-muted tabular-nums">
+                {isShort(sets, history.setTarget) && (
+                  <ArrowDown aria-label="too few" className="mr-0.5 inline size-3.5 text-down" />
+                )}
+                {formatDecimal(sets.recentSets)} sets a week
+              </span>
+            )}
+          </span>
+        )
+        return (
+          <section key={muscle}>
+            {/* Stays in view while its lifts scroll by */}
+            <h2 className="bg-card lg:sticky lg:-top-2 lg:z-1 lg:pt-1">
+              {onMuscle ? (
+                <button type="button" aria-pressed={picked === muscle} onClick={() => onMuscle(muscle)} className={row}>
+                  {heading}
+                </button>
+              ) : (
+                <span className="flex px-3 py-1.5 text-sm">{heading}</span>
+              )}
+            </h2>
+            <ul aria-label={`Lifts for ${muscleName(muscle).toLowerCase()}`}>
+              {lifts.map((lift) => (
+                <li key={lift.exercise.id}>
+                  {onLift ? (
+                    <button
+                      type="button"
+                      aria-pressed={picked === lift.exercise.id}
+                      onClick={() => onLift(lift.exercise.id)}
+                      className={row}
+                    >
+                      <LiftLine lift={lift} />
+                    </button>
+                  ) : (
+                    <Link to="/exercises/$id" params={{ id: lift.exercise.id }} className={row}>
+                      <LiftLine lift={lift} />
+                      {lift.advice && <span>{shortAdvice(lift)}</span>}
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      })}
     </div>
   )
 }
 
-function MuscleCard({ group: { muscle, lifts, row }, history }: { group: Group; history: MuscleHistory }) {
+const LiftLine = ({ lift: { exercise, trend, changePercent, volume, advice } }: { lift: LiftStatus }) => (
+  <>
+    <span className="flex w-full items-baseline justify-between gap-2">
+      <span className="min-w-0 truncate">{exercise.name}</span>
+      <TrendMark trend={trend} changePercent={changePercent} />
+    </span>
+    <span className="flex w-full justify-between gap-2 text-xs text-muted tabular-nums">
+      <span>
+        {formatVolume(volume.recentKg)} a week
+        {volume.beforeKg != null && ', '}
+        <VolumeChange now={volume.recentKg} before={volume.beforeKg} />
+      </span>
+      {advice && <span className="font-semibold text-ink">Stuck</span>}
+    </span>
+  </>
+)
+
+/** Where to look first: every muscle with its sets, its lifts and its volume. */
+export function MuscleTable({ groups, history, onPick }: { groups: Group[]; history: MuscleHistory; onPick: (muscle: MuscleGroup) => void }) {
+  return (
+    <Card title="Muscle by muscle" help="Pick a muscle or a lift to see it here. Volume is of the last four weeks against the four before.">
+      <Table
+        caption="Muscle by muscle"
+        rows={groups}
+        rowKey={({ muscle }) => muscle}
+        columns={[
+          {
+            header: 'Muscle',
+            cell: ({ muscle }) => (
+              <button type="button" onClick={() => onPick(muscle)} className="font-medium hover:underline">
+                {muscleName(muscle)}
+              </button>
+            ),
+          },
+          {
+            header: 'Climbing',
+            cell: ({ lifts }) => (
+              <span className="flex items-center gap-2 tabular-nums">
+                <TrendBar lifts={lifts} />
+                <span className="whitespace-nowrap">
+                  {count(lifts, 'CLIMBING')} of {lifts.length}
+                </span>
+              </span>
+            ),
+          },
+          {
+            header: 'Sets a week',
+            numeric: true,
+            cell: ({ row: sets }) =>
+              sets && (
+                <>
+                  {isShort(sets, history.setTarget) && (
+                    <ArrowDown aria-label="too few" className="mr-0.5 inline size-3.5 text-down" />
+                  )}
+                  {formatDecimal(sets.recentSets)}
+                </>
+              ),
+          },
+          { header: 'Volume a week', numeric: true, cell: ({ lifts }) => formatVolume(volumeOf(lifts).now) },
+          {
+            header: 'Against before',
+            numeric: true,
+            cell: ({ lifts }) => {
+              const { now, before } = volumeOf(lifts)
+              return before != null && <VolumeChange now={now} before={before} />
+            },
+          },
+        ]}
+      />
+    </Card>
+  )
+}
+
+const TrendBar = ({ lifts }: { lifts: LiftStatus[] }) => (
+  <span
+    role="img"
+    aria-label={trends.map((trend) => `${count(lifts, trend)} ${trendLabel(trend).toLowerCase()}`).join(', ')}
+    className="flex h-1.5 w-full max-w-40 min-w-16 gap-0.5 overflow-hidden rounded-full"
+  >
+    {trends
+      .filter((trend) => count(lifts, trend) > 0)
+      .map((trend) => (
+        <span key={trend} style={{ flexGrow: count(lifts, trend), background: colors[trend] }} />
+      ))}
+  </span>
+)
+
+/** One muscle and what its lifts do, next to each other. */
+export function MuscleCard({ group: { muscle, lifts, row }, history }: { group: Group; history: MuscleHistory }) {
   const volume = volumeOf(lifts)
   return (
     <Card
@@ -272,7 +416,7 @@ export function LiftsOnAMap({ lifts }: { lifts: LiftStatus[] }) {
       </span>
       <ChartCard
         title="Every lift at once"
-        note={`${map.note} Bigger dots are lifts you do more often. Pick one to open it.${left > 0 ? ` ${left} ${map.missing}.` : ''}`}
+        help={`${map.note} Bigger dots are lifts you do more often. Pick one to open it.${left > 0 ? ` ${left} ${map.missing}.` : ''}`}
         legend={
           <Legend
             items={(['CLIMBING', 'HOLDING', 'SLIPPING'] as const).map((trend) => ({

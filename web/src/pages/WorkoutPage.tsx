@@ -10,15 +10,14 @@ import {
   listWorkoutsOptions,
 } from '../api/generated/@tanstack/react-query.gen'
 import { Button, buttonLook } from '../components/ui/Button'
+import { Browse } from '../components/ui/Cockpit'
 import { Crumbs } from '../components/ui/Crumbs'
 import { Dialog } from '../components/ui/Dialog'
 import { ErrorNotice } from '../components/ui/Notice'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
-import { Section } from '../components/ui/Section'
 import { ExerciseInWorkout } from '../features/ExerciseInWorkout'
 import { WeekStrip, workoutName } from '../features/WeekStrip'
-import { WorkoutHistory } from '../features/WorkoutHistory'
 import { WorkoutOverview } from '../features/WorkoutOverview'
 import { addDays, formatWeek, formatWeekday, weekStart } from '../lib/dates'
 import { usePerson } from '../lib/person'
@@ -43,14 +42,14 @@ function Workout({ review, exercise, onExercise, onRemoved }: { review: WorkoutR
   const person = usePerson()
   const workouts = useQuery(listWorkoutsOptions({ query: { person } })).data ?? []
   const [removing, setRemoving] = useState(false)
-  const { summary, routineHistory } = review
+  const { summary } = review
   const start = weekStart(summary.startedAt.slice(0, 10))
   const index = workouts.findIndex((workout) => workout.id === summary.id)
   const inWeek = workouts.filter((workout) => weekStart(workout.startedAt.slice(0, 10)) === start)
   const notes = [workoutName(summary) !== summary.title && summary.title, review.description].filter(Boolean)
   return (
     <>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
         <Crumbs>
           <Link to="/" search={{ week: start }}>
             Week {formatWeek(start, addDays(start, 6))}
@@ -90,22 +89,6 @@ function Workout({ review, exercise, onExercise, onRemoved }: { review: WorkoutR
       {removing && <RemoveWorkout id={summary.id} onClose={() => setRemoving(false)} onRemoved={onRemoved} />}
       <WeekStrip start={start} workouts={inWeek.length > 0 ? inWeek : [summary]} current={summary.id} />
       <OneAtATime review={review} exercise={exercise} onExercise={onExercise} />
-      {routineHistory.length > 1 && summary.routine && !exercise && (
-        <Section
-          title={`${summary.routine.name} over time`}
-          note={
-            <>
-              The last {routineHistory.length} times. Pick a column to open that workout, or see{' '}
-              <Link to="/routines/$id" params={{ id: summary.routine.id }} className="underline">
-                the routine
-              </Link>
-              .
-            </>
-          }
-        >
-          <WorkoutHistory workouts={routineHistory} current={summary.id} />
-        </Section>
-      )}
     </>
   )
 }
@@ -144,7 +127,7 @@ function OneAtATime({ review, exercise, onExercise }: { review: WorkoutReview } 
   const index = exercises.findIndex((reviewed) => reviewed.exercise.id === exercise)
   const reviewed: ReviewedExercise | undefined = exercises[index]
   const item =
-    'flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm hover:bg-well aria-[current=true]:bg-well aria-[current=true]:font-semibold max-lg:w-auto max-lg:border max-lg:border-line max-lg:whitespace-nowrap'
+    'flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-well aria-[current=true]:bg-accent/12 aria-[current=true]:font-semibold max-lg:w-auto max-lg:whitespace-nowrap'
   const step = (to: ReviewedExercise | undefined, label: string) =>
     to && (
       <Button onClick={() => onExercise(to.exercise.id)} className="min-w-0">
@@ -154,9 +137,10 @@ function OneAtATime({ review, exercise, onExercise }: { review: WorkoutReview } 
       </Button>
     )
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start">
-      <nav aria-label="Exercises in this workout" className="relative min-w-0 lg:sticky lg:top-4">
-        <ul className="flex gap-1 max-lg:overflow-x-auto max-lg:pb-1 lg:flex-col">
+    <Browse
+      label="Exercises in this workout"
+      list={
+        <ul className="flex gap-1 max-lg:overflow-x-auto lg:flex-col">
           <li>
             <button type="button" aria-current={!reviewed} onClick={() => onExercise()} className={item}>
               Whole workout
@@ -171,19 +155,18 @@ function OneAtATime({ review, exercise, onExercise }: { review: WorkoutReview } 
             </li>
           ))}
         </ul>
-      </nav>
-      <div className="flex min-w-0 flex-col gap-6">
-        {reviewed ? (
-          <ExerciseInWorkout key={reviewed.exercise.id} reviewed={reviewed} workoutId={review.summary.id} />
-        ) : (
-          <WorkoutOverview review={review} />
-        )}
-        <div className="flex flex-wrap justify-between gap-3">
-          {step(exercises[index - 1], 'Before') || <span />}
-          {step(exercises[index + 1], index < 0 ? 'Start with' : 'Next')}
-        </div>
+      }
+    >
+      {reviewed ? (
+        <ExerciseInWorkout key={reviewed.exercise.id} reviewed={reviewed} workoutId={review.summary.id} />
+      ) : (
+        <WorkoutOverview review={review} />
+      )}
+      <div className="flex flex-wrap justify-between gap-3">
+        {step(exercises[index - 1], 'Before') || <span />}
+        {step(exercises[index + 1], index < 0 ? 'Start with' : 'Next')}
       </div>
-    </div>
+    </Browse>
   )
 }
 

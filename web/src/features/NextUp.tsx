@@ -2,16 +2,13 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import type { LiftStatus } from '../api/generated'
 import { getNextWeekOptions, listLiftsOptions, listRoutinesOptions } from '../api/generated/@tanstack/react-query.gen'
-import { TrendBadge } from '../components/ui/Badges'
 import { Card } from '../components/ui/Card'
 import { QueryView } from '../components/ui/QueryView'
-import { Table } from '../components/ui/Table'
 import { formatShortDay } from '../lib/dates'
-import { addsWeight, formatSets, formatTarget } from '../lib/format'
+import { addsWeight } from '../lib/format'
 import { usePerson } from '../lib/person'
-import { LiftLink } from './LiftLink'
-import { PlanTable } from './PlanTable'
-import { setChanges } from './RoutineCards'
+import { PlanRows } from './PlanRows'
+import { setChanges } from './Routines'
 
 /** The routine whose turn it is, or all lifts for whoever has no routines. */
 export function NextUp() {
@@ -46,7 +43,7 @@ export function NextUp() {
               </Link>
             }
           >
-            <PlanTable exercises={next.exercises} changes={setChanges(plan, next.id)} />
+            <PlanRows label={`What to do in ${next.name}`} exercises={next.exercises} changes={setChanges(plan, next.id)} />
           </Card>
         )
       }}
@@ -81,37 +78,10 @@ function NextLifts() {
               </Link>
             }
           >
-            <Table
-              caption="What to aim for next"
-              rows={targets.slice(0, LIFTS_SHOWN)}
-              rowKey={(lift) => lift.exercise.id}
-              columns={[
-                { header: 'Lift', cell: (lift) => <LiftLink exercise={lift.exercise} className="font-medium" /> },
-                {
-                  header: 'Aim for',
-                  cell: (lift) =>
-                    lift.nextTarget && <strong className="font-semibold">{formatTarget(lift.nextTarget)}</strong>,
-                },
-                {
-                  header: 'Last time',
-                  cell: ({ nextTarget: target }) =>
-                    target && (
-                      <>
-                        {formatSets(target.lastSets)}
-                        {target.skippedLightDay && (
-                          <span className="block text-muted">
-                            on {formatShortDay(target.basedOn)}, before a light day
-                          </span>
-                        )}
-                      </>
-                    ),
-                },
-                { header: 'Change', cell: (lift) => (isReady(lift) ? 'More weight' : 'More reps') },
-                {
-                  header: 'Trend',
-                  cell: (lift) => <TrendBadge trend={lift.trend} changePercent={lift.changePercent} />,
-                },
-              ]}
+            <PlanRows
+              label="What to aim for next"
+              withoutSets
+              exercises={targets.slice(0, LIFTS_SHOWN).map((lift) => ({ ...lift, sets: 0 }))}
             />
           </Card>
         )

@@ -99,7 +99,7 @@ export function workoutTips(all: WorkoutSummary[]): Tip[] {
 
 export function RoutineResults({ inUse }: { inUse: InUse[] }) {
   return (
-    <Card title="Which workouts go well" note={`Averages over the last ${RECENT} times of each routine in use, and the last time against that.`}>
+    <Card title="Which workouts go well" help={`Averages over the last ${RECENT} times of each routine in use, and the last time against that.`}>
       <Table
         caption="Routines by result"
         rows={inUse}

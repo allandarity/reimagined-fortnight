@@ -31,6 +31,15 @@ export function TrendBadge({ trend, changePercent }: { trend: Trend; changePerce
   )
 }
 
+/** The same in a list, where the arrow and the percentage are enough to see. */
+export const TrendMark = ({ trend, changePercent }: { trend: Trend; changePercent?: number | null }) => (
+  <span className="inline-flex shrink-0 items-center gap-1 self-center tabular-nums">
+    {trends[trend].icon}
+    <span className="sr-only">{trends[trend].label}</span>
+    {changePercent == null ? <span aria-hidden>new</span> : formatPercent(changePercent)}
+  </span>
+)
+
 export function VerdictBadge({ comparison }: { comparison: Comparison }) {
   const change = comparison.changePercent
   switch (comparison.verdict) {

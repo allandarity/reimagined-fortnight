@@ -38,9 +38,9 @@ export function Table<T>({ caption, columns, rows, rowKey, shortened = Infinity 
         </thead>
         <tbody>
           {shown.map((row, index) => (
-            <tr key={rowKey(row, index)} className="border-b border-line align-top last:border-0">
+            <tr key={rowKey(row, index)} className="border-b border-line align-top last:border-0 hover:bg-well">
               {columns.map((column) => (
-                <td key={column.header} className={`py-2.5 pr-4 last:pr-0 ${align(column)}`}>
+                <td key={column.header} className={`py-2 pr-4 last:pr-0 ${align(column)}`}>
                   {column.cell(row)}
                 </td>
               ))}

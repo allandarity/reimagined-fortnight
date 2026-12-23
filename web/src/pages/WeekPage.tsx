@@ -1,24 +1,22 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useState } from 'react'
 import type { LiftComparison, WeekReport } from '../api/generated'
 import { getWeekOptions } from '../api/generated/@tanstack/react-query.gen'
 import { ChangeBars } from '../components/charts/ChangeBars'
+import { MiniBars } from '../components/charts/MiniBars'
 import { MuscleBars } from '../components/charts/MuscleBars'
-import { Key } from '../components/charts/parts'
 import { RecordBadge } from '../components/ui/Badges'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
-import { Choice } from '../components/ui/Choice'
+import { Cockpit, WithRail } from '../components/ui/Cockpit'
+import { OneOf } from '../components/ui/OneOf'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
-import { Pair, Section } from '../components/ui/Section'
-import { Stat, StatRow } from '../components/ui/Stat'
 import { Improve, liftTips, muscleTips, NextWeekLink, useImprovements } from '../features/Improve'
 import { LiftLink } from '../features/LiftLink'
 import { NextUp } from '../features/NextUp'
 import { NoTraining } from '../features/NoTraining'
-import { SetBuckets, SetsPerDay, WeekPace, WeekTrends } from '../features/WeekCharts'
+import { SetBuckets, SetsPerDay, useWeeks, WeekChart, type WeekMeasure, WeekPace, weekShape } from '../features/WeekCharts'
 import { WeekPicker } from '../features/WeekPicker'
 import { WeekStrip } from '../features/WeekStrip'
 import { addDays, formatShortDay, formatWeek, toDay } from '../lib/dates'
@@ -71,50 +69,20 @@ function Week({ report, onWeek }: { report: WeekReport; onWeek: (week: string) =
         }
       />
       <WeekStrip start={report.start} workouts={report.workouts} />
-      <Headline report={report} />
-      {isLast && <WeekTips />}
-      {isLast && <NextUp />}
-      <Section title="Strength">
-        <Pair>
-          <LiftChanges lifts={report.lifts} />
-          <Records report={report} />
-        </Pair>
-      </Section>
-      <Section title="Work done">
-        <Pair>
-          <Card
-            title="Sets per muscle group"
-            note={`Assisting muscles count for half a set. ${report.setTarget.min} or more a week is a solid amount for growth.`}
-          >
-            <MuscleBars rows={report.muscles} target={report.setTarget} />
-          </Card>
-          <div className="flex flex-col gap-6">
-            <WeekPace report={report} />
-            <SetsPerDay report={report} />
-          </div>
-        </Pair>
-      </Section>
-      <Section title="How you trained">
-        <Pair>
-          <SetBuckets
-            title="Reps per set"
-            note="Fewer reps with more weight builds strength, 6 to 12 suits growth."
-            buckets={report.repZones}
-            unit="reps"
-          />
-          {report.effort.length > 0 && (
-            <SetBuckets
-              title="Effort per set"
-              note="RPE 10 is nothing left, 8 is two more reps in the tank. Sets without an RPE are left out."
-              buckets={report.effort}
-              unit="RPE"
-            />
-          )}
-        </Pair>
-      </Section>
-      <Section title="Against other weeks" note="Pick a column to open that week.">
-        <WeekTrends report={report} onWeek={onWeek} />
-      </Section>
+      {isLast ? (
+        <WithRail
+          rail={
+            <>
+              <WeekTips />
+              <NextUp />
+            </>
+          }
+        >
+          <Numbers report={report} onWeek={onWeek} />
+        </WithRail>
+      ) : (
+        <Numbers report={report} onWeek={onWeek} />
+      )}
     </>
   )
 }
@@ -132,93 +100,119 @@ function WeekTips() {
   return <Improve tips={tips} actions={<NextWeekLink />} />
 }
 
-function Headline({ report }: { report: WeekReport }) {
-  const { totals, typical } = report
-  const count = (verdict: string) => report.lifts.filter((lift) => lift.comparison.verdict === verdict).length
-  const parts = [
-    { label: 'up', count: count('UP'), color: 'var(--accent)' },
-    { label: 'level', count: count('SAME'), color: 'var(--level)' },
-    { label: 'down', count: count('DOWN'), color: 'var(--down)' },
-  ]
-  return (
-    <Card>
-      <div className="flex flex-col gap-3">
-        <p className="flex flex-wrap items-baseline gap-x-3">
-          <span className="text-5xl font-bold [font-stretch:112%] sm:text-6xl">
-            {totals.liftsImproved} of {totals.liftsCompared}
-          </span>
-          <span className="text-lg">lifts beat the last week you trained them</span>
-        </p>
-        {totals.liftsCompared > 0 && (
-          <div className="flex flex-col gap-2">
-            <div aria-hidden className="flex h-2 gap-0.5 overflow-hidden rounded-full">
-              {parts
-                .filter((part) => part.count > 0)
-                .map((part) => (
-                  <span key={part.label} style={{ flexGrow: part.count, background: part.color }} />
-                ))}
-            </div>
-            <ul className="flex flex-wrap gap-x-5 text-sm text-muted">
-              {parts.map((part) => (
-                <li key={part.label} className="inline-flex items-center gap-2">
-                  <Key color={part.color} mark="bar" />
-                  {part.count} {part.label}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
-      <div className="border-t border-line pt-4">
-        <StatRow>
-          <Stat
-            label="Workouts"
-            value={totals.workouts}
-            context={`usually ${formatDecimal(typical.workouts)}`}
-          />
-          <Stat
-            label="Working sets"
-            value={formatWhole(totals.workingSets)}
-            context={`usually ${formatWhole(typical.workingSets)}`}
-          />
-          <Stat
-            label="Volume"
-            value={formatVolume(totals.volumeKg)}
-            context={`usually ${formatVolume(typical.volumeKg)}`}
-          />
-          <Stat
-            label="Lifts with a record"
-            value={totals.records}
-            context={totals.averageRpe != null && `average RPE ${formatDecimal(totals.averageRpe)}`}
-          />
-        </StatRow>
-      </div>
-    </Card>
+function Numbers({ report, onWeek }: { report: WeekReport; onWeek: (week: string) => void }) {
+  const { totals, typical, lifts, muscles, setTarget } = report
+  const weeks = useWeeks(report, 16, 4) ?? []
+  const count = (verdict: string) => lifts.filter((lift) => lift.comparison.verdict === verdict).length
+  const shape = (measure: WeekMeasure) => (
+    <MiniBars values={weekShape(weeks, measure)} current={weeks.findIndex((week) => week.start === report.start)} />
   )
-}
-
-const measures = [
-  { value: 'strength', label: 'Strength' },
-  { value: 'volume', label: 'Volume' },
-] as const
-type Measure = (typeof measures)[number]['value']
-
-const notes: Record<Measure, string> = {
-  strength: 'Change in estimated 1RM against the last week you trained the lift.',
-  volume: 'Weight times reps against the last week you trained the lift.',
-}
-
-function LiftChanges({ lifts }: { lifts: LiftComparison[] }) {
-  const [measure, setMeasure] = useState<Measure>('strength')
-  if (lifts.length === 0) return <Card title="Lift by lift">No lifts this week.</Card>
+  const chart = (measure: WeekMeasure) =>
+    weeks.length > 0 && <WeekChart measure={measure} weeks={weeks} current={report.start} onWeek={onWeek} />
   return (
-    <Card
-      title="Lift by lift"
-      note={notes[measure]}
-      actions={<Choice label="Compare" options={measures} value={measure} onChange={setMeasure} />}
-    >
-      {measure === 'strength' ? <StrengthChanges lifts={lifts} /> : <VolumeChanges lifts={lifts} />}
-    </Card>
+    <Cockpit
+      label="This week in numbers"
+      tiles={[
+        {
+          key: 'lifts',
+          label: 'Lifts up on last time',
+          value: `${totals.liftsImproved} of ${totals.liftsCompared}`,
+          context: `${count('SAME')} level, ${count('DOWN')} down`,
+          shape: shape('lifts'),
+          content: (
+            <>
+              <Card title="Lift by lift" help="Change in estimated 1RM against the last week you trained the lift.">
+                {lifts.length === 0 ? 'No lifts this week.' : <StrengthChanges lifts={lifts} />}
+              </Card>
+              {chart('lifts')}
+            </>
+          ),
+        },
+        {
+          key: 'volume',
+          label: 'Volume',
+          value: formatVolume(totals.volumeKg),
+          context: `usually ${formatVolume(typical.volumeKg)}`,
+          shape: shape('volume'),
+          content: (
+            <>
+              <Card title="Volume by lift" help="Weight times reps against the last week you trained the lift.">
+                <VolumeChanges lifts={lifts} />
+              </Card>
+              {chart('volume')}
+            </>
+          ),
+        },
+        {
+          key: 'sets',
+          label: 'Working sets',
+          value: formatWhole(totals.workingSets),
+          context: `usually ${formatWhole(typical.workingSets)}, in ${formatDecimal(typical.workouts)} workouts`,
+          shape: shape('sets'),
+          content: (
+            <>
+              <OneOf
+                label="Show"
+                options={[
+                  { key: 'pace', label: 'So far', content: <WeekPace report={report} /> },
+                  { key: 'days', label: 'Per day', content: <SetsPerDay report={report} /> },
+                ]}
+              />
+              {chart('sets')}
+              {chart('time')}
+            </>
+          ),
+        },
+        {
+          key: 'muscles',
+          label: `Muscles at ${setTarget.min} sets`,
+          value: `${muscles.filter((muscle) => muscle.sets >= setTarget.min).length} of ${muscles.length}`,
+          context: `usually ${muscles.filter((muscle) => muscle.typicalSets >= setTarget.min).length}`,
+          content: (
+            <Card
+              title="Sets per muscle group"
+              help={`Assisting muscles count for half a set. ${setTarget.min} or more a week is a solid amount for growth.`}
+            >
+              <MuscleBars rows={muscles} target={setTarget} />
+            </Card>
+          ),
+        },
+        {
+          key: 'effort',
+          label: 'Average RPE',
+          value: totals.averageRpe == null ? '–' : formatDecimal(totals.averageRpe),
+          context: 'effort and reps',
+          content: (
+            <>
+              {report.effort.length > 0 && (
+                <SetBuckets
+                  title="Effort per set"
+                  help="RPE 10 is nothing left, 8 is two more reps in the tank. Sets without an RPE are left out."
+                  buckets={report.effort}
+                  unit="RPE"
+                />
+              )}
+              <SetBuckets
+                title="Reps per set"
+                help="Fewer reps with more weight builds strength, 6 to 12 suits growth."
+                buckets={report.repZones}
+                unit="reps"
+              />
+            </>
+          ),
+        },
+        {
+          key: 'records',
+          label: 'Lifts with a record',
+          value: totals.records,
+          context: `${report.records.length} in total`,
+          shape: weeks.length > 1 && (
+            <MiniBars values={weeks.map((week) => week.records)} current={weeks.findIndex((week) => week.start === report.start)} />
+          ),
+          content: <Records report={report} />,
+        },
+      ]}
+    />
   )
 }
 

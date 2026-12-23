@@ -4,30 +4,32 @@ import { SlidersHorizontal } from 'lucide-react'
 import { useState } from 'react'
 import type { ExerciseDetail, ExerciseSession, LiftStatus } from '../api/generated'
 import { getExerciseOptions } from '../api/generated/@tanstack/react-query.gen'
-import { ChartCard } from '../components/charts/ChartCard'
-import { DotsAndTrend, dotsAndTrendLegend, type TrendPoint } from '../components/charts/DotsAndTrend'
-import { Legend } from '../components/charts/parts'
+import { MiniBars } from '../components/charts/MiniBars'
+import { Sparkline } from '../components/charts/Sparkline'
 import { RecordBadge, TrendBadge } from '../components/ui/Badges'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Choice } from '../components/ui/Choice'
+import { Cockpit, WithRail } from '../components/ui/Cockpit'
 import { Crumbs } from '../components/ui/Crumbs'
+import { OneOf } from '../components/ui/OneOf'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
-import { Section } from '../components/ui/Section'
-import { Stat, StatRow } from '../components/ui/Stat'
 import { type Column, Table } from '../components/ui/Table'
-import { EffortSection, ExerciseCalendar, LoadSection, WorkSection } from '../features/ExerciseCharts'
+import { EffortSection, ExerciseCalendar, hasEffort, LoadSection, WorkSection } from '../features/ExerciseCharts'
 import { ExerciseSettings } from '../features/ExerciseSettings'
 import { Improve, liftTip } from '../features/Improve'
 import { NextTargetLine } from '../features/NextTargetLine'
+import { StrengthChart } from '../features/StrengthChart'
+import { trainedWeeks } from '../features/trainedWeeks'
 import { VolumeAgainst, VolumeChange } from '../features/VolumeAgainst'
 import { VolumeSection, withBefore } from '../features/VolumeSection'
-import { formatDay, formatShortDay, parseDay, type Range, ranges, withinRange } from '../lib/dates'
+import { formatDay, formatShortDay, type Range, ranges, withinRange } from '../lib/dates'
 import {
   describeRecord,
   formatDecimal,
   formatEstimate,
+  formatSet,
   formatSets,
   formatVolume,
   formatWeight,
@@ -35,7 +37,7 @@ import {
   muscleName,
 } from '../lib/format'
 import { usePerson } from '../lib/person'
-import { median } from '../lib/stats'
+import { mean } from '../lib/stats'
 
 interface Props {
   id: string
@@ -56,106 +58,158 @@ function describeBest({ bestE1rmKg, bestE1rmDate, sessionsSinceBest }: LiftStatu
   return `best ${formatEstimate(bestE1rmKg)} on ${formatShortDay(bestE1rmDate)}, ${sessionsSinceBest} sessions ago`
 }
 
+const SHAPE = 16
+
 function Lift({ detail, range, onRange }: { detail: ExerciseDetail } & Omit<Props, 'id'>) {
   const person = usePerson()
   const [editing, setEditing] = useState(false)
-  const { exercise, status, records } = detail
+  const { exercise, status } = detail
   const sessions = withinRange(detail.sessions, day, range)
+  const weighted = exercise.heaviestKg != null
   const muscles = [exercise.primaryMuscle, ...exercise.secondaryMuscles].map(muscleName).join(', ')
+  const latest = detail.sessions.slice(-SHAPE)
+  const weeks = trainedWeeks(detail.sessions).slice(-SHAPE)
+  const rated = latest.flatMap((session) => session.averageRpe ?? [])
   return (
     <>
-      <Crumbs>
-        <Link to="/exercises">Exercises</Link>
-        {exercise.name}
-      </Crumbs>
-      <PageHeader
-        title={exercise.name}
-        note={
-          <span className="flex flex-wrap items-center gap-x-4">
-            {muscles}
-            {status && <TrendBadge trend={status.trend} changePercent={status.changePercent} />}
-            <span>
-              {exercise.sessions} sessions, last on {formatShortDay(exercise.lastTrained)}
+      <div className="flex flex-col gap-1">
+        <Crumbs>
+          <Link to="/exercises">Exercises</Link>
+          {exercise.name}
+        </Crumbs>
+        <PageHeader
+          title={exercise.name}
+          note={
+            <span className="flex flex-wrap items-center gap-x-4">
+              {muscles}
+              {status && <TrendBadge trend={status.trend} changePercent={status.changePercent} />}
             </span>
-          </span>
-        }
-        actions={
-          !person && (
-            <Button onClick={() => setEditing(true)}>
-              <SlidersHorizontal aria-hidden className="size-4" />
-              Muscles and reps
-            </Button>
-          )
-        }
-      />
-      {editing && <ExerciseSettings exercise={exercise} onClose={() => setEditing(false)} />}
-      <Card>
-        <StatRow>
-          {status?.currentE1rmKg != null && (
-            <Stat label="Estimated 1RM" value={formatEstimate(status.currentE1rmKg)} context={describeBest(status)} />
-          )}
-          {exercise.heaviestKg != null && <Stat label="Heaviest set" value={formatWeight(exercise.heaviestKg)} />}
-          {status && (
+          }
+          actions={
             <>
-              <Stat
-                label="Volume last time"
-                value={formatVolume(status.volume.lastSessionKg)}
-                context={<VolumeChange now={status.volume.lastSessionKg} before={status.volume.sessionBeforeKg} />}
-              />
-              <Stat
-                label="Volume a week"
-                value={formatVolume(status.volume.recentKg)}
-                context={<VolumeChange now={status.volume.recentKg} before={status.volume.beforeKg} />}
-              />
+              <Choice label="Period" options={ranges} value={range} onChange={onRange} />
+              {!person && (
+                <Button onClick={() => setEditing(true)}>
+                  <SlidersHorizontal aria-hidden className="size-4" />
+                  Muscles and reps
+                </Button>
+              )}
             </>
-          )}
-          {!status && <Stat label="Sets" value={formatWhole(exercise.workingSets)} />}
-        </StatRow>
-        {status?.nextTarget && <NextTargetLine target={status.nextTarget} />}
-      </Card>
-      {status?.advice && <Improve tips={liftTip(status)} />}
-      <Choice label="Period" options={ranges} value={range} onChange={onRange} />
-      {exercise.heaviestKg != null && (
-        <>
-          <Section title="Strength">
-            <Charts detail={detail} sessions={sessions} />
-          </Section>
-          <VolumeSection detail={detail} sessions={sessions} />
-          <LoadSection detail={detail} sessions={sessions} />
-        </>
-      )}
-      <WorkSection detail={detail} sessions={sessions} />
-      <EffortSection detail={detail} sessions={sessions} />
-      <ExerciseCalendar detail={detail} />
-      <Card title="Sessions">
-        <Table
-          caption="Sessions, newest first"
-          rows={withBefore(detail.sessions, sessions).toReversed()}
-          rowKey={({ session }) => session.workoutId}
-          columns={sessionColumns(exercise.id)}
-          shortened={10}
+          }
         />
-      </Card>
-      {records.length > 0 && (
-        <Card title="Personal records">
-          <Table
-            caption="Personal records, newest first"
-            rows={records}
-            shortened={10}
-            rowKey={(record) => `${record.workoutId} ${record.kind}`}
-            columns={[
-              { header: 'Date', cell: (record) => <span className="whitespace-nowrap">{formatDay(record.date)}</span> },
-              { header: 'Record', cell: (record) => <RecordBadge>{describeRecord(record).title}</RecordBadge> },
-              {
-                header: 'Set',
-                cell: (record) => formatSets([{ type: 'NORMAL', weightKg: record.weightKg, reps: record.reps }]),
-              },
-              { header: 'Before', numeric: true, cell: (record) => describeRecord(record).detail.replace('was ', '') },
-            ]}
-          />
-        </Card>
-      )}
+      </div>
+      {editing && <ExerciseSettings exercise={exercise} onClose={() => setEditing(false)} />}
+      <WithRail
+        rail={
+          <>
+            {status?.nextTarget && <NextTargetLine target={status.nextTarget} />}
+            {status?.advice && <Improve tips={liftTip(status)} />}
+          </>
+        }
+      >
+        <Cockpit
+          label="About this exercise"
+          tiles={[
+            weighted && {
+              key: 'strength',
+              label: 'Estimated 1RM',
+              value: status?.currentE1rmKg == null ? '–' : formatEstimate(status.currentE1rmKg),
+              context: status && describeBest(status),
+              shape: <Sparkline values={latest.flatMap((session) => session.e1rmKg ?? [])} />,
+              content: <StrengthChart detail={detail} sessions={sessions} />,
+            },
+            weighted && {
+              key: 'volume',
+              label: 'Volume a week',
+              value: status ? formatVolume(status.volume.recentKg) : '–',
+              context: status && <VolumeChange now={status.volume.recentKg} before={status.volume.beforeKg} />,
+              shape: <MiniBars values={weeks.map((week) => week.volumeKg)} />,
+              content: <VolumeSection detail={detail} sessions={sessions} />,
+            },
+            weighted && {
+              key: 'load',
+              label: 'Heaviest set',
+              value: formatWeight(exercise.heaviestKg!),
+              context: latest.at(-1)?.topSet && `last time ${formatSet(latest.at(-1)!.topSet!)}`,
+              shape: <Sparkline values={latest.flatMap((session) => session.topSet?.weightKg ?? [])} />,
+              content: <LoadSection detail={detail} sessions={sessions} />,
+            },
+            {
+              key: 'work',
+              label: status ? 'Sets a week' : 'Sets',
+              value: status ? formatDecimal(status.volume.recentSets) : formatWhole(exercise.workingSets),
+              context: status && !!status.volume.recentSets && `${formatDecimal(status.volume.recentReps / status.volume.recentSets)} reps per set`,
+              shape: <MiniBars values={weeks.map((week) => week.sets)} />,
+              content: <WorkSection detail={detail} sessions={sessions} />,
+            },
+            hasEffort(sessions) && {
+              key: 'effort',
+              label: 'Average RPE',
+              value: rated.length > 0 ? formatDecimal(mean(rated)) : '–',
+              context: `over the last ${latest.length} times`,
+              content: <EffortSection detail={detail} sessions={sessions} />,
+            },
+            {
+              key: 'history',
+              label: 'Sessions',
+              value: formatWhole(exercise.sessions),
+              context: `last on ${formatShortDay(exercise.lastTrained)}`,
+              content: <History detail={detail} sessions={sessions} />,
+            },
+          ]}
+        />
+      </WithRail>
     </>
+  )
+}
+
+function History({ detail, sessions }: { detail: ExerciseDetail; sessions: ExerciseSession[] }) {
+  const { exercise, records } = detail
+  return (
+    <OneOf
+      label="Show"
+      options={[
+        {
+          key: 'sessions',
+          label: 'Sessions',
+          content: (
+            <Card title="Sessions">
+              <Table
+                caption="Sessions, newest first"
+                rows={withBefore(detail.sessions, sessions).toReversed()}
+                rowKey={({ session }) => session.workoutId}
+                columns={sessionColumns(exercise.id)}
+                shortened={10}
+              />
+            </Card>
+          ),
+        },
+        records.length > 0 && {
+          key: 'records',
+          label: 'Personal records',
+          content: (
+            <Card title="Personal records">
+              <Table
+                caption="Personal records, newest first"
+                rows={records}
+                shortened={10}
+                rowKey={(record) => `${record.workoutId} ${record.kind}`}
+                columns={[
+                  { header: 'Date', cell: (record) => <span className="whitespace-nowrap">{formatDay(record.date)}</span> },
+                  { header: 'Record', cell: (record) => <RecordBadge>{describeRecord(record).title}</RecordBadge> },
+                  {
+                    header: 'Set',
+                    cell: (record) => formatSets([{ type: 'NORMAL', weightKg: record.weightKg, reps: record.reps }]),
+                  },
+                  { header: 'Before', numeric: true, cell: (record) => describeRecord(record).detail.replace('was ', '') },
+                ]}
+              />
+            </Card>
+          ),
+        },
+        { key: 'calendar', label: 'Calendar', content: <ExerciseCalendar detail={detail} /> },
+      ]}
+    />
   )
 }
 
@@ -183,52 +237,3 @@ const sessionColumns = (exercise: string): Column<ReturnType<typeof withBefore>[
       session.volumeKg > 0 && <VolumeAgainst now={session.volumeKg} before={before?.volumeKg} />,
   },
 ]
-
-/** The same median of three sessions that the trend is judged by, so the line and the verdict tell one story. */
-function strengthPoints(detail: ExerciseDetail): (TrendPoint & { session: ExerciseSession })[] {
-  const recordDays = new Set(
-    detail.records.filter((record) => record.kind === 'BEST_E1RM').map((record) => record.workoutId),
-  )
-  const estimated = detail.sessions.filter((session) => session.e1rmKg != null)
-  return estimated.map((session, index) => ({
-    session,
-    time: parseDay(session.startedAt).getTime(),
-    value: session.e1rmKg ?? null,
-    trend: index < 2 ? null : median(estimated.slice(index - 2, index + 1).map((each) => each.e1rmKg!)),
-    record: recordDays.has(session.workoutId),
-  }))
-}
-
-function Charts({ detail, sessions }: { detail: ExerciseDetail; sessions: ExerciseSession[] }) {
-  const shown = new Set(sessions.map((session) => session.workoutId))
-  const points = strengthPoints(detail).filter((point) => shown.has(point.session.workoutId))
-  return (
-    <ChartCard
-      title="Estimated 1RM"
-      note="From the best set of each session with 12 reps or fewer. The line is the median of the last three."
-      legend={<Legend items={dotsAndTrendLegend('One session', 'Median of three', true)} />}
-      rows={points.toReversed()}
-      rowKey={(point) => point.session.workoutId}
-      columns={[
-        { header: 'Date', cell: (point) => formatDay(point.session.startedAt) },
-        { header: 'Session', numeric: true, cell: (point) => formatEstimate(point.value ?? 0) },
-        { header: 'Median of three', numeric: true, cell: (point) => point.trend && formatEstimate(point.trend) },
-      ]}
-    >
-      {points.length > 0 ? (
-        <DotsAndTrend
-          points={points}
-          valueLabel="This session"
-          trendLabel="Median of three"
-          format={formatEstimate}
-          details={(point) => {
-            const session = points.find((candidate) => candidate.time === point.time)?.session
-            return session ? [{ label: 'sets', value: formatSets(session.sets) }] : []
-          }}
-        />
-      ) : (
-        <p className="text-sm text-muted">No sets of 12 reps or fewer in this period.</p>
-      )}
-    </ChartCard>
-  )
-}

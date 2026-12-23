@@ -4,9 +4,13 @@
 /* The chart colours are checked for colour blindness and contrast on these surfaces. See docs/research.md. */
 :root {
   color-scheme: light;
-  --page: #f2f4f7;
+  --page: #eaeef3;
+  --side: #131922;
+  --side-ink: #eef1f5;
+  --side-muted: #a3aebc;
+  --side-well: #263140;
   --card: #ffffff;
-  --well: #edf0f4;
+  --well: #f1f4f8;
   --line: #dfe3e8;
   --ink: #15181c;
   --muted: #5a626d;
@@ -29,7 +33,11 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --page: #101317;
+    --page: #0c0f13;
+    --side: #14181e;
+    --side-ink: #eceef1;
+    --side-muted: #9ca4af;
+    --side-well: #262d37;
     --card: #181c22;
     --well: #232931;
     --line: #2d343d;
@@ -56,6 +64,10 @@
   --font-sans: 'Archivo Variable', system-ui, sans-serif;
   --color-page: var(--page);
   --color-card: var(--card);
+  --color-side: var(--side);
+  --color-side-ink: var(--side-ink);
+  --color-side-muted: var(--side-muted);
+  --color-side-well: var(--side-well);
   --color-well: var(--well);
   --color-line: var(--line);
   --color-ink: var(--ink);

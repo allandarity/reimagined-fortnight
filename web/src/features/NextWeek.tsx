@@ -1,9 +1,8 @@
-import { Link, useLocation } from '@tanstack/react-router'
-import { useEffect, useRef } from 'react'
+import { Link } from '@tanstack/react-router'
 import type { SuggestedExercise, WeekPlan } from '../api/generated'
 import { UsualBars } from '../components/charts/UsualBars'
 import { Card } from '../components/ui/Card'
-import { Pair, Section } from '../components/ui/Section'
+import { Pair } from '../components/ui/Section'
 import { formatWeek, formatWeekday } from '../lib/dates'
 import { formatDecimal, muscleName } from '../lib/format'
 import { sum } from '../lib/stats'
@@ -13,21 +12,15 @@ const difference = ({ sets, usualSets }: SuggestedExercise) => sets - usualSets
 
 /** Which routine on which day, and what the changes in the cards do for each muscle. */
 export function NextWeek({ plan }: { plan: WeekPlan }) {
-  // A link to here arrives before the plan does, so the browser found nothing to scroll to
-  const section = useRef<HTMLDivElement>(null)
-  const wanted = useLocation().hash === 'next-week'
-  useEffect(() => {
-    if (wanted) section.current?.scrollIntoView()
-  }, [wanted])
   return (
-    <div id="next-week" ref={section} className="scroll-mt-4">
-      <Section
+    <>
+      <Card
         title={`Next week, ${formatWeek(plan.start, plan.end)}`}
-        note="A suggestion: your usual number of workouts on your usual days, your routines in turn."
+        help="A suggestion: your usual number of workouts on your usual days, your routines in turn."
       >
-        <ol aria-label="Next week" className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
+        <ol aria-label="Next week" className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(8rem,1fr))]">
           {plan.workouts.map(({ date, routine, exercises }) => (
-            <li key={date} className="flex flex-col rounded-lg border border-line bg-card px-4 py-3 text-sm">
+            <li key={date} className="flex flex-col rounded-lg bg-well px-3 py-2 text-sm">
               <span className="text-muted">{formatWeekday(date)}</span>
               <Link to="/routines/$id" params={{ id: routine.id }} className="text-base font-semibold hover:underline">
                 {routine.name}
@@ -36,27 +29,27 @@ export function NextWeek({ plan }: { plan: WeekPlan }) {
             </li>
           ))}
         </ol>
-        <Pair>
-          <Improve title="Why these changes" tips={changes(plan)} />
-          <Card title="What your muscles get" note="Sets in this plan, against the same routines without the changes.">
-            <UsualBars
-              rows={plan.muscles
-                .filter((muscle) => muscle.hasTarget)
-                .map(({ muscle, sets, usualSets }) => ({
-                  key: muscle,
-                  label: muscleName(muscle),
-                  value: sets,
-                  usual: usualSets,
-                }))}
-              format={formatDecimal}
-              valueLabel="In this plan"
-              usualLabel="Without changes"
-              target={{ ...plan.setTarget, label: `${plan.setTarget.min}–${plan.setTarget.max} sets` }}
-            />
-          </Card>
-        </Pair>
-      </Section>
-    </div>
+      </Card>
+      <Pair>
+        <Improve title="Why these changes" tips={changes(plan)} />
+        <Card title="What your muscles get" help="Sets in this plan, against the same routines without the changes.">
+          <UsualBars
+            rows={plan.muscles
+              .filter((muscle) => muscle.hasTarget)
+              .map(({ muscle, sets, usualSets }) => ({
+                key: muscle,
+                label: muscleName(muscle),
+                value: sets,
+                usual: usualSets,
+              }))}
+            format={formatDecimal}
+            valueLabel="In this plan"
+            usualLabel="Without changes"
+            target={{ ...plan.setTarget, label: `${plan.setTarget.min}–${plan.setTarget.max} sets` }}
+          />
+        </Card>
+      </Pair>
+    </>
   )
 }
 

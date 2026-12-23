@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
-import { lifts, muscleHistory, stuckPress } from '../test/fixtures'
+import { lifts, muscleHistory, squat, stuckPress } from '../test/fixtures'
 import { renderPage } from '../test/render'
 import { ExercisesPage, type LiftFilters } from './ExercisesPage'
 
@@ -20,29 +20,37 @@ it('says what to try with the lifts that are stuck, each with its own numbers', 
 })
 
 it('shows strength next to volume, per muscle', async () => {
-  renderPage(page(), server)
+  renderPage(page({ muscle: 'SHOULDERS' }), server)
   const shoulders = await screen.findByRole('table', { name: 'Lifts for shoulders' })
   expect(shoulders).toHaveTextContent('One more rep on set 1: 3 of 5 sets at RPE 10 had one left')
   expect(shoulders).toHaveTextContent('1,200 kg+200 kg (+20%)')
-  expect(screen.getByText(/6 sets a week/)).toHaveTextContent(
+  expect(shoulders.closest('section')).toHaveTextContent(
     '6 sets a week, below 10. 0 of 1 climbing. 1,200 kg a week, +200 kg (+20%) against the four weeks before.',
   )
+  expect(screen.queryByRole('table', { name: 'Lifts for quads' })).not.toBeInTheDocument()
 })
 
 it('goes from all muscles to one, and keeps the other filters', async () => {
   const onFilters = vi.fn()
   renderPage(page({ show: 'climbing' }, onFilters), server)
   const muscles = await screen.findByRole('navigation', { name: 'Muscles' })
-  await userEvent.click(within(muscles).getByRole('button', { name: /Quads/ }))
+  await userEvent.click(within(muscles).getByRole('button', { name: /^Quads/ }))
   expect(onFilters).toHaveBeenCalledWith({ show: 'climbing', muscle: 'QUADS' })
-  // The list of muscles is the way back, so it stays complete
-  expect(within(muscles).getByRole('button', { name: /Shoulders/ })).toBeVisible()
+  expect(within(muscles).getByRole('button', { name: 'All muscles' })).toBeVisible()
 })
 
-it('shows only the lifts of the picked muscle', async () => {
-  renderPage(page({ muscle: 'QUADS' }), server)
-  expect(await screen.findByRole('table', { name: 'Lifts for quads' })).toBeVisible()
-  expect(screen.queryByRole('table', { name: 'Lifts for shoulders' })).not.toBeInTheDocument()
+it('shows the lift you pick beside the list', async () => {
+  renderPage(page(), {
+    ...server,
+    [`GET /exercises/${squat.id}`]: () => ({ exercise: { ...squat, secondaryMuscles: [] }, sessions: [], records: [], repBests: [] }),
+  })
+  const list = await screen.findByRole('list', { name: 'Lifts for quads' })
+  expect(list).toHaveTextContent('Squat (Barbell)')
+  await userEvent.click(within(list).getByRole('button', { name: /^Squat/ }))
+  expect(await screen.findByRole('link', { name: 'Everything about it' })).toHaveAttribute('href', `/exercises/${squat.id}`)
+  expect(screen.getByText('102.5 kg × 8, 8')).toBeVisible()
+  // The list stays as it was
+  expect(screen.getByRole('list', { name: 'Lifts for shoulders' })).toBeVisible()
 })
 
 it('can hold the same lifts against each other on a map', async () => {

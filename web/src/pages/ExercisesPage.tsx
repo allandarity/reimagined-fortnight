@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { Exercise, MuscleGroup, Trend } from '../api/generated'
 import { listExercisesOptions, listLiftsOptions } from '../api/generated/@tanstack/react-query.gen'
 import { Card } from '../components/ui/Card'
+import { Browse } from '../components/ui/Cockpit'
 import { Choice } from '../components/ui/Choice'
 import { Input } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
@@ -10,11 +11,13 @@ import { QueryView } from '../components/ui/QueryView'
 import { Table } from '../components/ui/Table'
 import { Improve, liftTips, useImprovements } from '../features/Improve'
 import { LiftLink } from '../features/LiftLink'
-import { byMuscle, LiftsByMuscle, LiftsOnAMap, MuscleList } from '../features/LiftViews'
+import { LiftPanel } from '../features/LiftPanel'
+import { byMuscle, LiftList, LiftsOnAMap, MuscleCard, MuscleList, MuscleTable } from '../features/LiftViews'
 import { NoTraining } from '../features/NoTraining'
 import { formatDay } from '../lib/dates'
 import { formatEstimate, formatWeight, formatWhole, muscleName, muscles } from '../lib/format'
 import { usePerson } from '../lib/person'
+import { useView, useWide } from '../lib/view'
 
 const views = [
   { value: 'current', label: 'Current' },
@@ -60,7 +63,6 @@ export function ExercisesPage({ filters, onFilters }: Props) {
             : 'Trained in the last six weeks. Strength compares your last three sessions with the three before, volume your last four weeks with the four before.'
         }
       />
-      {show !== 'all' && <StuckLifts muscle={filters.muscle} />}
       <div className="flex flex-wrap items-center gap-3">
         {show !== 'all' && (
           <Choice label="Show as" options={displays} value={as} onChange={(value) => onFilters({ ...filters, as: value })} />
@@ -112,6 +114,8 @@ interface CurrentProps {
 
 function CurrentLifts({ search, trend, as, muscle, onMuscle }: CurrentProps) {
   const { muscles: history } = useImprovements()
+  const wide = useWide()
+  const [view, onLift] = useView()
   const lifts = useQuery(listLiftsOptions({ query: { person: usePerson() } }))
   return (
     <QueryView query={lifts}>
@@ -121,20 +125,62 @@ function CurrentLifts({ search, trend, as, muscle, onMuscle }: CurrentProps) {
         const shown = all.filter(
           (lift) =>
             (!trend || lift.trend === trend) &&
-            (!muscle || lift.exercise.primaryMuscle === muscle) &&
             matches(search, lift.exercise),
         )
-        return (
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
-            <MuscleList groups={byMuscle(all, history)} history={history} picked={muscle} onPick={onMuscle} />
-            {shown.length === 0 ? (
+        const groups = byMuscle(shown, history)
+        const muscleRow = <MuscleList groups={byMuscle(all, history)} history={history} picked={muscle} onPick={onMuscle} />
+        if (shown.length === 0) {
+          return (
+            <>
+              {muscle && muscleRow}
               <p className="text-muted">No lifts match.</p>
-            ) : as === 'map' ? (
-              <LiftsOnAMap lifts={shown} />
+            </>
+          )
+        }
+        const ofMuscle = muscle ? groups.filter((group) => group.muscle === muscle) : groups
+        if (as === 'map') {
+          return (
+            <>
+              <StuckLifts muscle={muscle} />
+              {muscleRow}
+              <LiftsOnAMap lifts={ofMuscle.flatMap((group) => group.lifts)} />
+            </>
+          )
+        }
+        if (!wide) {
+          return (
+            <>
+              <StuckLifts muscle={muscle} />
+              {muscleRow}
+              <Card className="max-sm:px-1">
+                <LiftList groups={ofMuscle} history={history} />
+              </Card>
+            </>
+          )
+        }
+        const lift = shown.find(({ exercise }) => exercise.id === view)
+        return (
+          <Browse
+            label="Muscles"
+            list={
+              <LiftList groups={groups} history={history} picked={lift?.exercise.id ?? muscle} onLift={onLift} onMuscle={onMuscle} />
+            }
+          >
+            {lift ? (
+              <LiftPanel key={lift.exercise.id} lift={lift} />
             ) : (
-              <LiftsByMuscle groups={byMuscle(shown, history)} history={history} />
+              <>
+                <StuckLifts muscle={muscle} />
+                {muscle && ofMuscle.length === 0 ? (
+                  <p className="text-muted">No lifts match.</p>
+                ) : muscle ? (
+                  ofMuscle.map((group) => <MuscleCard key={group.muscle} group={group} history={history} />)
+                ) : (
+                  <MuscleTable groups={groups} history={history} onPick={onMuscle} />
+                )}
+              </>
             )}
-          </div>
+          </Browse>
         )
       }}
     </QueryView>

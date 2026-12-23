@@ -9,25 +9,26 @@ import {
   getRoutineOptions,
   updateRoutineMutation,
 } from '../api/generated/@tanstack/react-query.gen'
+import { MiniBars } from '../components/charts/MiniBars'
 import { Button, buttonLook } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Choice } from '../components/ui/Choice'
+import { Cockpit, type Tile, WithRail } from '../components/ui/Cockpit'
 import { Crumbs } from '../components/ui/Crumbs'
 import { ErrorNotice } from '../components/ui/Notice'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
-import { Section } from '../components/ui/Section'
-import { Stat, StatRow } from '../components/ui/Stat'
 import { Improve, liftTips, useImprovements } from '../features/Improve'
 import { LiftLink } from '../features/LiftLink'
-import { PlanTable } from '../features/PlanTable'
+import { PlanRows } from '../features/PlanRows'
 import { RoutineEditor } from '../features/RoutineEditor'
 import { VolumeChange } from '../features/VolumeAgainst'
-import { WorkoutHistory } from '../features/WorkoutHistory'
+import { beaten } from '../features/WhatWorks'
+import { WorkoutChart, type WorkoutMeasure, workoutShape } from '../features/WorkoutHistory'
 import { formatDay, formatShortDay } from '../lib/dates'
 import { formatDuration, formatVolume, formatWhole } from '../lib/format'
 import { usePerson } from '../lib/person'
-import { mean } from '../lib/stats'
+import { mean, sum } from '../lib/stats'
 
 const RECENT = 6
 const HISTORY = 26
@@ -41,8 +42,8 @@ function Routine({ detail, onGone }: { detail: RoutineDetail; onGone: () => void
   const person = usePerson()
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState(false)
-  const { routine, workouts } = detail
-  const recent = workouts.slice(-RECENT)
+  const { routine } = detail
+  const recent = detail.workouts.slice(-RECENT)
   const planned = new Set(routine.exercises.map(({ exercise }) => exercise.id))
   const { lifts } = useImprovements()
   const save = useMutation({
@@ -102,50 +103,25 @@ function Routine({ detail, onGone }: { detail: RoutineDetail; onGone: () => void
           onCancel={() => setEditing(false)}
         />
       ) : (
-        <Card title="The plan" note="Targets build on the last time you did each exercise, in any workout.">
-          <PlanTable exercises={routine.exercises} attendance />
-        </Card>
-      )}
-      {lifts && !editing && <Improve tips={liftTips(lifts.filter((lift) => planned.has(lift.exercise.id)))} />}
-      {recent.length > 0 && (
-        <>
-          <Card title={`The last ${recent.length} times, on average`}>
-            <StatRow>
-              <Stat
-                label="How often"
-                value={routine.daysBetween == null ? '–' : `Every ${routine.daysBetween} days`}
-                context={routine.lastDone && `last on ${formatShortDay(routine.lastDone)}`}
-              />
-              <Stat label="Duration" value={formatDuration(Math.round(mean(recent.map((each) => each.minutes))))} />
-              <Stat label="Working sets" value={formatWhole(mean(recent.map((each) => each.workingSets)))} />
-              <Stat
-                label="Volume"
-                value={formatVolume(mean(recent.map((each) => each.volumeKg)))}
-                context={
-                  <>
-                    last time {formatVolume(recent.at(-1)!.volumeKg)}{' '}
-                    <VolumeChange now={recent.at(-1)!.volumeKg} before={mean(recent.map((each) => each.volumeKg))} />
-                  </>
-                }
-              />
-            </StatRow>
-          </Card>
-          <Section
-            title="Over time"
-            note={
-              <>
-                Pick a column to open that workout, or see{' '}
-                <Link to="/workouts" search={{ routine: routine.id }} className="underline">
-                  all {workouts.length} as a list
-                </Link>
-                .
-              </>
-            }
-          >
-            <WorkoutHistory workouts={workouts.slice(-HISTORY)} />
-          </Section>
-          <Attendance detail={detail} />
-        </>
+        <WithRail rail={lifts && <Improve tips={liftTips(lifts.filter((lift) => planned.has(lift.exercise.id)))} />}>
+          <Cockpit
+            label="About this routine"
+            tiles={[
+              {
+                key: 'plan',
+                label: 'The plan',
+                value: `${routine.exercises.length} exercises`,
+                context: `${sum(routine.exercises.map(({ sets }) => sets))} sets`,
+                content: (
+                  <Card title="The plan" help="Targets build on the last time you did each exercise, in any workout.">
+                    <PlanRows label="The plan" exercises={routine.exercises} />
+                  </Card>
+                ),
+              },
+              ...(recent.length > 0 ? results(detail, recent) : []),
+            ]}
+          />
+        </WithRail>
       )}
       {recent.length === 0 && (
         <p className="text-muted">
@@ -157,6 +133,67 @@ function Routine({ detail, onGone }: { detail: RoutineDetail; onGone: () => void
       )}
     </>
   )
+}
+
+/** What came of it, as averages over the last times. */
+function results(detail: RoutineDetail, recent: RoutineDetail['workouts']): Tile[] {
+  const { routine } = detail
+  const history = detail.workouts.slice(-HISTORY)
+  const average = (of: (workout: RoutineDetail['workouts'][number]) => number) => mean(recent.map(of))
+  const shape = (measure: WorkoutMeasure) => <MiniBars values={workoutShape(history, measure)} />
+  const last = recent.at(-1)!
+  return [
+    {
+      key: 'lifts',
+      label: 'Lifts up on last time',
+      value: `${formatWhole(beaten(recent) ?? 0)}%`,
+      context: `the last ${recent.length} times`,
+      shape: shape('lifts'),
+      content: <WorkoutChart measure="lifts" workouts={history} />,
+    },
+    {
+      key: 'volume',
+      label: 'Volume',
+      value: formatVolume(average((each) => each.volumeKg)),
+      context: (
+        <>
+          last time {formatVolume(last.volumeKg)} <VolumeChange now={last.volumeKg} before={average((each) => each.volumeKg)} />
+        </>
+      ),
+      shape: shape('volume'),
+      content: <WorkoutChart measure="volume" workouts={history} />,
+    },
+    {
+      key: 'sets',
+      label: 'Working sets',
+      value: formatWhole(average((each) => each.workingSets)),
+      context: `the last ${recent.length} times`,
+      shape: shape('sets'),
+      content: <WorkoutChart measure="sets" workouts={history} />,
+    },
+    {
+      key: 'time',
+      label: 'Duration',
+      value: formatDuration(Math.round(average((each) => each.minutes))),
+      context: `the last ${recent.length} times`,
+      shape: shape('time'),
+      content: <WorkoutChart measure="time" workouts={history} />,
+    },
+    {
+      key: 'done',
+      label: 'How often',
+      value: routine.daysBetween == null ? '–' : `Every ${routine.daysBetween} days`,
+      context: routine.lastDone && `last on ${formatShortDay(routine.lastDone)}`,
+      content: (
+        <>
+          <Attendance detail={detail} />
+          <Link to="/workouts" search={{ routine: routine.id }} className={`self-start ${buttonLook()}`}>
+            All {detail.workouts.length} as a list
+          </Link>
+        </>
+      ),
+    },
+  ]
 }
 
 const measures = [
@@ -187,7 +224,7 @@ function Attendance({ detail }: { detail: RoutineDetail }) {
   return (
     <Card
       title="What you actually did"
-      note={`${measure === 'volume' ? 'Volume in kg each time, darkest near the most of that exercise.' : 'Working sets each time.'} Exercises outside the plan are in grey.`}
+      help={`${measure === 'volume' ? 'Volume in kg each time, darkest near the most of that exercise.' : 'Working sets each time.'} Exercises outside the plan are in grey.`}
       actions={<Choice label="Show" options={measures} value={measure} onChange={setMeasure} />}
     >
       <div ref={showLatest} className="relative overflow-x-auto">

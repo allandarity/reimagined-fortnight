@@ -15,7 +15,7 @@ export function QueryView<T>({ query, children }: Props<T>) {
     return (
       <div
         aria-busy={query.isPlaceholderData}
-        className={`flex flex-col gap-6 transition-opacity ${query.isPlaceholderData ? 'opacity-60' : ''}`}
+        className={`flex min-w-0 flex-col gap-4 transition-opacity ${query.isPlaceholderData ? 'opacity-60' : ''}`}
       >
         {children(query.data)}
       </div>
@@ -31,8 +31,8 @@ export function QueryView<T>({ query, children }: Props<T>) {
   return (
     <div role="status" className="flex flex-col gap-4">
       <span className="sr-only">Loading</span>
-      <div className="h-40 animate-pulse rounded-lg bg-well" />
-      <div className="h-64 animate-pulse rounded-lg bg-well" />
+      <div className="h-24 animate-pulse rounded-xl bg-card" />
+      <div className="h-80 animate-pulse rounded-xl bg-card" />
     </div>
   )
 }

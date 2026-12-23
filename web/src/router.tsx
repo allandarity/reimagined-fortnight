@@ -23,7 +23,11 @@ const isId = (value: unknown): value is string => typeof value === 'string' && /
 
 const rootRoute = createRootRoute({
   // A friend whose training is on screen stays there until you go back to your own
-  validateSearch: (search: Search): { person?: string } => (isId(search.person) ? { person: search.person } : {}),
+  validateSearch: (search: Search): { person?: string; view?: string } => ({
+    ...(isId(search.person) && { person: search.person }),
+    // What the large panel shows. A page that doesn't have it shows its first.
+    ...(typeof search.view === 'string' && { view: search.view }),
+  }),
   search: { middlewares: [retainSearchParams(['person'])] },
   component: AppLayout,
   notFoundComponent: () => <p className="text-muted">There is no page at this address.</p>,
@@ -35,7 +39,7 @@ const weekRoute = createRoute({
   validateSearch: (search: Search): { week?: string } => (isDay(search.week) ? { week: search.week } : {}),
   component: function Week() {
     const navigate = weekRoute.useNavigate()
-    return <WeekPage week={weekRoute.useSearch().week} onWeek={(week) => navigate({ search: { week } })} />
+    return <WeekPage week={weekRoute.useSearch().week} onWeek={(week) => navigate({ search: (before) => ({ ...before, week }) })} />
   },
 })
 
@@ -69,7 +73,7 @@ const exerciseRoute = createRoute({
       <ExercisePage
         id={exerciseRoute.useParams().id}
         range={range}
-        onRange={(value) => navigate({ search: { range: value }, replace: true })}
+        onRange={(value) => navigate({ search: (before) => ({ ...before, range: value }), replace: true, resetScroll: false })}
       />
     )
   },
@@ -96,7 +100,7 @@ const workoutsRoute = createRoute({
   component: function Workouts() {
     const navigate = workoutsRoute.useNavigate()
     const { routine } = workoutsRoute.useSearch()
-    return <WorkoutsPage routine={routine} onRoutine={(value) => navigate({ search: { routine: value }, replace: true })} />
+    return <WorkoutsPage routine={routine} onRoutine={(value) => navigate({ search: (before) => ({ ...before, routine: value }), replace: true, resetScroll: false })} />
   },
 })
 
@@ -161,7 +165,7 @@ const compareRoute = createRoute({
       <ComparePage
         id={compareRoute.useParams().id}
         weeks={weeks}
-        onWeeks={(value) => navigate({ search: { weeks: value }, replace: true })}
+        onWeeks={(value) => navigate({ search: (before) => ({ ...before, weeks: value }), replace: true, resetScroll: false })}
       />
     )
   },
