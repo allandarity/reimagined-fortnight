@@ -143,6 +143,8 @@ Playwright is not a dependency, so install it outside the repository (`npm i pla
 - **Keycloak only sends people back to port 5173.** To look at a second checkout next to a running `make dev`, start only its web
   app with `WEB_PORT=5174 node node_modules/vite/bin/vite.js` in `web`, and Chromium with
   `--host-resolver-rules=MAP localhost:5173 127.0.0.1:5174`. It uses the api that is already running, unless `API_PORT` says otherwise.
+- **Fake what the running api doesn't have yet** with `page.route('**/api/v1/…')`, before the first page loads. An answer that came
+  earlier, also a 404, is kept.
 - **A git worktree has no `node_modules`.** `cp -r --reflink=auto` from the main checkout is quicker than installing, for
   `web/node_modules` and `web/codegen/node_modules`.
 
@@ -154,6 +156,7 @@ Playwright is not a dependency, so install it outside the repository (`npm i pla
 - **The client generator has its own TypeScript 6** in `web/codegen`, because it doesn't run on the TypeScript 7 of the app.
 - **`jsdom` is pinned to 31.2.0.** With 31.3.0, Vitest 5.1.2 can't read uploaded files.
 - **Flyway refuses an edited migration** that already ran. Add a new one.
+- **Going back to a branch without the newest migration is fine.** Flyway warns that the database is ahead and starts anyway.
 - **After saving something**, invalidate the queries. Nearly everything depends on the whole log, and data counts as fresh for five
   minutes. Photos are the exception: they are kept until they change, so invalidate only the one that did.
 - **Never commit** `.env` or an export. `*.csv` is ignored because it is someone's personal training data. `GymApiTest` has a
