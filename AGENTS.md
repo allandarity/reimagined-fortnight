@@ -1,0 +1,140 @@
+# Gym Dashboard, for agents
+
+Read this before you change anything. It covers what the service does, how it works out its answers, what the owner has
+already decided, and what tends to go wrong. [README.md](README.md) has setup and use, [docs/research.md](docs/research.md)
+the evidence behind every training rule.
+
+## What it is
+
+People upload the CSV export of their [Hevy](https://www.hevyapp.com) training log. The dashboard tells them whether training is
+working and what to do next: a target per exercise, lifts that are stuck and what to try, muscles that get too few sets,
+and a plan for next week. It also tracks body weight, learns routines from workout names and compares friends.
+
+**Every page has to answer "what can I improve?"** A chart that only shows what happened is not finished.
+
+It is in development and has only run locally. There is no production, and local data may be thrown away.
+
+## How it works
+
+```
+Hevy CSV ─> HevyCsvParser ─> ImportWorkouts ─> Postgres (sets as logged)
+                                                  │
+                     every question about training reads one person's whole log
+                                                  │
+                                             TrainingLog (domain, in memory)
+                                                  │
+                     Dtos ─> REST, as in api/openapi.yaml ─> generated client ─> web pages
+```
+
+- **Only what was logged or set by hand is stored.** Estimated 1RM, trends, records, targets, advice and
+  learned routines are worked out on every request, so a changed rule applies to all history at once, without a migration.
+  `TrainingLog` is where to start reading.
+- **The contract comes first.** `api/openapi.yaml` generates the Spring interfaces and DTOs during the Maven build, and the
+  TypeScript client with its TanStack Query options.
+- **An import never deletes.** A workout is recognised by person and start time. New ones are added, edited ones replaced.
+- **Keycloak has the accounts.** The api only checks tokens, and `user_id` is the token's subject. There is no user table.
+- **Friends** are the `person` parameter in the address of every page and in every api request that reads training
+  or body weight. Only
+  `ShareTraining.visibleTo` decides who sees whom. Never read someone's log around it.
+
+## Where things are
+
+| To change | Go to |
+| --- | --- |
+| A training rule or number | `backend/src/main/java/gym/domain`, plain Java, constants at the top of each class |
+| What the api returns | `api/openapi.yaml`, then `api/Dtos.java` in the backend |
+| A use case or transaction | `application` in the backend |
+| CSV parsing, SQL, security | `infrastructure` in the backend, migrations in `backend/src/main/resources/db/migration` |
+| A page or its address | `web/src/pages` and `web/src/router.tsx` |
+| Something that knows about training | `web/src/features` |
+| A chart or control that doesn't | `web/src/components`, with a story |
+| Tips on a page | `web/src/features/Improve.tsx`, the card all pages share |
+| Numbers, dates and names as text | `web/src/lib/format.ts` and `dates.ts` |
+
+`ArchitectureTest` fails when `domain` uses anything but Java itself, or when a dependency points outwards.
+
+## The training rules in short
+
+| Term | Meaning | Class |
+| --- | --- | --- |
+| Working set | Everything but warm-ups | `LoggedSet` |
+| Volume | Weight × reps over working sets, in kg | `LoggedSet`, `LiftVolume` |
+| Estimated 1RM | Epley, no estimate above 12 reps, RPE left out on purpose | `OneRepMax` |
+| Trend | Median of the last 3 sessions against the 3 before. Within 2.5% is holding | `Lift` |
+| Next target | Double progression: reps up to the top of the range, then weight. Skips one light day | `NextTarget` |
+| Stuck | Slipping, or holding with no best in 6 sessions | `TrainingLog.advice` |
+| Advice | One thing per stuck lift, the first rule that applies | `LiftAdvice` |
+| Spare reps | A set at RPE 10 had a rep left if a later set at that weight or more had as many reps | `SpareReps` |
+| Sets per muscle | Main muscle counts 1, assisting ones ½. 10–20 a week is the target | `WeekReport`, `MuscleGroup` |
+| Routine | A name used 3 times. Default Hevy names are matched by their exercises | `Routines` |
+| Next week | Usual days, routines in turn, a few sets moved to muscles that get too few | `WeekPlanner` |
+
+- "Recent" counts back from the last workout in the log, not from today. Old exports have to work as well.
+- Muscle groups are a guess from the exercise name (`MuscleGuess`), as Hevy doesn't export them. People can correct them.
+- Volume can't be compared between exercises, and more is not always better. It gets no good or bad colour.
+- Nullable numbers mean "can't tell". Show that or leave it out, never turn it into 0.
+
+## What the owner decided
+
+Don't bring these back or undo them without asking:
+
+- **No connection to the Hevy API for now.** They change their routines in Hevy by hand, once a week. So everything to change is
+  on the Routines page, and a routine stays the same all week.
+- **Tips come from the numbers of that lift.** Rejected as no help: "do it earlier in the workout" (something has to come
+  later) and "leave a rep in the tank".
+- **Show raw volume** wherever a lift or routine shows up, next to what it was before.
+- **Weeks are picked in a calendar**, not on a timeline. Navigation goes from week to workout to exercise.
+- **A workout shows one exercise at a time**, starting with the whole workout.
+- **Exercises are listed by muscle**, with a List/Map switch. The card layout is gone.
+- **Muscles are a spider web chart**, not coloured cells.
+
+Still open: whether to optimise for size or strength (the app doesn't know the goal), and whether the "Do weekly, or ignore the
+trend" tip is useful.
+
+## How to work here
+
+- **Move fast and react to feedback.** The owner judges by using the running app.
+- **Every round gets its own branch off `master`.** Merging and pushing are the owner's call.
+- **When a layout could go several ways**, build them behind `useVersion` (`web/src/features/Versions.tsx`), let the owner
+  pick, then delete the others.
+- **A new training rule needs a reason**: research, or a pattern in real data. Write it in `docs/research.md` with its limits, and
+  say so when it is a guess.
+- **Look at the result in a browser**, on a phone width and in dark mode too. The tests run in jsdom, which has no layout.
+- **Text in the app is plain English**, short, and says what to do. Comments explain why, not what.
+- **Charts** have one axis, a table behind them, and never rely on colour alone. Colours are variables in `web/src/styles.css`.
+- There is no formatter. Match the code around you: about 120 columns, and no semicolons in TypeScript.
+
+## Run and check
+
+```sh
+make dev              # everything with live reload, at http://localhost:5173. Logs are in logs/
+make test             # both suites. The api tests need podman or Docker for a real Postgres
+make test-api         # or one side
+make test-web
+make generate         # the TypeScript client, after changing the contract
+make check-generate   # does the client match the contract?
+make storybook        # the components by themselves
+npm --prefix web run typecheck
+```
+
+Check whether `make dev` is already running before starting it, as the ports are fixed. It picks up changes to Java and to the
+contract by itself, in about ten seconds. When something doesn't show up, look in `logs/reload.log` for a compile error.
+
+Tests have their own shorthand: `Training` writes down sets and sessions for domain tests, `GymApiTest` goes through the whole api
+as a new user each time, and `renderPage` with `web/src/test/fixtures.ts` renders a page against a fake server that fails on
+requests it doesn't know.
+
+## What tends to go wrong
+
+- **Java 25 is required**, and the machine's default may be older. `make` picks the one from `.sdkmanrc`, a bare `mvn` doesn't.
+- **Never edit generated code**: `web/src/api/generated` and `backend/target`. The first is committed, so regenerate it
+  together with the contract.
+- **The client generator has its own TypeScript 6** in `web/codegen`, because it doesn't run on the TypeScript 7 of the app.
+- **`jsdom` is pinned to 31.2.0.** With 31.3.0, Vitest 5.1.2 can't read uploaded files.
+- **Flyway refuses an edited migration** that already ran. Add a new one.
+- **After saving something**, invalidate the queries. Nearly everything depends on the whole log, and data counts as fresh for five
+  minutes.
+- **Never commit** `.env` or an export. `*.csv` is ignored because it is someone's personal training data. `GymApiTest` has a
+  few made-up rows in the same format.
+
+Keep this file true: when a rule, decision or command here changes, change it here in the same commit.
