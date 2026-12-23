@@ -15,6 +15,7 @@ import gym.domain.LoggedSet;
 import gym.domain.MuscleGroup;
 import gym.domain.NextTarget;
 import gym.domain.PersonalRecord;
+import gym.domain.PhotoDiary;
 import gym.domain.RepRange;
 import gym.domain.Routine;
 import gym.domain.RoutineReport;
@@ -268,6 +269,12 @@ final class Dtos {
         return new BodyWeightSeriesDto(trend.points().stream().map(point -> new BodyWeightEntryDto(
                 point.entry().date(), rounded(point.entry().weightKg()), rounded(point.trendKg()))).toList())
                 .weeklyChangeKg(rounded(trend.weeklyChangeKg()));
+    }
+
+    static PhotoDiaryDto photoDiary(PhotoDiary diary) {
+        return new PhotoDiaryDto(diary.entries().stream().map(entry -> new ProgressPhotoDto(entry.photo().takenOn(),
+                PoseDto.fromValue(entry.photo().pose().name())).weightKg(rounded(entry.weightKg()))
+                .weekWeightKg(rounded(entry.weekWeightKg()))).toList()).dueOn(diary.dueOn());
     }
 
     private static ExerciseRefDto exerciseRef(Exercise exercise) {

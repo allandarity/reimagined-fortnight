@@ -22,6 +22,7 @@ themselves are in `backend/src/main/java/gym/domain`.
 | Whose turn is it, and what is in it? | The routine done longest ago, with a target per exercise | Week, Routines |
 | How do I compare with a friend? | Both on one scale, and progress since the start of the period | Friends |
 | Is my weight really changing? | Weigh-ins as dots behind a smoothed line, plus kg per week | Weight |
+| Do I look different, and what still needs work? | Two photos side by side, with weight and the sets a week in between | Photos |
 
 ## Show the result right away, next to last time
 
@@ -164,6 +165,17 @@ lift was trained and not with the calendar week before.
 Body weight goes up and down by a kilo or more with food and water. The line moves 10% towards each new weigh-in, a method
 made popular by [The Hacker's Diet][hackers], adjusted for skipped days. The change per week is a straight line fitted
 through the last 28 days.
+
+## Photos
+
+None of this comes from research. It is how the owner wants it, or a judgement:
+
+- **Once a week**, because everything else here goes by the week. Most weeks look the same as the one before, so the page starts with
+  the first photo next to the last.
+- **The mean weight of that week** stands next to the weight of the day, for the same reason as the line above.
+- **Which muscles a pose shows** is a short list per side in `PhotoFacts`. For those muscles it says how many sets a week they got
+  between the two photos. A muscle that got few is unlikely to look different, whatever the photo seems to show.
+- **It never judges the photo itself.** Light, posture and time of day change more in a week than muscle does.
 
 ## Charts
 

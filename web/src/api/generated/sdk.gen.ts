@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcceptInviteData, AcceptInviteErrors, AcceptInviteResponses, CreateInviteData, CreateInviteResponses, CreateRoutineData, CreateRoutineErrors, CreateRoutineResponses, DeleteBodyWeightData, DeleteBodyWeightErrors, DeleteBodyWeightResponses, DeleteRoutineData, DeleteRoutineErrors, DeleteRoutineResponses, DeleteWorkoutData, DeleteWorkoutErrors, DeleteWorkoutResponses, GetBodyWeightsData, GetBodyWeightsResponses, GetExerciseData, GetExerciseErrors, GetExerciseResponses, GetInviteData, GetInviteErrors, GetInviteResponses, GetMuscleHistoryData, GetMuscleHistoryResponses, GetNextWeekData, GetNextWeekResponses, GetRoutineData, GetRoutineErrors, GetRoutineResponses, GetWeekData, GetWeekResponses, GetWorkoutData, GetWorkoutErrors, GetWorkoutResponses, ImportWorkoutsData, ImportWorkoutsErrors, ImportWorkoutsResponses, ListExercisesData, ListExercisesResponses, ListFriendsData, ListFriendsResponses, ListImportsData, ListImportsResponses, ListInvitesData, ListInvitesResponses, ListLiftsData, ListLiftsResponses, ListRoutinesData, ListRoutinesResponses, ListWeeksData, ListWeeksResponses, ListWorkoutsData, ListWorkoutsResponses, RecordBodyWeightData, RecordBodyWeightErrors, RecordBodyWeightResponses, RemoveFriendData, RemoveFriendErrors, RemoveFriendResponses, RevokeInviteData, RevokeInviteErrors, RevokeInviteResponses, UpdateExerciseSettingsData, UpdateExerciseSettingsErrors, UpdateExerciseSettingsResponses, UpdateRoutineData, UpdateRoutineErrors, UpdateRoutineResponses } from './types.gen';
+import type { AcceptInviteData, AcceptInviteErrors, AcceptInviteResponses, CreateInviteData, CreateInviteResponses, CreateRoutineData, CreateRoutineErrors, CreateRoutineResponses, DeleteBodyWeightData, DeleteBodyWeightErrors, DeleteBodyWeightResponses, DeletePhotoData, DeletePhotoErrors, DeletePhotoResponses, DeleteRoutineData, DeleteRoutineErrors, DeleteRoutineResponses, DeleteWorkoutData, DeleteWorkoutErrors, DeleteWorkoutResponses, GetBodyWeightsData, GetBodyWeightsResponses, GetExerciseData, GetExerciseErrors, GetExerciseResponses, GetInviteData, GetInviteErrors, GetInviteResponses, GetMuscleHistoryData, GetMuscleHistoryResponses, GetNextWeekData, GetNextWeekResponses, GetPhotoData, GetPhotoErrors, GetPhotoResponses, GetPhotosData, GetPhotosResponses, GetRoutineData, GetRoutineErrors, GetRoutineResponses, GetWeekData, GetWeekResponses, GetWorkoutData, GetWorkoutErrors, GetWorkoutResponses, ImportWorkoutsData, ImportWorkoutsErrors, ImportWorkoutsResponses, ListExercisesData, ListExercisesResponses, ListFriendsData, ListFriendsResponses, ListImportsData, ListImportsResponses, ListInvitesData, ListInvitesResponses, ListLiftsData, ListLiftsResponses, ListRoutinesData, ListRoutinesResponses, ListWeeksData, ListWeeksResponses, ListWorkoutsData, ListWorkoutsResponses, RecordBodyWeightData, RecordBodyWeightErrors, RecordBodyWeightResponses, RemoveFriendData, RemoveFriendErrors, RemoveFriendResponses, RevokeInviteData, RevokeInviteErrors, RevokeInviteResponses, SavePhotoData, SavePhotoErrors, SavePhotoResponses, UpdateExerciseSettingsData, UpdateExerciseSettingsErrors, UpdateExerciseSettingsResponses, UpdateRoutineData, UpdateRoutineErrors, UpdateRoutineResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -310,6 +310,51 @@ export const recordBodyWeight = <ThrowOnError extends boolean = false>(options: 
     ...options,
     headers: {
         'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * All of your own progress photos, oldest first, with what you weighed and when the next ones are due
+ */
+export const getPhotos = <ThrowOnError extends boolean = false>(options?: Options<GetPhotosData, ThrowOnError>): RequestResult<GetPhotosResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetPhotosResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/photos',
+    ...options
+});
+
+/**
+ * Remove the photo of a day and pose
+ */
+export const deletePhoto = <ThrowOnError extends boolean = false>(options: Options<DeletePhotoData, ThrowOnError>): RequestResult<DeletePhotoResponses, DeletePhotoErrors, ThrowOnError> => (options.client ?? client).delete<DeletePhotoResponses, DeletePhotoErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/photos/{date}/{pose}',
+    ...options
+});
+
+/**
+ * One photo as an image
+ */
+export const getPhoto = <ThrowOnError extends boolean = false>(options: Options<GetPhotoData, ThrowOnError>): RequestResult<GetPhotoResponses, GetPhotoErrors, ThrowOnError> => (options.client ?? client).get<GetPhotoResponses, GetPhotoErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/photos/{date}/{pose}',
+    ...options
+});
+
+/**
+ * Add the photo of a day and pose, or replace it
+ *
+ * Both sizes are made by the client, which also leaves out what a camera adds to a photo, such as where it was
+ * taken.
+ *
+ */
+export const savePhoto = <ThrowOnError extends boolean = false>(options: Options<SavePhotoData, ThrowOnError>): RequestResult<SavePhotoResponses, SavePhotoErrors, ThrowOnError> => (options.client ?? client).put<SavePhotoResponses, SavePhotoErrors, ThrowOnError>({
+    ...formDataBodySerializer,
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/photos/{date}/{pose}',
+    ...options,
+    headers: {
+        'Content-Type': null,
         ...options.headers
     }
 });

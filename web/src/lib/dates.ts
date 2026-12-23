@@ -15,6 +15,10 @@ export function addDays(day: string, days: number) {
   return toDay(date)
 }
 
+/** Rounded, as a day in spring is an hour shorter. */
+export const daysBetween = (from: string, to: string) =>
+  Math.round((parseDay(to).getTime() - parseDay(from).getTime()) / (24 * 60 * 60_000))
+
 /** The Monday of the week a day is in. */
 export function weekStart(day: string) {
   const weekday = (parseDay(day).getDay() + 6) % 7

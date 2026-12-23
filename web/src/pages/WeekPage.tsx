@@ -18,6 +18,7 @@ import { Improve, liftTips, muscleTips, NextWeekLink, useImprovements } from '..
 import { LiftLink } from '../features/LiftLink'
 import { NextUp } from '../features/NextUp'
 import { NoTraining } from '../features/NoTraining'
+import { PhotosDue } from '../features/PhotosDue'
 import { SetBuckets, SetsPerDay, WeekPace, WeekTrends } from '../features/WeekCharts'
 import { WeekPicker } from '../features/WeekPicker'
 import { WeekStrip } from '../features/WeekStrip'
@@ -70,6 +71,7 @@ function Week({ report, onWeek }: { report: WeekReport; onWeek: (week: string) =
           </>
         }
       />
+      {isLast && <PhotosDue />}
       <WeekStrip start={report.start} workouts={report.workouts} />
       <Headline report={report} />
       {isLast && <WeekTips />}

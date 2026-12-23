@@ -1,6 +1,7 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
+import { addDays, toDay } from '../lib/dates'
 import { lifts, muscleHistory, press, routines, stuckPress, totals, weekPlan, weekReport } from '../test/fixtures'
 import { renderPage } from '../test/render'
 import { WeekPage } from './WeekPage'
@@ -13,6 +14,7 @@ const server = {
   'GET /routines': () => ({ routines: [] }),
   'GET /routines/next-week': () => weekPlan,
   'GET /workouts': () => weekReport.workouts,
+  'GET /photos': () => ({ photos: [], dueOn: null }),
 }
 
 it('leads with how many lifts beat last time', async () => {
@@ -69,6 +71,29 @@ it('leads to each workout of the week and to any other from the calendar', async
   const inCalendar = await screen.findByRole('link', { name: '16 Dec 2026, Legs', hidden: true })
   expect(inCalendar).toHaveAttribute('href', `/workouts/${weekReport.workouts[0]!.id}`)
   expect(screen.getByRole('link', { name: 'Week of 7–13 Dec 2026', hidden: true })).toHaveAttribute('href', '/?week=2026-12-07')
+})
+
+it('reminds of photos once they are due, until that is skipped', async () => {
+  const last = addDays(toDay(new Date()), -9)
+  renderPage(<WeekPage onWeek={() => {}} />, {
+    ...server,
+    'GET /photos': () => ({ photos: [{ date: last, pose: 'FRONT' }], dueOn: addDays(last, 7) }),
+  })
+  expect(await screen.findByText('Time for new photos.')).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Add photos' })).toHaveAttribute('href', '/photos?add=true')
+  await userEvent.click(screen.getByRole('button', { name: 'Not this week' }))
+  expect(screen.queryByText('Time for new photos.')).not.toBeInTheDocument()
+})
+
+it('does not remind of photos before they are due', async () => {
+  const last = addDays(toDay(new Date()), -6)
+  const { requests } = renderPage(<WeekPage onWeek={() => {}} />, {
+    ...server,
+    'GET /photos': () => ({ photos: [{ date: last, pose: 'FRONT' }], dueOn: addDays(last, 7) }),
+  })
+  await waitFor(() => expect(requests).toContain('GET /photos'))
+  expect(await screen.findByText('1 of 2')).toBeVisible()
+  expect(screen.queryByText('Time for new photos.')).not.toBeInTheDocument()
 })
 
 it('says what to improve, muscles first and with the exercise to do it with', async () => {

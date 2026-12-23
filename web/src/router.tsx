@@ -9,6 +9,7 @@ import { FriendsPage } from './pages/FriendsPage'
 import { InvitePage } from './pages/InvitePage'
 import { MusclesPage } from './pages/MusclesPage'
 import { NewRoutinePage } from './pages/NewRoutinePage'
+import { isPhotoView, isPose, type PhotoFilters, PhotosPage } from './pages/PhotosPage'
 import { RoutinePage } from './pages/RoutinePage'
 import { RoutinesPage } from './pages/RoutinesPage'
 import { UploadPage } from './pages/UploadPage'
@@ -192,6 +193,27 @@ const bodyWeightRoute = createRoute({
   },
 })
 
+const photosRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/photos',
+  validateSearch: (search: Search): PhotoFilters => ({
+    ...(isPose(search.pose) && { pose: search.pose }),
+    ...(isPhotoView(search.view) && { view: search.view }),
+    ...(isDay(search.from) && { from: search.from }),
+    ...(isDay(search.to) && { to: search.to }),
+    ...(search.add === true && { add: true }),
+  }),
+  component: function Photos() {
+    const navigate = photosRoute.useNavigate()
+    return (
+      <PhotosPage
+        filters={photosRoute.useSearch()}
+        onFilters={(search) => navigate({ search, replace: true, resetScroll: false })}
+      />
+    )
+  },
+})
+
 const uploadRoute = createRoute({ getParentRoute: () => rootRoute, path: '/upload', component: UploadPage })
 
 export const router = createRouter({
@@ -206,6 +228,7 @@ export const router = createRouter({
     newRoutineRoute,
     routineRoute,
     bodyWeightRoute,
+    photosRoute,
     friendsRoute,
     compareRoute,
     inviteRoute,

@@ -1,6 +1,7 @@
 import { Link, Outlet } from '@tanstack/react-router'
 import {
   CalendarDays,
+  Camera,
   ChartNoAxesColumn,
   ClipboardList,
   Dumbbell,
@@ -13,6 +14,7 @@ import {
 import { buttonLook } from '../components/ui/Button'
 import { Popover } from '../components/ui/Popover'
 import { PersonBanner } from './PersonBanner'
+import { usePhotosDue } from './PhotosDue'
 import { UserMenu } from './UserMenu'
 
 // From the whole week down to one exercise, then what cuts across them
@@ -26,6 +28,7 @@ const pages = [
 const morePages = [
   { to: '/muscles', label: 'Muscles', icon: ChartNoAxesColumn },
   { to: '/body-weight', label: 'Weight', icon: Scale },
+  { to: '/photos', label: 'Photos', icon: Camera },
   { to: '/friends', label: 'Friends', icon: Users },
 ] as const
 
@@ -33,16 +36,28 @@ type PageLink = (typeof pages | typeof morePages)[number]
 
 const tab = 'flex flex-col items-center gap-0.5 rounded-md px-2.5 py-2 text-xs font-medium text-muted hover:text-ink aria-[current=page]:text-ink md:text-sm md:aria-[current=page]:bg-well'
 
-function Tab({ to, label, icon: Icon, className = '' }: PageLink & { className?: string }) {
+function Tab({ to, label, icon: Icon, due, className = '' }: PageLink & { due?: boolean; className?: string }) {
   return (
     <Link to={to} activeOptions={{ exact: to === '/', includeSearch: false }} className={`${tab} ${className}`}>
       <Icon aria-hidden className="size-5 md:hidden" />
-      {label}
+      <span className="relative">
+        {label}
+        {due && <DueDot />}
+      </span>
     </Link>
   )
 }
 
+/** Something waits to be done on this page. */
+const DueDot = () => (
+  <>
+    <span aria-hidden className="absolute -top-0.5 -right-2 size-2 rounded-full bg-gold" />
+    <span className="sr-only">, new ones are due</span>
+  </>
+)
+
 export function AppLayout() {
+  const photosDue = usePhotosDue() !== undefined
   return (
     <div className="pb-20 md:pb-0">
       <header className="border-b border-line bg-card">
@@ -60,7 +75,7 @@ export function AppLayout() {
               <Tab key={page.to} {...page} />
             ))}
             {morePages.map((page) => (
-              <Tab key={page.to} {...page} className="max-md:hidden" />
+              <Tab key={page.to} {...page} due={photosDue && page.to === '/photos'} className="max-md:hidden" />
             ))}
             <span className="md:hidden">
               <Popover
@@ -71,7 +86,10 @@ export function AppLayout() {
                 trigger={
                   <>
                     <Ellipsis aria-hidden className="size-5" />
-                    More
+                    <span className="relative">
+                      More
+                      {photosDue && <DueDot />}
+                    </span>
                   </>
                 }
               >
@@ -81,7 +99,10 @@ export function AppLayout() {
                       <li key={to}>
                         <Link to={to} onClick={close} className="flex items-center gap-3 rounded px-3 py-2.5 hover:bg-well">
                           <Icon aria-hidden className="size-5 text-muted" />
-                          {label}
+                          <span className="relative">
+                            {label}
+                            {photosDue && to === '/photos' && <DueDot />}
+                          </span>
                         </Link>
                       </li>
                     ))}

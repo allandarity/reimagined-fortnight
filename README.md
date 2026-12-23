@@ -2,7 +2,8 @@
 
 Upload your [Hevy](https://www.hevyapp.com) export and see whether your training is working: what beat last time, what to
 aim for next session, how your estimated 1RM moves, and which muscles get too few sets. Go from a week to a workout to one
-exercise, follow the routines it learns from your workouts, compare with friends, and keep track of body weight.
+exercise, follow the routines it learns from your workouts, compare with friends, and keep track of body weight and progress
+photos.
 
 ## Run it
 
@@ -58,6 +59,11 @@ the choice in that browser. Nothing is on trial right now. Once a version wins, 
   "Morning workout", are matched by their exercises. Changing a routine fixes its plan, until you let it learn again.
 - **Friends see everything of each other**: workouts, notes and body weight. It takes an invite link, which works once and for
   a week. Either side can stop at any time. `ShareTraining.visibleTo` is the one place that decides who sees what.
+- **Photos are the exception: only you see your own.** Take one from the front, side or back each week, and put any two next to each
+  other with what you weighed and trained. A week after the last ones, the Week page and a dot in the menu say it is time again.
+  There is no email or push message.
+- **Photos are saved without their location**, scaled down to about 300 kB. They are in the same database as everything else, so
+  a backup of that has them too. Most browsers can't read HEIC files. An iPhone turns them into JPEG by itself when you pick one.
 - **Rows that can't be read are skipped** and listed with their line number.
 - **Accounts live in Keycloak**, at <http://localhost:8180/admin>. The user is `admin`, and `make admin-password` shows the
   password. Email isn't set up, so there is no "forgot password" yet.

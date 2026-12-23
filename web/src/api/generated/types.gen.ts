@@ -728,6 +728,31 @@ export type BodyWeightSeries = {
     weeklyChangeKg?: number | null;
 };
 
+export type Pose = 'FRONT' | 'SIDE' | 'BACK';
+
+export type PhotoSize = 'FULL' | 'SMALL';
+
+export type ProgressPhoto = {
+    date: string;
+    pose: Pose;
+    /**
+     * The weigh-in of that day
+     */
+    weightKg?: number | null;
+    /**
+     * Mean of the weigh-ins in that week, from Monday to Sunday
+     */
+    weekWeightKg?: number | null;
+};
+
+export type PhotoDiary = {
+    photos: Array<ProgressPhoto>;
+    /**
+     * From this day on it is time for new photos. Missing before the first ones.
+     */
+    dueOn?: string | null;
+};
+
 export type Id = string;
 
 /**
@@ -1438,3 +1463,118 @@ export type RecordBodyWeightResponses = {
 };
 
 export type RecordBodyWeightResponse = RecordBodyWeightResponses[keyof RecordBodyWeightResponses];
+
+export type GetPhotosData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/photos';
+};
+
+export type GetPhotosResponses = {
+    /**
+     * The photos, without the images themselves
+     */
+    200: PhotoDiary;
+};
+
+export type GetPhotosResponse = GetPhotosResponses[keyof GetPhotosResponses];
+
+export type DeletePhotoData = {
+    body?: never;
+    path: {
+        date: string;
+        pose: Pose;
+    };
+    query?: never;
+    url: '/photos/{date}/{pose}';
+};
+
+export type DeletePhotoErrors = {
+    /**
+     * What went wrong, in words that can be shown to people
+     */
+    404: Problem;
+};
+
+export type DeletePhotoError = DeletePhotoErrors[keyof DeletePhotoErrors];
+
+export type DeletePhotoResponses = {
+    /**
+     * Removed
+     */
+    204: void;
+};
+
+export type DeletePhotoResponse = DeletePhotoResponses[keyof DeletePhotoResponses];
+
+export type GetPhotoData = {
+    body?: never;
+    path: {
+        date: string;
+        pose: Pose;
+    };
+    query?: {
+        size?: PhotoSize;
+    };
+    url: '/photos/{date}/{pose}';
+};
+
+export type GetPhotoErrors = {
+    /**
+     * What went wrong, in words that can be shown to people
+     */
+    404: Problem;
+};
+
+export type GetPhotoError = GetPhotoErrors[keyof GetPhotoErrors];
+
+export type GetPhotoResponses = {
+    /**
+     * The image
+     */
+    200: Blob | File;
+};
+
+export type GetPhotoResponse = GetPhotoResponses[keyof GetPhotoResponses];
+
+export type SavePhotoData = {
+    body: {
+        /**
+         * A JPEG to look at closely
+         */
+        full: Blob | File;
+        /**
+         * The same as a thumbnail
+         */
+        small: Blob | File;
+    };
+    path: {
+        date: string;
+        pose: Pose;
+    };
+    query?: never;
+    url: '/photos/{date}/{pose}';
+};
+
+export type SavePhotoErrors = {
+    /**
+     * What went wrong, in words that can be shown to people
+     */
+    400: Problem;
+    /**
+     * What went wrong, in words that can be shown to people
+     */
+    413: Problem;
+};
+
+export type SavePhotoError = SavePhotoErrors[keyof SavePhotoErrors];
+
+export type SavePhotoResponses = {
+    /**
+     * Saved
+     */
+    204: void;
+};
+
+export type SavePhotoResponse = SavePhotoResponses[keyof SavePhotoResponses];

@@ -8,7 +8,7 @@ the evidence behind every training rule.
 
 People upload the CSV export of their [Hevy](https://www.hevyapp.com) training log. The dashboard tells them whether training is
 working and what to do next: a target per exercise, lifts that are stuck and what to try, muscles that get too few sets,
-and a plan for next week. It also tracks body weight, learns routines from workout names and compares friends.
+and a plan for next week. It also tracks body weight and progress photos, learns routines from workout names and compares friends.
 
 **Every page has to answer "what can I improve?"** A chart that only shows what happened is not finished.
 
@@ -36,6 +36,9 @@ Hevy CSV ─> HevyCsvParser ─> ImportWorkouts ─> Postgres (sets as logged)
 - **Friends** are the `person` parameter in the address of every page and in every api request that reads training
   or body weight. Only
   `ShareTraining.visibleTo` decides who sees whom. Never read someone's log around it.
+- **Photos are for the person in them only**, not for friends. So `KeepPhotos` and its endpoints take no `person`. Keep it that way.
+- **Photos are in Postgres**, in two sizes that the web app makes (`web/src/lib/photos.ts`). Drawing them again also takes out
+  where they were taken. An `<img>` can't send a token, so `PhotoImage` fetches them through the client.
 
 ## Where things are
 
@@ -67,6 +70,7 @@ Hevy CSV ─> HevyCsvParser ─> ImportWorkouts ─> Postgres (sets as logged)
 | Spare reps | A set at RPE 10 had a rep left if a later set at that weight or more had as many reps | `SpareReps` |
 | Sets per muscle | Main muscle counts 1, assisting ones ½. 10–20 a week is the target | `WeekReport`, `MuscleGroup` |
 | Routine | A name used 3 times. Default Hevy names are matched by their exercises | `Routines` |
+| Photos due | A week after the last ones. No reminder before the first | `PhotoDiary` |
 | Next week | Usual days, routines in turn, a few sets moved to muscles that get too few | `WeekPlanner` |
 
 - "Recent" counts back from the last workout in the log, not from today. Old exports have to work as well.
@@ -134,6 +138,7 @@ Playwright is not a dependency, so install it outside the repository (`npm i pla
 - **Sign in once, then move around inside the app**: `history.pushState(null, '', path)` followed by
   `dispatchEvent(new PopStateEvent('popstate'))`. A reload fetches every module again from the dev server, and a few at the same
   time take longer than a minute. Moving inside the app does all pages in fifteen seconds.
+- **Don't put anyone's photo in a test, story or screenshot.** Draw something instead.
 - **Tokens are in `sessionStorage`**, which `storageState` of Playwright does not keep.
 - **Keycloak only sends people back to port 5173.** To look at a second checkout next to a running `make dev`, start only its web
   app with `WEB_PORT=5174 node node_modules/vite/bin/vite.js` in `web`, and Chromium with
@@ -150,7 +155,7 @@ Playwright is not a dependency, so install it outside the repository (`npm i pla
 - **`jsdom` is pinned to 31.2.0.** With 31.3.0, Vitest 5.1.2 can't read uploaded files.
 - **Flyway refuses an edited migration** that already ran. Add a new one.
 - **After saving something**, invalidate the queries. Nearly everything depends on the whole log, and data counts as fresh for five
-  minutes.
+  minutes. Photos are the exception: they are kept until they change, so invalidate only the one that did.
 - **Never commit** `.env` or an export. `*.csv` is ignored because it is someone's personal training data. `GymApiTest` has a
   few made-up rows in the same format.
 

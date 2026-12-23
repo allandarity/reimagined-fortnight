@@ -23,6 +23,8 @@ tags:
   - name: friends
     description: Comparing with people you invited, or who invited you
   - name: bodyWeight
+  - name: photos
+    description: Progress photos, which nobody but the person themselves can see, not even friends
 
 paths:
   /imports:
@@ -487,6 +489,91 @@ paths:
       operationId: deleteBodyWeight
       tags: [bodyWeight]
       summary: Remove the weigh-in of a day
+      responses:
+        '204':
+          description: Removed
+        '404':
+          $ref: '#/components/responses/Problem'
+
+  /photos:
+    get:
+      operationId: getPhotos
+      tags: [photos]
+      summary: All of your own progress photos, oldest first, with what you weighed and when the next ones are due
+      responses:
+        '200':
+          description: The photos, without the images themselves
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoDiary'
+
+  /photos/{date}/{pose}:
+    parameters:
+      - name: date
+        in: path
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: pose
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Pose'
+    get:
+      operationId: getPhoto
+      tags: [photos]
+      summary: One photo as an image
+      parameters:
+        - name: size
+          in: query
+          schema:
+            $ref: '#/components/schemas/PhotoSize'
+      responses:
+        '200':
+          description: The image
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: savePhoto
+      tags: [photos]
+      summary: Add the photo of a day and pose, or replace it
+      description: |
+        Both sizes are made by the client, which also leaves out what a camera adds to a photo, such as where it was
+        taken.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [full, small]
+              properties:
+                full:
+                  type: string
+                  format: binary
+                  description: A JPEG to look at closely
+                small:
+                  type: string
+                  format: binary
+                  description: The same as a thumbnail
+      responses:
+        '204':
+          description: Saved
+        '400':
+          $ref: '#/components/responses/Problem'
+        '413':
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deletePhoto
+      tags: [photos]
+      summary: Remove the photo of a day and pose
       responses:
         '204':
           description: Removed
@@ -1731,3 +1818,46 @@ components:
           format: double
           nullable: true
           description: Slope of the last 28 days, missing with fewer than three weigh-ins over a week
+
+    Pose:
+      type: string
+      enum: [FRONT, SIDE, BACK]
+
+    PhotoSize:
+      type: string
+      enum: [FULL, SMALL]
+      default: FULL
+
+    ProgressPhoto:
+      type: object
+      required: [date, pose]
+      properties:
+        date:
+          type: string
+          format: date
+        pose:
+          $ref: '#/components/schemas/Pose'
+        weightKg:
+          type: number
+          format: double
+          nullable: true
+          description: The weigh-in of that day
+        weekWeightKg:
+          type: number
+          format: double
+          nullable: true
+          description: Mean of the weigh-ins in that week, from Monday to Sunday
+
+    PhotoDiary:
+      type: object
+      required: [photos]
+      properties:
+        photos:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProgressPhoto'
+        dueOn:
+          type: string
+          format: date
+          nullable: true
+          description: From this day on it is time for new photos. Missing before the first ones.

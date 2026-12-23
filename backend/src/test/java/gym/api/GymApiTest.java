@@ -22,6 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
@@ -281,6 +282,58 @@ class GymApiTest {
         mvc.perform(signedIn(delete("/api/v1/body-weights/2026-12-20"))).andExpect(status().isNotFound());
     }
 
+    private MockMultipartHttpServletRequestBuilder photo(String day, byte[] full, byte[] small) {
+        return (MockMultipartHttpServletRequestBuilder) multipart(HttpMethod.PUT, "/api/v1/photos/" + day)
+                .file(new MockMultipartFile("full", "full.jpg", "image/jpeg", full))
+                .file(new MockMultipartFile("small", "small.jpg", "image/jpeg", small))
+                .with(jwt().jwt(token -> token.subject(user)));
+    }
+
+    private static byte[] jpeg(int content) {
+        return new byte[] {(byte) 0xff, (byte) 0xd8, (byte) 0xff, (byte) content};
+    }
+
+    @Test
+    void keepsOnePhotoPerDayAndPoseWithTheWeightOfThatDay() throws Exception {
+        mvc.perform(photo("2026-12-16/FRONT", jpeg(1), jpeg(2))).andExpect(status().isNoContent());
+        mvc.perform(photo("2026-12-16/FRONT", jpeg(3), jpeg(4))).andExpect(status().isNoContent());
+        mvc.perform(photo("2026-12-09/BACK", jpeg(5), jpeg(6))).andExpect(status().isNoContent());
+        mvc.perform(signedIn(put("/api/v1/body-weights/2026-12-16")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"weightKg\": 81.9}")).andExpect(status().isNoContent());
+
+        mvc.perform(signedIn(get("/api/v1/photos"))).andExpect(jsonPath("$.photos[*].date",
+                        contains("2026-12-09", "2026-12-16"))).andExpect(jsonPath("$.photos[0].weightKg").isEmpty())
+                .andExpect(jsonPath("$.photos[1].weightKg").value(81.9))
+                .andExpect(jsonPath("$.photos[1].weekWeightKg").value(81.9))
+                .andExpect(jsonPath("$.dueOn").value("2026-12-23"));
+        mvc.perform(signedIn(get("/api/v1/photos/2026-12-16/FRONT"))).andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_JPEG)).andExpect(content().bytes(jpeg(3)));
+        mvc.perform(signedIn(get("/api/v1/photos/2026-12-16/FRONT").param("size", "SMALL")))
+                .andExpect(content().bytes(jpeg(4)));
+
+        mvc.perform(signedIn(delete("/api/v1/photos/2026-12-16/FRONT"))).andExpect(status().isNoContent());
+        mvc.perform(signedIn(delete("/api/v1/photos/2026-12-16/FRONT"))).andExpect(status().isNotFound());
+        mvc.perform(signedIn(get("/api/v1/photos"))).andExpect(jsonPath("$.photos", hasSize(1)));
+    }
+
+    @Test
+    void onlyTakesPhotosAndKeepsThemToTheirOwner() throws Exception {
+        mvc.perform(photo("2026-12-16/FRONT", "<script>".getBytes(StandardCharsets.UTF_8), jpeg(2)))
+                .andExpect(status().isBadRequest());
+        mvc.perform(photo("2026-12-16/SIDEWAYS", jpeg(1), jpeg(2))).andExpect(status().isBadRequest());
+        mvc.perform(photo("2026-12-16/SIDE", jpeg(1), jpeg(2))).andExpect(status().isNoContent());
+
+        // Friends see all training of each other, but never this
+        var friend = person(UUID.randomUUID().toString(), "Sam");
+        mvc.perform(post("/api/v1/friend-invites/{token}", invite()).with(friend)).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/body-weights").param("person", user).with(friend)).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/photos").param("person", user).with(friend))
+                .andExpect(jsonPath("$.photos", hasSize(0)));
+        mvc.perform(get("/api/v1/photos/2026-12-16/SIDE").param("person", user).with(friend))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/photos/2026-12-16/SIDE")).andExpect(status().isUnauthorized());
+    }
+
     @Test
     void refusesValuesOutsideTheContract() throws Exception {
         mvc.perform(signedIn(put("/api/v1/body-weights/2026-12-20")).contentType(MediaType.APPLICATION_JSON)
@@ -299,5 +352,7 @@ class GymApiTest {
         mvc.perform(signedIn(get("/api/v1/progress/lifts"))).andExpect(status().isOk());
         mvc.perform(signedIn(get("/api/v1/body-weights"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.entries", hasSize(0)));
+        mvc.perform(signedIn(get("/api/v1/photos"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.photos", hasSize(0))).andExpect(jsonPath("$.dueOn").isEmpty());
     }
 }
