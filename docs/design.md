@@ -47,7 +47,7 @@ Tints of one dark design were tried first and were too much alike. They are not 
 | Workout | A list of its exercises. The whole workout has tiles for lifts up, volume, sets, effort, duration | |
 | Workouts | The list itself, lifts up per routine, volume, sets, time, the last year | |
 | Compare | Each number with your friend's under it, lifts in common, body weight | |
-| Photos | The two photos with a row of all of them, instead of tiles: they are what someone came for, so on a phone they come first | What to improve, weight and training in both weeks, sets in between |
+| Photos | The two photos with a row of all of them, instead of tiles: they are what someone came for, so on a phone they come first | Weight and training in both weeks, sets in between |
 
 Muscles and body weight only got the new look. They were short already.
 

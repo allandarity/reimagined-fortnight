@@ -18,7 +18,7 @@ import { EmptyState, ErrorNotice } from '../components/ui/Notice'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
 import { AddPhotos } from '../features/AddPhotos'
-import { PhotoFacts, PhotoTips, SetsBetween } from '../features/PhotoFacts'
+import { PhotoFacts, SetsBetween } from '../features/PhotoFacts'
 import { PhotoImage, photoOptions, poseName, poses } from '../features/PhotoImage'
 import { describeDue, usePhotosDue } from '../features/PhotosDue'
 import { formatDay, formatShortDay, formatWeekday, parseDay } from '../lib/dates'
@@ -171,7 +171,6 @@ function Photos({ photos: all, filters, onFilters }: { photos: ProgressPhoto[] }
           </Card>
         </div>
         <aside className="flex min-w-0 flex-col gap-4">
-          <PhotoTips pose={pose} />
           <PhotoFacts photos={view === 'pair' ? [before, after] : [after]} />
           {view === 'pair' && <SetsBetween pose={pose} from={before.date} to={after.date} />}
         </aside>

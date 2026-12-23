@@ -76,7 +76,9 @@ it('plays from the first photo to the last', async () => {
 
 it('keeps to the muscles that a pose shows', async () => {
   renderPage(<Page />, server)
-  expect(await screen.findByRole('list', { name: 'What to improve' })).toHaveTextContent('More sets for shoulders')
+  expect(await screen.findByText('Sets a week in between')).toBeVisible()
+  expect(screen.getByText('Shoulders')).toBeVisible()
+  expect(screen.queryByText('Forearms')).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Back' }))
   expect(await screen.findByRole('img', { name: 'Back, 9 Dec 2026' })).toBeVisible()
   expect(screen.queryByText('Sets a week in between')).not.toBeInTheDocument()

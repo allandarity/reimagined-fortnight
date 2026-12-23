@@ -38,25 +38,24 @@ type PageLink = (typeof pages | typeof morePages)[number]
 const tab =
   'flex flex-col items-center gap-0.5 rounded-lg px-2.5 py-2 text-xs font-medium text-muted md:outline-side-ink hover:text-ink aria-[current=page]:text-ink md:text-side-muted md:hover:text-side-ink md:aria-[current=page]:bg-on md:aria-[current=page]:text-on-ink lg:flex-row lg:gap-3 lg:px-3 lg:text-sm'
 
+/** In words, as nobody knows what a dot in a menu means. */
+const DUE = 'Time for new ones'
+
 function Tab({ to, label, icon: Icon, due, className = '' }: PageLink & { due?: boolean; className?: string }) {
   return (
-    <Link to={to} activeOptions={{ exact: to === '/', includeSearch: false }} className={`${tab} ${className}`}>
-      <Icon aria-hidden className="size-5" />
-      <span className="relative">
-        {label}
-        {due && <DueDot />}
+    <Link to={to} activeOptions={{ exact: to === '/', includeSearch: false }} className={`group ${tab} ${className}`}>
+      <Icon aria-hidden className={`size-5 ${due ? 'lg:self-start' : ''}`} />
+      <span className="flex flex-col items-center gap-1 lg:items-start">
+        {label}{' '}
+        {due && (
+          <strong className="rounded bg-on px-1.5 py-0.5 text-center max-lg:-mx-2.5 max-lg:px-1 text-[0.65rem] leading-tight font-semibold text-on-ink group-aria-[current=page]:p-0 lg:text-xs lg:whitespace-nowrap">
+            {DUE}
+          </strong>
+        )}
       </span>
     </Link>
   )
 }
-
-/** Something waits to be done on this page. The menu can have any colour, so there it takes the one of the text. */
-const DueDot = () => (
-  <>
-    <span aria-hidden className="absolute -top-0.5 -right-2.5 size-2 rounded-full bg-gold md:bg-current" />
-    <span className="sr-only">, new ones are due</span>
-  </>
-)
 
 export function AppLayout() {
   const photosDue = usePhotosDue() !== undefined
@@ -92,10 +91,7 @@ export function AppLayout() {
               trigger={
                 <>
                   <Ellipsis aria-hidden className="size-5" />
-                  <span className="relative">
-                    More
-                    {photosDue && <DueDot />}
-                  </span>
+                  More
                 </>
               }
             >
@@ -105,9 +101,9 @@ export function AppLayout() {
                     <li key={to}>
                       <Link to={to} onClick={close} className="flex items-center gap-3 rounded px-3 py-2.5 hover:bg-well">
                         <Icon aria-hidden className="size-5 text-muted" />
-                        <span className="relative">
-                          {label}
-                          {photosDue && to === '/photos' && <DueDot />}
+                        <span className="flex flex-col">
+                          {label}{' '}
+                          {photosDue && to === '/photos' && <strong className="text-xs font-semibold">{DUE}</strong>}
                         </span>
                       </Link>
                     </li>

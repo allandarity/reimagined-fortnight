@@ -15,7 +15,6 @@ import {
   muscleName,
 } from '../lib/format'
 import { mean } from '../lib/stats'
-import { Improve, muscleTips } from './Improve'
 
 /** As far back as the api goes. */
 const WEEKS = 260
@@ -94,12 +93,6 @@ function usePoseMuscles(pose: Pose): MuscleHistory | undefined {
   const history = useQuery({ ...getMuscleHistoryOptions({ query: { weeks: WEEKS } }), placeholderData: keepPreviousData }).data
   if (!history || history.weeks.length === 0) return undefined
   return { ...history, rows: history.rows.filter((row) => row.hasTarget && visible[pose].includes(row.muscle)) }
-}
-
-/** What the muscles in the photo need more of to look different the next time. */
-export function PhotoTips({ pose }: { pose: Pose }) {
-  const history = usePoseMuscles(pose)
-  return history && <Improve tips={muscleTips(history.rows, history.setTarget)} />
 }
 
 /** Whether the muscles in the photos got enough work in the meantime to look different. */

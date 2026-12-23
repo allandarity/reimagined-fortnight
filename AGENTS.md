@@ -11,6 +11,7 @@ working and what to do next: a target per exercise, lifts that are stuck and wha
 and a plan for next week. It also tracks body weight and progress photos, learns routines from workout names and compares friends.
 
 **Every page has to answer "what can I improve?"** A chart that only shows what happened is not finished.
+Photos is the exception, see below.
 
 It is in development and has only run locally. There is no production, and local data may be thrown away.
 
@@ -93,6 +94,8 @@ Don't bring these back or undo them without asking:
 - **A workout shows one exercise at a time**, starting with the whole workout.
 - **Exercises are listed by muscle**, with a List/Map switch. The card layout is gone.
 - **Muscles are a spider web chart**, not coloured cells.
+- **No tips on the Photos page.** People go there to look.
+- **The menu says it in words when photos are due.** A dot was tried and nobody could tell what it meant.
 - **The colours are Volt or Plates**, as people choose in the account menu. Blue, green and violet tints of one dark design were
   rejected as not daring.
 

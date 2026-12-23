@@ -47,7 +47,7 @@ In the web app, `pages` get everything from the address as props, `features` are
 **Trying two versions of a page.** `useVersion` in `web/src/features/Versions.tsx` puts a switch on a page and remembers
 the choice in that browser. Nothing is on trial right now. Once a version wins, delete the others and the call.
 
-**What to improve.** Every page answers that question in the same card, `web/src/features/Improve.tsx`. The rules behind it are in
+**What to improve.** Every page but Photos answers that question in the same card, `web/src/features/Improve.tsx`. The rules behind it are in
 `LiftAdvice` (why a lift is stuck), `SpareReps` (whether an RPE 10 was one) and `WeekPlanner` (next week). [docs/research.md](docs/research.md) says what they are based on.
 
 ## Good to know
@@ -60,7 +60,7 @@ the choice in that browser. Nothing is on trial right now. Once a version wins, 
 - **Friends see everything of each other**: workouts, notes and body weight. It takes an invite link, which works once and for
   a week. Either side can stop at any time. `ShareTraining.visibleTo` is the one place that decides who sees what.
 - **Photos are the exception: only you see your own.** Take one from the front, side or back each week, and put any two next to each
-  other with what you weighed and trained. A week after the last ones, the Week page and a dot in the menu say it is time again.
+  other with what you weighed and trained. A week after the last ones, the Week page and the menu say it is time for new ones.
   There is no email or push message.
 - **Photos are saved without their location**, scaled down to about 300 kB. They are in the same database as everything else, so
   a backup of that has them too. Most browsers can't read HEIC files. An iPhone turns them into JPEG by itself when you pick one.
