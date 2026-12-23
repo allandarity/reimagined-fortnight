@@ -17,8 +17,6 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
 import { Section } from '../components/ui/Section'
 import { ExerciseInWorkout } from '../features/ExerciseInWorkout'
-import { ExerciseReview } from '../features/ExerciseReview'
-import { useVersion } from '../features/Versions'
 import { WeekStrip, workoutName } from '../features/WeekStrip'
 import { WorkoutHistory } from '../features/WorkoutHistory'
 import { WorkoutOverview } from '../features/WorkoutOverview'
@@ -41,15 +39,9 @@ export function WorkoutPage({ id, ...props }: Props) {
   return <QueryView query={workout}>{(review) => <Workout review={review} {...props} />}</QueryView>
 }
 
-const versions = [
-  { value: 'steps', label: 'One at a time' },
-  { value: 'page', label: 'Everything' },
-] as const
-
 function Workout({ review, exercise, onExercise, onRemoved }: { review: WorkoutReview } & Omit<Props, 'id'>) {
   const person = usePerson()
   const workouts = useQuery(listWorkoutsOptions({ query: { person } })).data ?? []
-  const [version, versionSwitch] = useVersion('workout', versions)
   const [removing, setRemoving] = useState(false)
   const { summary, routineHistory } = review
   const start = weekStart(summary.startedAt.slice(0, 10))
@@ -58,7 +50,6 @@ function Workout({ review, exercise, onExercise, onRemoved }: { review: WorkoutR
   const notes = [workoutName(summary) !== summary.title && summary.title, review.description].filter(Boolean)
   return (
     <>
-      {versionSwitch}
       <div className="flex flex-col gap-3">
         <Crumbs>
           <Link to="/" search={{ week: start }}>
@@ -98,21 +89,8 @@ function Workout({ review, exercise, onExercise, onRemoved }: { review: WorkoutR
       </div>
       {removing && <RemoveWorkout id={summary.id} onClose={() => setRemoving(false)} onRemoved={onRemoved} />}
       <WeekStrip start={start} workouts={inWeek.length > 0 ? inWeek : [summary]} current={summary.id} />
-      {version === 'steps' ? (
-        <OneAtATime review={review} exercise={exercise} onExercise={onExercise} />
-      ) : (
-        <>
-          <WorkoutOverview review={review} />
-          <Section title="Exercises">
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              {review.exercises.map((reviewed) => (
-                <ExerciseReview key={reviewed.exercise.id} reviewed={reviewed} />
-              ))}
-            </div>
-          </Section>
-        </>
-      )}
-      {routineHistory.length > 1 && summary.routine && (version === 'page' || !exercise) && (
+      <OneAtATime review={review} exercise={exercise} onExercise={onExercise} />
+      {routineHistory.length > 1 && summary.routine && !exercise && (
         <Section
           title={`${summary.routine.name} over time`}
           note={

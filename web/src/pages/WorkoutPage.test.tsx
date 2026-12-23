@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 import type { ExerciseDetail } from '../api/generated'
-import { lifts, press, squat, workout, workoutReview } from '../test/fixtures'
+import { lifts, muscleHistory, press, squat, workout, workoutReview } from '../test/fixtures'
 import { renderPage } from '../test/render'
 import { WorkoutPage } from './WorkoutPage'
 
@@ -33,6 +33,8 @@ const squats: ExerciseDetail = {
 const server = {
   [`GET /workouts/${workout.id}`]: () => workoutReview,
   'GET /workouts': () => [before, workout],
+  'GET /progress/lifts': () => lifts,
+  'GET /progress/muscles?weeks=13': () => muscleHistory,
   [`GET /exercises/${squat.id}`]: () => squats,
 }
 const page = (exercise?: string, onExercise = vi.fn()) => (

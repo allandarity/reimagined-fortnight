@@ -24,7 +24,8 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
 import { Pair, Section } from '../components/ui/Section'
 import { Table } from '../components/ui/Table'
-import { formatDay, formatShortDay, parseDay } from '../lib/dates'
+import { Improve, type Tip } from '../features/Improve'
+import { formatDay, formatShortDay, parseDay, type WeekCount, weekCounts } from '../lib/dates'
 import {
   formatDecimal,
   formatDuration,
@@ -36,19 +37,11 @@ import {
 } from '../lib/format'
 import { mean } from '../lib/stats'
 
-const periods = [
-  { value: '12', label: '12 weeks' },
-  { value: '26', label: '26 weeks' },
-  { value: '52', label: 'A year' },
-] as const
-export type Period = (typeof periods)[number]['value']
-export const isPeriod = (value: unknown): value is Period => periods.some((period) => period.value === value)
-
 interface Props {
   /** The friend. */
   id: string
-  weeks: Period
-  onWeeks: (weeks: Period) => void
+  weeks: WeekCount
+  onWeeks: (weeks: WeekCount) => void
 }
 
 export function ComparePage({ id, ...props }: Props) {
@@ -82,7 +75,8 @@ function Comparison({ friend, weeks, onWeeks }: { friend: Friend } & Omit<Props,
           }
         />
       </div>
-      <Choice label="Period" options={periods} value={weeks} onChange={onWeeks} />
+      <Choice label="Period" options={weekCounts} value={weeks} onChange={onWeeks} />
+      <Learn friend={friend} />
       <Training friend={friend} names={names} weeks={weeks} />
       <Lifts friend={friend} names={names} weeks={weeks} />
       <Bodies friend={friend} names={names} weeks={weeks} />
@@ -93,7 +87,41 @@ function Comparison({ friend, weeks, onWeeks }: { friend: Friend } & Omit<Props,
 interface PartProps {
   friend: Friend
   names: [string, string]
-  weeks: Period
+  weeks: WeekCount
+}
+
+const TIPS_SHOWN = 4
+const CLEARLY_MORE = 1.25
+
+/** Where the friend does what you could do more of. */
+function Learn({ friend }: { friend: Friend }) {
+  const people = [undefined, friend.id]
+  const [mine, theirs] = useQueries({
+    queries: people.map((person) => getMuscleHistoryOptions({ query: { person, weeks: 13 } })),
+  })
+  const [own, other] = useQueries({ queries: people.map((person) => listLiftsOptions({ query: { person } })) })
+  if (!mine?.data || !theirs?.data || !own?.data || !other?.data) return null
+  const { setTarget } = mine.data
+  const sets = new Map(theirs.data.rows.map((row) => [row.muscle, row.recentSets]))
+  const climbing = new Map(other.data.filter((lift) => lift.trend === 'CLIMBING').map((lift) => [lift.exercise.name, lift]))
+  const tips: Tip[] = [
+    ...mine.data.rows
+      .filter((row) => row.hasTarget && row.recentSets < setTarget.min)
+      .filter((row) => (sets.get(row.muscle) ?? 0) > row.recentSets * CLEARLY_MORE)
+      .map((row) => ({
+        key: row.muscle,
+        title: `More sets for ${muscleName(row.muscle).toLowerCase()}`,
+        why: `${friend.name} does ${formatDecimal(sets.get(row.muscle)!)} a week and you ${formatDecimal(row.recentSets)}.`,
+      })),
+    ...own.data
+      .filter((lift) => lift.advice && climbing.has(lift.exercise.name))
+      .map((lift) => ({
+        key: lift.exercise.id,
+        title: `Ask about ${lift.exercise.name}`,
+        why: `It is climbing for ${friend.name} (${formatPercent(climbing.get(lift.exercise.name)!.changePercent ?? 0)}) and stuck for you.`,
+      })),
+  ]
+  return tips.length > 0 && <Improve title={`What to learn from ${friend.name}`} tips={tips.slice(0, TIPS_SHOWN)} />
 }
 
 const seriesOf = (names: [string, string]): Series[] =>

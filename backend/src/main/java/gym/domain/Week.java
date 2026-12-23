@@ -26,6 +26,10 @@ public record Week(LocalDate start) implements Comparable<Week> {
         return minus(1);
     }
 
+    Week next() {
+        return minus(-1);
+    }
+
     /** This week and the ones up to and including the other, in order. Empty when the other is earlier. */
     List<Week> through(Week last) {
         return LongStream.rangeClosed(0, ChronoUnit.WEEKS.between(start, last.start))

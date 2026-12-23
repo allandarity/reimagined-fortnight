@@ -20,5 +20,8 @@ node_modules/
 .idea/
 .vscode/
 *.iml
+.classpath
+.project
+.settings/
 *.swp
 .DS_Store

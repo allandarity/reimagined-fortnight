@@ -2,12 +2,15 @@ package gym.domain;
 
 import gym.domain.Comparison.Performance;
 import gym.domain.WeekReport.Average;
+import gym.domain.WeekReport.Contribution;
 import gym.domain.WeekReport.LiftComparison;
 import gym.domain.WeekReport.LiftRecord;
 import gym.domain.WeekReport.MuscleHistory;
 import gym.domain.WeekReport.MuscleSets;
 import gym.domain.WeekReport.Totals;
+import gym.domain.WeekReport.TrainedMuscle;
 import gym.domain.WorkoutReview.ReviewedExercise;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -24,6 +27,7 @@ import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.ToDoubleFunction;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
@@ -35,6 +39,11 @@ public final class TrainingLog {
     private static final int TYPICAL_WEEKS = 4;
     private static final int CURRENT_WEEKS = 6;
     private static final int HISTORY_WORKOUTS = 12;
+    private static final int RECENT_WEEKS = 4;
+    private static final int HABIT_WEEKS = 8;
+    private static final int SESSIONS_FOR_ADVICE = 6;
+    /** As many sessions without a best before a lift that holds counts as stuck. */
+    private static final int STUCK_SESSIONS = 6;
 
     private final List<StoredWorkout> workouts;
     private final Map<String, Lift> lifts;
@@ -128,6 +137,40 @@ public final class TrainingLog {
                 .filter(lift -> lift.heaviestKg() != null).toList();
     }
 
+    /** What to try with a lift that is stuck, or null when it isn't or was not trained lately. */
+    public LiftAdvice advice(Lift lift) {
+        Lift.Progress progress = lift.progress();
+        boolean stuck = progress.trend() == Lift.Trend.SLIPPING
+                || progress.trend() == Lift.Trend.HOLDING && progress.sessionsSinceBest() >= STUCK_SESSIONS;
+        NextTarget target = lift.nextTarget();
+        if (!stuck || target == null || !currentLifts().contains(lift)) {
+            return null;
+        }
+        List<Session> recent = Routine.last(lift.sessions(), SESSIONS_FOR_ADVICE);
+        List<Long> gaps = IntStream.range(1, recent.size())
+                .mapToObj(i -> ChronoUnit.DAYS.between(recent.get(i - 1).date(), recent.get(i).date())).toList();
+        Set<UUID> workoutIds = recent.stream().map(Session::workoutId).collect(Collectors.toSet());
+        List<Integer> positions = workouts.stream().filter(stored -> workoutIds.contains(stored.id()))
+                .map(stored -> stored.workout().exerciseNames().indexOf(lift.exercise().name()) + 1).toList();
+        MuscleGroup muscle = lift.exercise().muscles().primary();
+        return LiftAdvice.pick((int) Math.round(Median.of(gaps)), (int) Math.round(Median.of(positions)),
+                Session.averageRpe(recent.stream().flatMap(session -> session.sets().stream())),
+                muscle, setsPerMuscle(recentWorkouts()).getOrDefault(muscle, 0.0) / RECENT_WEEKS, target.range());
+    }
+
+    /** The last four weeks up to the last workout. Unlike calendar weeks they are never half full. */
+    private List<StoredWorkout> recentWorkouts() {
+        return workouts.isEmpty() ? List.of() : trainedSince(recentFrom());
+    }
+
+    private LocalDate recentFrom() {
+        return Routine.dayOf(workouts.getLast()).minusWeeks(RECENT_WEEKS).plusDays(1);
+    }
+
+    private List<StoredWorkout> trainedSince(LocalDate from) {
+        return workouts.stream().filter(stored -> !Routine.dayOf(stored).isBefore(from)).toList();
+    }
+
     /** Oldest first. */
     public List<WorkoutReview.Summary> workouts() {
         return workouts.stream().map(this::summarize).toList();
@@ -148,8 +191,39 @@ public final class TrainingLog {
 
     /** The routine in use that was done longest ago, which in a rotation is the one whose turn it is. */
     public Optional<Routine> nextRoutine() {
-        return routines().stream().filter(RoutineReport::current).map(RoutineReport::routine)
-                .min(Comparator.comparing(Routine::lastDone, Comparator.nullsFirst(Comparator.naturalOrder())));
+        return inTurn().stream().findFirst().map(RoutineReport::routine);
+    }
+
+    private List<RoutineReport> inTurn() {
+        return routines().stream().filter(RoutineReport::current)
+                .sorted(Comparator.comparing(report -> report.routine().lastDone(),
+                        Comparator.nullsFirst(Comparator.naturalOrder()))).toList();
+    }
+
+    /** A suggestion for the week after this one, or after the last one with a workout if that is later. */
+    public WeekPlan planWeekAfter(LocalDate today) {
+        Week current = Stream.of(Optional.of(Week.of(today)), lastWeek()).flatMap(Optional::stream)
+                .max(Comparator.naturalOrder()).orElseThrow();
+        int usual = workoutsPerWeek();
+        int before = Math.max(0, usual - workoutsByWeek.getOrDefault(current, List.of()).size());
+        return WeekPlanner.plan(current.next(), inTurn(), before, usual, workoutsPerWeekday());
+    }
+
+    /** The median of the last weeks before the one that may still be going. */
+    private int workoutsPerWeek() {
+        List<Integer> counts = lastWeek().map(last -> last.minus(HABIT_WEEKS).through(last.previous())).orElse(List.of())
+                .stream().filter(week -> week.compareTo(workoutsByWeek.firstKey()) >= 0)
+                .map(week -> workoutsByWeek.getOrDefault(week, List.of()).size()).toList();
+        return counts.isEmpty() ? Math.max(1, routines.size()) : (int) Math.clamp(Math.round(Median.of(counts)), 1, 7);
+    }
+
+    private int[] workoutsPerWeekday() {
+        int[] counts = new int[7];
+        if (!workouts.isEmpty()) {
+            trainedSince(Routine.dayOf(workouts.getLast()).minusWeeks(HABIT_WEEKS))
+                    .forEach(stored -> counts[Routine.dayOf(stored).getDayOfWeek().ordinal()]++);
+        }
+        return counts;
     }
 
     private RoutineReport report(Routine routine) {
@@ -267,13 +341,30 @@ public final class TrainingLog {
     public MuscleHistory muscleHistory(int count) {
         List<Week> weeks = recent(count);
         List<Map<MuscleGroup, Double>> sets = weeks.stream().map(this::setsPerMuscle).toList();
-        Map<MuscleGroup, List<Double>> rows = new EnumMap<>(MuscleGroup.class);
-        for (MuscleGroup muscle : MuscleGroup.values()) {
-            if (sets.stream().anyMatch(week -> week.containsKey(muscle))) {
-                rows.put(muscle, sets.stream().map(week -> week.getOrDefault(muscle, 0.0)).toList());
-            }
+        if (weeks.isEmpty()) {
+            return new MuscleHistory(weeks, List.of());
         }
-        return new MuscleHistory(weeks, rows);
+        LocalDate from = recentFrom();
+        Map<MuscleGroup, Double> recent = setsPerMuscle(recentWorkouts());
+        Map<MuscleGroup, Double> earlier = setsPerMuscle(trainedSince(weeks.getFirst().start()).stream()
+                .filter(stored -> Routine.dayOf(stored).isBefore(from)).toList());
+        double weeksEarlier = ChronoUnit.DAYS.between(weeks.getFirst().start(), from) / 7.0;
+        return new MuscleHistory(weeks, Stream.of(MuscleGroup.values())
+                .filter(muscle -> muscle.hasTarget() || sets.stream().anyMatch(week -> week.containsKey(muscle)))
+                .map(muscle -> new TrainedMuscle(muscle,
+                        sets.stream().map(week -> week.getOrDefault(muscle, 0.0)).toList(),
+                        recent.getOrDefault(muscle, 0.0) / RECENT_WEEKS,
+                        weeksEarlier < 1 ? null : earlier.getOrDefault(muscle, 0.0) / weeksEarlier,
+                        contributions(muscle))).toList());
+    }
+
+    private List<Contribution> contributions(MuscleGroup muscle) {
+        List<StoredWorkout> recent = recentWorkouts();
+        return lifts.values().stream().map(lift -> {
+            int sets = recent.stream().mapToInt(stored -> stored.workout().workingSets(lift.exercise().name())).sum();
+            return new Contribution(lift, sets * lift.exercise().muscles().shareOfSet(muscle) / RECENT_WEEKS);
+        }).filter(contribution -> contribution.sets() > 0)
+                .sorted(Comparator.comparing(Contribution::sets).reversed()).toList();
     }
 
     private List<Week> recent(int count) {

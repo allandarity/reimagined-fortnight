@@ -8,7 +8,7 @@ interface Props<T extends string> {
 /** A row of options of which one is always picked: filters and time ranges. */
 export function Choice<T extends string>({ label, options, value, onChange }: Props<T>) {
   return (
-    <fieldset className="inline-flex max-w-full self-start overflow-x-auto rounded-md border border-line bg-card p-0.5">
+    <fieldset className="inline-flex max-w-full min-w-0 self-start overflow-x-auto rounded-md border border-line bg-card p-0.5">
       <legend className="sr-only">{label}</legend>
       {options.map((option) => (
         <button

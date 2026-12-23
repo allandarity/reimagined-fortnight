@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcceptInviteData, AcceptInviteErrors, AcceptInviteResponses, CreateInviteData, CreateInviteResponses, CreateRoutineData, CreateRoutineErrors, CreateRoutineResponses, DeleteBodyWeightData, DeleteBodyWeightErrors, DeleteBodyWeightResponses, DeleteRoutineData, DeleteRoutineErrors, DeleteRoutineResponses, DeleteWorkoutData, DeleteWorkoutErrors, DeleteWorkoutResponses, GetBodyWeightsData, GetBodyWeightsResponses, GetExerciseData, GetExerciseErrors, GetExerciseResponses, GetInviteData, GetInviteErrors, GetInviteResponses, GetMuscleHistoryData, GetMuscleHistoryResponses, GetRoutineData, GetRoutineErrors, GetRoutineResponses, GetWeekData, GetWeekResponses, GetWorkoutData, GetWorkoutErrors, GetWorkoutResponses, ImportWorkoutsData, ImportWorkoutsErrors, ImportWorkoutsResponses, ListExercisesData, ListExercisesResponses, ListFriendsData, ListFriendsResponses, ListImportsData, ListImportsResponses, ListInvitesData, ListInvitesResponses, ListLiftsData, ListLiftsResponses, ListRoutinesData, ListRoutinesResponses, ListWeeksData, ListWeeksResponses, ListWorkoutsData, ListWorkoutsResponses, RecordBodyWeightData, RecordBodyWeightErrors, RecordBodyWeightResponses, RemoveFriendData, RemoveFriendErrors, RemoveFriendResponses, RevokeInviteData, RevokeInviteErrors, RevokeInviteResponses, UpdateExerciseSettingsData, UpdateExerciseSettingsErrors, UpdateExerciseSettingsResponses, UpdateRoutineData, UpdateRoutineErrors, UpdateRoutineResponses } from './types.gen';
+import type { AcceptInviteData, AcceptInviteErrors, AcceptInviteResponses, CreateInviteData, CreateInviteResponses, CreateRoutineData, CreateRoutineErrors, CreateRoutineResponses, DeleteBodyWeightData, DeleteBodyWeightErrors, DeleteBodyWeightResponses, DeleteRoutineData, DeleteRoutineErrors, DeleteRoutineResponses, DeleteWorkoutData, DeleteWorkoutErrors, DeleteWorkoutResponses, GetBodyWeightsData, GetBodyWeightsResponses, GetExerciseData, GetExerciseErrors, GetExerciseResponses, GetInviteData, GetInviteErrors, GetInviteResponses, GetMuscleHistoryData, GetMuscleHistoryResponses, GetNextWeekData, GetNextWeekResponses, GetRoutineData, GetRoutineErrors, GetRoutineResponses, GetWeekData, GetWeekResponses, GetWorkoutData, GetWorkoutErrors, GetWorkoutResponses, ImportWorkoutsData, ImportWorkoutsErrors, ImportWorkoutsResponses, ListExercisesData, ListExercisesResponses, ListFriendsData, ListFriendsResponses, ListImportsData, ListImportsResponses, ListInvitesData, ListInvitesResponses, ListLiftsData, ListLiftsResponses, ListRoutinesData, ListRoutinesResponses, ListWeeksData, ListWeeksResponses, ListWorkoutsData, ListWorkoutsResponses, RecordBodyWeightData, RecordBodyWeightErrors, RecordBodyWeightResponses, RemoveFriendData, RemoveFriendErrors, RemoveFriendResponses, RevokeInviteData, RevokeInviteErrors, RevokeInviteResponses, UpdateExerciseSettingsData, UpdateExerciseSettingsErrors, UpdateExerciseSettingsResponses, UpdateRoutineData, UpdateRoutineErrors, UpdateRoutineResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -170,6 +170,19 @@ export const createRoutine = <ThrowOnError extends boolean = false>(options: Opt
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * A suggestion for next week
+ *
+ * As many workouts as usual on the usual days, with the routines in turn. Muscles that get fewer sets than the target
+ * get up to a tenth more sets in total, and muscles far above it give some up.
+ *
+ */
+export const getNextWeek = <ThrowOnError extends boolean = false>(options?: Options<GetNextWeekData, ThrowOnError>): RequestResult<GetNextWeekResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetNextWeekResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/routines/next-week',
+    ...options
 });
 
 /**

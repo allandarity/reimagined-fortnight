@@ -1,18 +1,22 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { WorkoutSummary } from '../api/generated'
-import { listWorkoutsOptions } from '../api/generated/@tanstack/react-query.gen'
+import { listWeeksOptions, listWorkoutsOptions } from '../api/generated/@tanstack/react-query.gen'
 import { TrainingCalendar } from '../components/charts/TrainingCalendar'
 import { RecordBadge } from '../components/ui/Badges'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
+import { Choice } from '../components/ui/Choice'
 import { Field, Select } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
+import { Section } from '../components/ui/Section'
+import { Improve } from '../features/Improve'
 import { NoTraining } from '../features/NoTraining'
-import { WeekPicker } from '../features/WeekPicker'
+import { WeekHistory } from '../features/WeekCharts'
 import { workoutName } from '../features/WeekStrip'
+import { RoutineResults, routinesInUse, workoutTips } from '../features/WhatWorks'
 import { WorkoutHistory } from '../features/WorkoutHistory'
 import { addDays, formatWeek, formatWeekday, weekStart } from '../lib/dates'
 import { formatDuration, formatVolume } from '../lib/format'
@@ -20,6 +24,7 @@ import { usePerson } from '../lib/person'
 
 const WEEKS_AT_FIRST = 6
 const RECENT = 20
+const WEEKS_CHARTED = 26
 
 interface Props {
   /** Only workouts of this routine. */
@@ -40,10 +45,11 @@ function Workouts({ all, routine, onRoutine }: { all: WorkoutSummary[] } & Props
   const routines = new Map(all.toReversed().flatMap(({ routine: each }) => (each ? [[each.id, each.name]] : [])))
   const shown = routine ? all.filter((workout) => workout.routine?.id === routine) : all
   const last = all.at(-1)!.startedAt.slice(0, 10)
+  const inUse = routinesInUse(all)
   const byDay = new Map(shown.map((workout) => [workout.startedAt.slice(0, 10), workout]))
   return (
     <>
-      <PageHeader title="Workouts" note={`${shown.length} so far`} actions={<WeekPicker day={last} />} />
+      <PageHeader title="Workouts" note={`${shown.length} so far`} />
       {routines.size > 0 && (
         <Field label="Routine">
           <Select value={routine ?? ''} onChange={(event) => onRoutine(event.target.value || undefined)} className="w-full sm:w-64">
@@ -56,6 +62,8 @@ function Workouts({ all, routine, onRoutine }: { all: WorkoutSummary[] } & Props
           </Select>
         </Field>
       )}
+      {!routine && <Improve tips={workoutTips(all)} />}
+      {!routine && inUse.length > 0 && <RoutineResults inUse={inUse} />}
       <Card title="The last year" note="Pick a day to open its workout.">
         <TrainingCalendar
           until={last}
@@ -68,9 +76,35 @@ function Workouts({ all, routine, onRoutine }: { all: WorkoutSummary[] } & Props
           }}
         />
       </Card>
-      <WorkoutHistory workouts={shown.slice(-RECENT)} />
+      <OverTime key={routine} workouts={shown} byWeek={!routine} />
       <ByWeek workouts={shown} />
     </>
+  )
+}
+
+const steps = [
+  { value: 'week', label: 'Per week' },
+  { value: 'workout', label: 'Per workout' },
+] as const
+
+function OverTime({ workouts, byWeek }: { workouts: WorkoutSummary[]; byWeek: boolean }) {
+  const [step, setStep] = useState<(typeof steps)[number]['value']>(byWeek ? 'week' : 'workout')
+  const weeks = useQuery({
+    ...listWeeksOptions({ query: { person: usePerson(), weeks: WEEKS_CHARTED } }),
+    enabled: byWeek,
+  })
+  const navigate = useNavigate()
+  return (
+    <Section title="Over time" note={`Pick a column to open that ${step}.`}>
+      {byWeek && <Choice label="A column for every" options={steps} value={step} onChange={setStep} />}
+      {step === 'workout' ? (
+        <WorkoutHistory workouts={workouts.slice(-RECENT)} />
+      ) : (
+        <QueryView query={weeks}>
+          {(all) => <WeekHistory weeks={all} onWeek={(week) => navigate({ to: '/', search: { week } })} />}
+        </QueryView>
+      )}
+    </Section>
   )
 }
 

@@ -10,7 +10,10 @@ themselves are in `backend/src/main/java/gym/domain`.
 | Was this week better than last time? | One number (12 of 28 lifts), then a bar per lift | Week |
 | What do I do next session? | A weight and reps per lift, those ready for more weight first | Week, Routines, after an upload |
 | Is this lift going anywhere? | Dots per session with a median line, and one word: climbing, holding, slipping | Exercises |
-| Am I doing enough for each muscle? | Sets per muscle against a 10–20 band, and a heatmap over months | Week, Muscles |
+| Am I doing enough for each muscle? | A spider web of sets per muscle with the 10–20 band, then week by week for one muscle | Muscles, Week |
+| Why is this lift stuck? | One thing to try, with the number it is based on | Exercises, and wherever the lift shows up |
+| What should next week look like? | The usual routines on the usual days, with sets moved to where they are needed | Routines |
+| Which workouts go well? | Share of lifts that beat last time, per routine | Workouts |
 | At which reps do I have room? | Heaviest weight for 1–12 reps, last 90 days against all time | Exercise |
 | Did I do better than last time, set by set? | This time next to the time before, per set | Workout |
 | Whose turn is it, and what is in it? | The routine done longest ago, with a target per exercise | Week, Routines |
@@ -65,6 +68,33 @@ the new normal.
 - **Kilograms second.** Weight times reps mostly says which exercises were done: a leg press moves more than a curl. It is
   shown over time and compared with a usual week, but never decides whether a week was good.
 
+## What to improve
+
+Every page says what could be better, in the same card. Only what the log can show and research supports.
+
+A lift is stuck when it is slipping, or holding without a best in six sessions. It gets one thing to try, the first that
+applies, because changing everything at once teaches nothing:
+
+1. **Train it more often**, when it comes back after 11 days or more. More often a week clearly helps strength ([Pelland et al.
+   2026][pelland]).
+2. **Add a set**, when its main muscle gets under 10 a week. See above.
+3. **Do it earlier**, when it usually comes fifth or later. Strength grows most in what is done first, muscle size does not care
+   ([Nunes et al. 2021][nunes], 11 studies). In the export this was built with, the first five exercises beat last time 54% of the
+   time, and later ones 48%.
+4. **Leave a rep in the tank**, when sets average RPE 9.5 or more. How close a set gets to failure matters little for strength.
+   It does matter for muscle growth ([Robinson et al. 2024][robinson]), so the advice is to save it for the last set.
+5. **Other reps for a few weeks**, when nothing stands out. That is a guess, and the page says so.
+
+What it leaves out is on purpose. Rest days, weekday and length of the workout made no clear difference in that export.
+
+**Next week** has the median number of workouts of the last eight weeks, on the days trained most, with the routines in turn. Muscles
+under 10 sets get one set more per exercise, at most two per workout and a tenth in total. Muscles above 20 give some up. Forearms,
+lower back, adductors and abductors have no target, as they work along in most exercises.
+
+**Body weight** gets a warning when it drops by more than 1% or rises by more than 0.5% a week. The evidence is thin: one small study
+on losing, where the difference was gone a year later ([Garthe et al. 2011][garthe]), and a review on gaining ([Iraki et al.
+2019][iraki]). The app doesn't know the goal.
+
 ## Routines: learned, not asked for
 
 A workout name that comes back three times is a routine. Its plan is every exercise done in at least half of the last six
@@ -99,7 +129,8 @@ through the last 28 days.
   same thing.
 - One axis per chart. Two measures get two charts.
 - Every chart has a table behind the Table button.
-- Heatmap colours follow the target (under 5, 5–10, 10–20, over 20), so a colour means something by itself.
+- A spider web is good for its shape and bad for exact numbers. Its area means nothing, as it changes with the order of the
+  spokes. So the numbers are next to it, and picking a muscle shows normal columns.
 
 ## Limits
 
@@ -116,4 +147,8 @@ through the last 28 days.
 [pelland]: https://doi.org/10.1007/s40279-025-02344-w
 [schoenfeld]: https://doi.org/10.1080/02640414.2016.1210197
 [remmert]: https://doi.org/10.1007/s40279-026-02590-6
+[nunes]: https://pubmed.ncbi.nlm.nih.gov/32077380/
+[robinson]: https://rke.abertay.ac.uk/en/publications/exploring-the-dose-response-relationship-between-estimated-resist/
+[garthe]: https://pubmed.ncbi.nlm.nih.gov/21896944/
+[iraki]: https://pubmed.ncbi.nlm.nih.gov/31247944/
 [hackers]: https://www.fourmilab.ch/hackdiet/

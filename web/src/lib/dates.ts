@@ -90,3 +90,12 @@ export function formatMonthTick(time: number) {
   return date.getMonth() === 0 ? monthAndYear.format(date) : monthOnly.format(date)
 }
 export const formatTime = (time: number) => withYear.format(new Date(time))
+
+/** Quarters, halves and wholes of a year, for charts with a column per week. */
+export const weekCounts = [
+  { value: '13', label: '3 months' },
+  { value: '26', label: '6 months' },
+  { value: '52', label: 'A year' },
+] as const
+export type WeekCount = (typeof weekCounts)[number]['value']
+export const isWeekCount = (value: unknown): value is WeekCount => weekCounts.some((count) => count.value === value)

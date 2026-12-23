@@ -9,6 +9,7 @@ import gym.domain.Friend;
 import gym.domain.ImportRecord;
 import gym.domain.Invite;
 import gym.domain.Lift;
+import gym.domain.LiftAdvice;
 import gym.domain.LoggedSet;
 import gym.domain.MuscleGroup;
 import gym.domain.NextTarget;
@@ -18,7 +19,9 @@ import gym.domain.Routine;
 import gym.domain.RoutineReport;
 import gym.domain.Session;
 import gym.domain.SetBucket;
+import gym.domain.TrainingLog;
 import gym.domain.Week;
+import gym.domain.WeekPlan;
 import gym.domain.WeekReport;
 import gym.domain.WorkoutReview;
 import java.time.LocalDate;
@@ -92,15 +95,22 @@ final class Dtos {
 
     static MuscleHistoryDto muscleHistory(WeekReport.MuscleHistory history) {
         return new MuscleHistoryDto(history.weeks().stream().map(Week::start).toList(), setTarget(),
-                history.sets().entrySet().stream()
-                        .map(row -> new MuscleHistoryRowDto(muscle(row.getKey()), row.getValue())).toList());
+                history.muscles().stream().map(row -> new MuscleHistoryRowDto(muscle(row.muscle()),
+                        row.muscle().hasTarget(), row.sets(), rounded(row.recentSets()), row.exercises().stream().map(Dtos::contribution).toList())
+                        .earlierSets(rounded(row.earlierSets()))).toList());
+    }
+
+    private static MuscleExerciseDto contribution(WeekReport.Contribution contribution) {
+        Lift.Progress progress = contribution.lift().progress();
+        return new MuscleExerciseDto(exerciseRef(contribution.lift().exercise()), rounded(contribution.sets()),
+                TrendDto.fromValue(progress.trend().name())).changePercent(rounded(progress.changePercent()));
     }
 
     private static SetTargetDto setTarget() {
         return new SetTargetDto(WeekReport.TARGET_SETS_MIN, WeekReport.TARGET_SETS_MAX);
     }
 
-    static LiftStatusDto liftStatus(Lift lift) {
+    static LiftStatusDto liftStatus(TrainingLog log, Lift lift) {
         Lift.Progress progress = lift.progress();
         return new LiftStatusDto(exerciseRef(lift.exercise()), lift.sessions().size(), lift.lastTrained(),
                 TrendDto.fromValue(progress.trend().name()), progress.sessionsSinceBest(),
@@ -109,7 +119,14 @@ final class Dtos {
                 .currentE1rmKg(rounded(progress.currentE1rmKg()))
                 .bestE1rmKg(rounded(progress.bestE1rmKg()))
                 .bestE1rmDate(progress.bestE1rmDate())
-                .nextTarget(nextTarget(lift.nextTarget()));
+                .nextTarget(nextTarget(lift.nextTarget()))
+                .advice(advice(log.advice(lift)));
+    }
+
+    private static LiftAdviceDto advice(LiftAdvice advice) {
+        return advice == null ? null : new LiftAdviceDto(LiftActionDto.fromValue(advice.action().name()),
+                advice.daysBetween(), advice.position(), rounded(advice.muscleSets()), repRange(advice.otherReps()))
+                .averageRpe(rounded(advice.averageRpe()));
     }
 
     static ExerciseDto exercise(Lift lift) {
@@ -122,10 +139,10 @@ final class Dtos {
                 .bestE1rmKg(rounded(lift.progress().bestE1rmKg()));
     }
 
-    static ExerciseDetailDto exerciseDetail(Lift lift) {
+    static ExerciseDetailDto exerciseDetail(TrainingLog log, Lift lift) {
         return new ExerciseDetailDto()
                 .exercise(exercise(lift))
-                .status(lift.heaviestKg() == null ? null : liftStatus(lift))
+                .status(lift.heaviestKg() == null ? null : liftStatus(log, lift))
                 .sessions(lift.sessions().stream().map(Dtos::session).toList())
                 .repBests(lift.repBests().stream().map(best -> new RepBestDto(best.reps(), rounded(best.weightKg()),
                         best.date()).recentWeightKg(rounded(best.recentWeightKg()))).toList())
@@ -189,6 +206,19 @@ final class Dtos {
                 .workouts(detail.workouts().stream().map(Dtos::workoutSummary).toList())
                 .attendance(detail.attendance().stream().map(row -> new AttendanceDto(exerciseRef(row.exercise()),
                         row.planned(), row.sets())).toList());
+    }
+
+    static WeekPlanDto weekPlan(WeekPlan plan) {
+        return new WeekPlanDto(plan.week().start(), plan.week().end(), setTarget(),
+                plan.workouts().stream().map(workout -> new PlannedWorkoutDto(workout.date(),
+                        routineRef(workout.routine()), workout.lifts().stream().map(Dtos::suggestion).toList())).toList(),
+                plan.muscles().stream().map(muscle -> new PlannedMuscleDto(muscle(muscle.muscle()),
+                        muscle.muscle().hasTarget(), rounded(muscle.sets()), rounded(muscle.usualSets()))).toList());
+    }
+
+    private static SuggestedExerciseDto suggestion(WeekPlan.PlannedLift planned) {
+        return new SuggestedExerciseDto(exerciseRef(planned.exercise()), planned.sets(), planned.usualSets())
+                .nextTarget(planned.lift() == null ? null : nextTarget(planned.lift().nextTarget()));
     }
 
     static FriendDto friend(Friend friend) {

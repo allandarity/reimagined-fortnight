@@ -197,9 +197,36 @@ export type MuscleHistory = {
 export type MuscleHistoryRow = {
     muscle: MuscleGroup;
     /**
+     * False for small muscles that work along in nearly everything, where a low number of sets says little
+     *
+     */
+    hasTarget: boolean;
+    /**
      * One number per week, in the order of `weeks`
      */
     sets: Array<number>;
+    /**
+     * A week, over the last four weeks up to the last workout
+     */
+    recentSets: number;
+    /**
+     * A week, over the part of the period before that
+     */
+    earlierSets?: number | null;
+    /**
+     * What the recent sets were done with, most sets first
+     */
+    exercises: Array<MuscleExercise>;
+};
+
+export type MuscleExercise = {
+    exercise: ExerciseRef;
+    /**
+     * Sets a week for this muscle, so half of them where it assists
+     */
+    sets: number;
+    trend: Trend;
+    changePercent?: number | null;
 };
 
 /**
@@ -326,6 +353,37 @@ export type LiftStatus = {
      */
     recent: Array<number>;
     nextTarget?: NextTarget;
+    advice?: LiftAdvice;
+};
+
+/**
+ * TRAIN_MORE_OFTEN - it is done less than about once a week.
+ * ADD_SETS - its main muscle gets fewer sets a week than the target.
+ * DO_EARLIER - it comes late in the workout, when most of the energy is gone.
+ * LEAVE_A_REP - nearly every set goes to the limit, which tires more than it adds strength.
+ * CHANGE_REPS - nothing stands out, so try another rep range for a few weeks.
+ *
+ */
+export type LiftAction = 'TRAIN_MORE_OFTEN' | 'ADD_SETS' | 'DO_EARLIER' | 'LEAVE_A_REP' | 'CHANGE_REPS';
+
+/**
+ * What to try with a lift that is slipping, or that is holding without a best in six sessions. The first action that
+ * applies, with the facts it was picked by. Missing for lifts that do fine.
+ *
+ */
+export type LiftAdvice = {
+    action: LiftAction;
+    daysBetween: number;
+    /**
+     * Where in the workout it usually comes, counting from 1
+     */
+    position: number;
+    /**
+     * Sets a week for its main muscle
+     */
+    muscleSets: number;
+    otherReps: RepRange;
+    averageRpe?: number | null;
 };
 
 export type Exercise = {
@@ -485,6 +543,44 @@ export type RoutineOverview = {
      */
     nextId?: string | null;
     routines: Array<Routine>;
+};
+
+export type WeekPlan = {
+    start: string;
+    end: string;
+    setTarget: SetTarget;
+    workouts: Array<PlannedWorkout>;
+    muscles: Array<PlannedMuscle>;
+};
+
+export type PlannedWorkout = {
+    date: string;
+    routine: RoutineRef;
+    exercises: Array<SuggestedExercise>;
+};
+
+export type SuggestedExercise = {
+    exercise: ExerciseRef;
+    sets: number;
+    /**
+     * What the routine has now, so the difference is the suggestion
+     */
+    usualSets: number;
+    nextTarget?: NextTarget;
+};
+
+export type PlannedMuscle = {
+    muscle: MuscleGroup;
+    /**
+     * False for small muscles that work along in nearly everything, where a low number of sets says little
+     *
+     */
+    hasTarget: boolean;
+    sets: number;
+    /**
+     * Without the suggested changes
+     */
+    usualSets: number;
 };
 
 export type RoutineDetail = {
@@ -695,7 +791,7 @@ export type GetMuscleHistoryData = {
 
 export type GetMuscleHistoryResponses = {
     /**
-     * One row per muscle group trained in the period
+     * One row per muscle group trained in the period, and one for every muscle group with a target
      */
     200: MuscleHistory;
 };
@@ -932,6 +1028,27 @@ export type CreateRoutineResponses = {
 };
 
 export type CreateRoutineResponse = CreateRoutineResponses[keyof CreateRoutineResponses];
+
+export type GetNextWeekData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Whose training to show, which is your own when left out. Anyone else has to be a friend.
+         */
+        person?: string;
+    };
+    url: '/routines/next-week';
+};
+
+export type GetNextWeekResponses = {
+    /**
+     * Without workouts when there are no routines in use
+     */
+    200: WeekPlan;
+};
+
+export type GetNextWeekResponse = GetNextWeekResponses[keyof GetNextWeekResponses];
 
 export type DeleteRoutineData = {
     body?: never;

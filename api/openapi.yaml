@@ -120,7 +120,7 @@ paths:
         - $ref: '#/components/parameters/Weeks'
       responses:
         '200':
-          description: One row per muscle group trained in the period
+          description: One row per muscle group trained in the period, and one for every muscle group with a target
           content:
             application/json:
               schema:
@@ -279,6 +279,24 @@ paths:
                 $ref: '#/components/schemas/RoutineRef'
         '400':
           $ref: '#/components/responses/Problem'
+
+  /routines/next-week:
+    get:
+      operationId: getNextWeek
+      tags: [routines]
+      summary: A suggestion for next week
+      description: |
+        As many workouts as usual on the usual days, with the routines in turn. Muscles that get fewer sets than the target
+        get up to a tenth more sets in total, and muscles far above it give some up.
+      parameters:
+        - $ref: '#/components/parameters/Person'
+      responses:
+        '200':
+          description: Without workouts when there are no routines in use
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeekPlan'
 
   /routines/{id}:
     parameters:
@@ -829,16 +847,51 @@ components:
 
     MuscleHistoryRow:
       type: object
-      required: [muscle, sets]
+      required: [muscle, hasTarget, sets, recentSets, exercises]
       properties:
         muscle:
           $ref: '#/components/schemas/MuscleGroup'
+        hasTarget:
+          type: boolean
+          description: |
+            False for small muscles that work along in nearly everything, where a low number of sets says little
         sets:
           type: array
           description: One number per week, in the order of `weeks`
           items:
             type: number
             format: double
+        recentSets:
+          type: number
+          format: double
+          description: A week, over the last four weeks up to the last workout
+        earlierSets:
+          type: number
+          format: double
+          nullable: true
+          description: A week, over the part of the period before that
+        exercises:
+          type: array
+          description: What the recent sets were done with, most sets first
+          items:
+            $ref: '#/components/schemas/MuscleExercise'
+
+    MuscleExercise:
+      type: object
+      required: [exercise, sets, trend]
+      properties:
+        exercise:
+          $ref: '#/components/schemas/ExerciseRef'
+        sets:
+          type: number
+          format: double
+          description: Sets a week for this muscle, so half of them where it assists
+        trend:
+          $ref: '#/components/schemas/Trend'
+        changePercent:
+          type: number
+          format: double
+          nullable: true
 
     Verdict:
       type: string
@@ -1056,6 +1109,43 @@ components:
             format: double
         nextTarget:
           $ref: '#/components/schemas/NextTarget'
+        advice:
+          $ref: '#/components/schemas/LiftAdvice'
+
+    LiftAction:
+      type: string
+      description: |
+        TRAIN_MORE_OFTEN - it is done less than about once a week.
+        ADD_SETS - its main muscle gets fewer sets a week than the target.
+        DO_EARLIER - it comes late in the workout, when most of the energy is gone.
+        LEAVE_A_REP - nearly every set goes to the limit, which tires more than it adds strength.
+        CHANGE_REPS - nothing stands out, so try another rep range for a few weeks.
+      enum: [TRAIN_MORE_OFTEN, ADD_SETS, DO_EARLIER, LEAVE_A_REP, CHANGE_REPS]
+
+    LiftAdvice:
+      type: object
+      description: |
+        What to try with a lift that is slipping, or that is holding without a best in six sessions. The first action that
+        applies, with the facts it was picked by. Missing for lifts that do fine.
+      required: [action, daysBetween, position, muscleSets, otherReps]
+      properties:
+        action:
+          $ref: '#/components/schemas/LiftAction'
+        daysBetween:
+          type: integer
+        position:
+          type: integer
+          description: Where in the workout it usually comes, counting from 1
+        muscleSets:
+          type: number
+          format: double
+          description: Sets a week for its main muscle
+        otherReps:
+          $ref: '#/components/schemas/RepRange'
+        averageRpe:
+          type: number
+          format: double
+          nullable: true
 
     Exercise:
       type: object
@@ -1348,6 +1438,73 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Routine'
+
+    WeekPlan:
+      type: object
+      required: [start, end, setTarget, workouts, muscles]
+      properties:
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+        setTarget:
+          $ref: '#/components/schemas/SetTarget'
+        workouts:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlannedWorkout'
+        muscles:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlannedMuscle'
+
+    PlannedWorkout:
+      type: object
+      required: [date, routine, exercises]
+      properties:
+        date:
+          type: string
+          format: date
+        routine:
+          $ref: '#/components/schemas/RoutineRef'
+        exercises:
+          type: array
+          items:
+            $ref: '#/components/schemas/SuggestedExercise'
+
+    SuggestedExercise:
+      type: object
+      required: [exercise, sets, usualSets]
+      properties:
+        exercise:
+          $ref: '#/components/schemas/ExerciseRef'
+        sets:
+          type: integer
+        usualSets:
+          type: integer
+          description: What the routine has now, so the difference is the suggestion
+        nextTarget:
+          $ref: '#/components/schemas/NextTarget'
+
+    PlannedMuscle:
+      type: object
+      required: [muscle, hasTarget, sets, usualSets]
+      properties:
+        muscle:
+          $ref: '#/components/schemas/MuscleGroup'
+        hasTarget:
+          type: boolean
+          description: |
+            False for small muscles that work along in nearly everything, where a low number of sets says little
+        sets:
+          type: number
+          format: double
+        usualSets:
+          type: number
+          format: double
+          description: Without the suggested changes
 
     RoutineDetail:
       type: object

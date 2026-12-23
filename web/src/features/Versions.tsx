@@ -2,8 +2,8 @@ import { type ReactNode, useState } from 'react'
 import { Choice } from '../components/ui/Choice'
 
 /**
- * Two layouts of the same page to try out. The choice is remembered, so one can be used for a while before deciding.
- * After that, delete the other version and this call.
+ * Different layouts of the same page to try out. The choice is remembered, so one can be used for a while before deciding.
+ * After that, delete the other versions and this call.
  */
 export function useVersion<T extends string>(
   page: string,
@@ -21,7 +21,7 @@ export function useVersion<T extends string>(
   return [
     chosen,
     <div key="versions" className="-mb-2 flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-sm">
-      <span className="text-muted">Two versions to try</span>
+      <span className="text-muted">Versions to try</span>
       <Choice label="Version of this page" options={versions} value={chosen} onChange={choose} />
     </div>,
   ]

@@ -2,7 +2,6 @@ package gym.domain;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 
 /**
  * @param firstWeek null when nothing has been logged, like lastWeek
@@ -34,8 +33,21 @@ public record WeekReport(Week week, Week firstWeek, Week lastWeek, Totals totals
     public record LiftRecord(Exercise exercise, PersonalRecord record) {
     }
 
-    /** Sets per week for each muscle, in the order of the weeks. */
-    public record MuscleHistory(List<Week> weeks, Map<MuscleGroup, List<Double>> sets) {
+    public record MuscleHistory(List<Week> weeks, List<TrainedMuscle> muscles) {
+    }
+
+    /**
+     * @param sets per week, in the order of the weeks
+     * @param recentSets a week, over the last four weeks up to the last workout
+     * @param earlierSets a week, over the part of the period before that, or null when there is none
+     * @param exercises what the recent sets were done with, most sets first
+     */
+    public record TrainedMuscle(MuscleGroup muscle, List<Double> sets, double recentSets, Double earlierSets,
+                                List<Contribution> exercises) {
+    }
+
+    /** @param sets a week for this muscle */
+    public record Contribution(Lift lift, double sets) {
     }
 
     /**

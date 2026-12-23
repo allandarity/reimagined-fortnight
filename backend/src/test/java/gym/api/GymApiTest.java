@@ -152,7 +152,8 @@ class GymApiTest {
     }
 
     private static final String[] TRAINING = {"/api/v1/progress/week", "/api/v1/progress/weeks", "/api/v1/progress/muscles",
-        "/api/v1/progress/lifts", "/api/v1/exercises", "/api/v1/workouts", "/api/v1/routines", "/api/v1/body-weights"};
+        "/api/v1/progress/lifts", "/api/v1/exercises", "/api/v1/workouts", "/api/v1/routines",
+        "/api/v1/routines/next-week", "/api/v1/body-weights"};
 
     private static JwtRequestPostProcessor person(String id, String name) {
         return jwt().jwt(token -> token.subject(id).claim("name", name));

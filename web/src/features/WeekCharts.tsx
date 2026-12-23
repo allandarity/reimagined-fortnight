@@ -112,7 +112,7 @@ export function SetBuckets({ title, note, buckets, unit }: SetBucketsProps) {
   )
 }
 
-const MOST_WEEKS = 104
+const MOST_WEEKS = 260
 
 /** The weeks around the one on screen, which can be long ago. */
 function useWeeks(report: WeekReport, before: number, after: number) {
@@ -145,6 +145,17 @@ const measures = [
 export function WeekTrends({ report, onWeek }: { report: WeekReport; onWeek: (week: string) => void }) {
   const weeks = useWeeks(report, 16, 4)
   if (!weeks) return <div role="status" aria-label="Loading" className="h-96 animate-pulse rounded-lg bg-well" />
+  return <WeekHistory weeks={weeks} current={report.start} onWeek={onWeek} />
+}
+
+interface WeekHistoryProps {
+  weeks: WeekTotals[]
+  /** The week on screen, if there is one. */
+  current?: string
+  onWeek: (week: string) => void
+}
+
+export function WeekHistory({ weeks, current, onWeek }: WeekHistoryProps) {
   return (
     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
       {measures.map(({ title, label, of, format }) => (
@@ -167,7 +178,7 @@ export function WeekTrends({ report, onWeek }: { report: WeekReport; onWeek: (we
         >
           <Columns
             height={160}
-            highlight={report.start}
+            highlight={current}
             valueLabel={label}
             format={format}
             onPick={onWeek}
@@ -182,47 +193,4 @@ export function WeekTrends({ report, onWeek }: { report: WeekReport; onWeek: (we
       ))}
     </div>
   )
-}
-
-/** Every week as a bar to pick from, so quiet and heavy spells are the landmarks. */
-export function WeekTimeline({ report, onWeek }: { report: WeekReport; onWeek: (week: string) => void }) {
-  const weeks = useWeeks(report, MOST_WEEKS, MOST_WEEKS)
-  if (!weeks) return <div role="status" aria-label="Loading" className="h-24 animate-pulse rounded-lg bg-well" />
-  const most = Math.max(1, ...weeks.map((week) => week.workingSets))
-  return (
-    <nav aria-label="Weeks" className="relative overflow-x-auto rounded-lg border border-line bg-card px-3 pt-3 pb-1">
-      <ol className="flex w-max gap-1">
-        {weeks.map((week, index) => {
-          const newMonth = week.start.slice(0, 7) !== weeks[index - 1]?.start.slice(0, 7)
-          const current = week.start === report.start
-          return (
-            <li key={week.start} className="flex w-6 flex-col">
-              <button
-                type="button"
-                aria-label={`Week of ${formatShortDay(week.start)}, ${week.workingSets} sets`}
-                aria-current={current ? 'date' : undefined}
-                title={`${formatShortDay(week.start)}: ${week.workouts} workouts, ${week.workingSets} sets`}
-                ref={current ? scrollIntoRow : undefined}
-                onClick={() => onWeek(week.start)}
-                className="group flex h-14 items-end rounded-sm hover:bg-well aria-[current=date]:bg-well"
-              >
-                <span
-                  className={`w-full rounded-t-sm ${current ? 'bg-accent' : 'bg-level group-hover:bg-accent/60'}`}
-                  style={{ height: `${Math.max(4, (week.workingSets / most) * 100)}%` }}
-                />
-              </button>
-              <span className="h-5 text-xs whitespace-nowrap text-muted">
-                {newMonth && formatShortDay(week.start).split(' ')[1]}
-              </span>
-            </li>
-          )
-        })}
-      </ol>
-    </nav>
-  )
-}
-
-function scrollIntoRow(button: HTMLElement | null) {
-  const row = button?.closest('nav')
-  if (button && row) row.scrollLeft = button.offsetLeft - row.clientWidth / 2
 }

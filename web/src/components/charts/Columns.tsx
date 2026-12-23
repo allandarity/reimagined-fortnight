@@ -73,7 +73,7 @@ export function Columns({ points, valueLabel, format, reference, highlight, heig
           }}
         />
         <Bar dataKey="value" radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false} />
-        {reference != null && <ReferenceLine y={reference} {...referenceStyle} />}
+        {reference != null && <ReferenceLine y={reference} ifOverflow="extendDomain" {...referenceStyle} />}
       </BarChart>
     </ResponsiveContainer>
   )

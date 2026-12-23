@@ -7,11 +7,13 @@ import gym.api.generated.model.RoutineDetailDto;
 import gym.api.generated.model.RoutineOverviewDto;
 import gym.api.generated.model.RoutinePlanDto;
 import gym.api.generated.model.RoutineRefDto;
+import gym.api.generated.model.WeekPlanDto;
 import gym.application.PlanRoutines;
 import gym.application.ReviewTraining;
 import gym.domain.Routine;
 import gym.domain.SavedRoutine;
 import gym.domain.TrainingLog;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -36,6 +38,11 @@ class RoutinesController implements RoutinesApi {
         TrainingLog log = training.logOf(user.id(), person);
         return ResponseEntity.ok(new RoutineOverviewDto(log.routines().stream().map(Dtos::routine).toList())
                 .nextId(log.nextRoutine().map(Routine::id).orElse(null)));
+    }
+
+    @Override
+    public ResponseEntity<WeekPlanDto> getNextWeek(UUID person) {
+        return ResponseEntity.ok(Dtos.weekPlan(training.logOf(user.id(), person).planWeekAfter(LocalDate.now())));
     }
 
     @Override

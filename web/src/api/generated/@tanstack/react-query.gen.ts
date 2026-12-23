@@ -3,8 +3,8 @@
 import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { acceptInvite, createInvite, createRoutine, deleteBodyWeight, deleteRoutine, deleteWorkout, getBodyWeights, getExercise, getInvite, getMuscleHistory, getRoutine, getWeek, getWorkout, importWorkouts, listExercises, listFriends, listImports, listInvites, listLifts, listRoutines, listWeeks, listWorkouts, type Options, recordBodyWeight, removeFriend, revokeInvite, updateExerciseSettings, updateRoutine } from '../sdk.gen';
-import type { AcceptInviteData, AcceptInviteError, AcceptInviteResponse, CreateInviteData, CreateInviteResponse, CreateRoutineData, CreateRoutineError, CreateRoutineResponse, DeleteBodyWeightData, DeleteBodyWeightError, DeleteBodyWeightResponse, DeleteRoutineData, DeleteRoutineError, DeleteRoutineResponse, DeleteWorkoutData, DeleteWorkoutError, DeleteWorkoutResponse, GetBodyWeightsData, GetBodyWeightsResponse, GetExerciseData, GetExerciseError, GetExerciseResponse, GetInviteData, GetInviteError, GetInviteResponse, GetMuscleHistoryData, GetMuscleHistoryResponse, GetRoutineData, GetRoutineError, GetRoutineResponse, GetWeekData, GetWeekResponse, GetWorkoutData, GetWorkoutError, GetWorkoutResponse, ImportWorkoutsData, ImportWorkoutsError, ImportWorkoutsResponse, ListExercisesData, ListExercisesResponse, ListFriendsData, ListFriendsResponse, ListImportsData, ListImportsResponse, ListInvitesData, ListInvitesResponse, ListLiftsData, ListLiftsResponse, ListRoutinesData, ListRoutinesResponse, ListWeeksData, ListWeeksResponse, ListWorkoutsData, ListWorkoutsResponse, RecordBodyWeightData, RecordBodyWeightError, RecordBodyWeightResponse, RemoveFriendData, RemoveFriendError, RemoveFriendResponse, RevokeInviteData, RevokeInviteError, RevokeInviteResponse, UpdateExerciseSettingsData, UpdateExerciseSettingsError, UpdateExerciseSettingsResponse, UpdateRoutineData, UpdateRoutineError, UpdateRoutineResponse } from '../types.gen';
+import { acceptInvite, createInvite, createRoutine, deleteBodyWeight, deleteRoutine, deleteWorkout, getBodyWeights, getExercise, getInvite, getMuscleHistory, getNextWeek, getRoutine, getWeek, getWorkout, importWorkouts, listExercises, listFriends, listImports, listInvites, listLifts, listRoutines, listWeeks, listWorkouts, type Options, recordBodyWeight, removeFriend, revokeInvite, updateExerciseSettings, updateRoutine } from '../sdk.gen';
+import type { AcceptInviteData, AcceptInviteError, AcceptInviteResponse, CreateInviteData, CreateInviteResponse, CreateRoutineData, CreateRoutineError, CreateRoutineResponse, DeleteBodyWeightData, DeleteBodyWeightError, DeleteBodyWeightResponse, DeleteRoutineData, DeleteRoutineError, DeleteRoutineResponse, DeleteWorkoutData, DeleteWorkoutError, DeleteWorkoutResponse, GetBodyWeightsData, GetBodyWeightsResponse, GetExerciseData, GetExerciseError, GetExerciseResponse, GetInviteData, GetInviteError, GetInviteResponse, GetMuscleHistoryData, GetMuscleHistoryResponse, GetNextWeekData, GetNextWeekResponse, GetRoutineData, GetRoutineError, GetRoutineResponse, GetWeekData, GetWeekResponse, GetWorkoutData, GetWorkoutError, GetWorkoutResponse, ImportWorkoutsData, ImportWorkoutsError, ImportWorkoutsResponse, ListExercisesData, ListExercisesResponse, ListFriendsData, ListFriendsResponse, ListImportsData, ListImportsResponse, ListInvitesData, ListInvitesResponse, ListLiftsData, ListLiftsResponse, ListRoutinesData, ListRoutinesResponse, ListWeeksData, ListWeeksResponse, ListWorkoutsData, ListWorkoutsResponse, RecordBodyWeightData, RecordBodyWeightError, RecordBodyWeightResponse, RemoveFriendData, RemoveFriendError, RemoveFriendResponse, RevokeInviteData, RevokeInviteError, RevokeInviteResponse, UpdateExerciseSettingsData, UpdateExerciseSettingsError, UpdateExerciseSettingsResponse, UpdateRoutineData, UpdateRoutineError, UpdateRoutineResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -360,6 +360,28 @@ export const createRoutineMutation = (options?: Partial<Options<CreateRoutineDat
     };
     return mutationOptions;
 };
+
+export const getNextWeekQueryKey = (options?: Options<GetNextWeekData>) => createQueryKey('getNextWeek', options);
+
+/**
+ * A suggestion for next week
+ *
+ * As many workouts as usual on the usual days, with the routines in turn. Muscles that get fewer sets than the target
+ * get up to a tenth more sets in total, and muscles far above it give some up.
+ *
+ */
+export const getNextWeekOptions = (options?: Options<GetNextWeekData>) => queryOptions<GetNextWeekResponse, DefaultError, GetNextWeekResponse, ReturnType<typeof getNextWeekQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getNextWeek({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getNextWeekQueryKey(options)
+});
 
 /**
  * Forget the plan that was set up by hand

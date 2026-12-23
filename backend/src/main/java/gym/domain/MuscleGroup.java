@@ -23,4 +23,12 @@ public enum MuscleGroup {
     boolean isTrainedInSets() {
         return this != CARDIO && this != OTHER;
     }
+
+    /**
+     * Whether the weekly target makes sense. These small ones work along in nearly everything for legs, back or grip, more
+     * than half a set can express, so a low number says little.
+     */
+    public boolean hasTarget() {
+        return isTrainedInSets() && this != FOREARMS && this != LOWER_BACK && this != ADDUCTORS && this != ABDUCTORS;
+    }
 }

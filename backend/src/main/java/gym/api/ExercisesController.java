@@ -9,6 +9,7 @@ import gym.application.ReviewTraining;
 import gym.domain.MuscleGroup;
 import gym.domain.Muscles;
 import gym.domain.RepRange;
+import gym.domain.TrainingLog;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
@@ -32,7 +33,8 @@ class ExercisesController implements ExercisesApi {
 
     @Override
     public ResponseEntity<ExerciseDetailDto> getExercise(UUID id, UUID person) {
-        return ResponseEntity.ok(training.logOf(user.id(), person).lift(id).map(Dtos::exerciseDetail)
+        TrainingLog log = training.logOf(user.id(), person);
+        return ResponseEntity.ok(log.lift(id).map(lift -> Dtos.exerciseDetail(log, lift))
                 .orElseThrow(ReviewTraining::noSuchExercise));
     }
 

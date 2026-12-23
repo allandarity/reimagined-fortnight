@@ -16,11 +16,16 @@ import {
   formatWhole,
   muscleName,
 } from '../lib/format'
+import { Improve, liftTips, useImprovements } from './Improve'
 import { LiftLink } from './LiftLink'
 
 /** A workout as a whole, before going into its exercises. */
 export function WorkoutOverview({ review }: { review: WorkoutReview }) {
   const { summary, exercises } = review
+  // Only for lifts not trained since, as advice is about now and not about then
+  const open = new Set(exercises.filter(({ nextTarget }) => nextTarget).map(({ exercise }) => exercise.id))
+  const { lifts } = useImprovements()
+  const tips = liftTips(lifts?.filter((lift) => open.has(lift.exercise.id)) ?? [])
   const changed = exercises.filter(({ comparison }) => comparison.changePercent != null)
   const lifted = exercises.filter(({ comparison }) => comparison.volumeKg > 0)
   const rated = exercises.flatMap(({ exercise, sets }) =>
@@ -44,6 +49,7 @@ export function WorkoutOverview({ review }: { review: WorkoutReview }) {
           />
         </StatRow>
       </Card>
+      {tips.length > 0 && <Improve title="What to improve next time" tips={tips} />}
       <Pair>
         {changed.length > 0 && (
           <Card title="Lift by lift" note="Change in estimated 1RM against the time before.">

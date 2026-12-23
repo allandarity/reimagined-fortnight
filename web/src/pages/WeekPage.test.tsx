@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
-import { lifts, routines, totals, weekReport } from '../test/fixtures'
+import { lifts, muscleHistory, routines, stuckPress, totals, weekReport } from '../test/fixtures'
 import { renderPage } from '../test/render'
 import { WeekPage } from './WeekPage'
 
@@ -9,6 +9,7 @@ const server = {
   'GET /progress/week': () => weekReport,
   'GET /progress/weeks?weeks=16': () => [totals],
   'GET /progress/lifts': () => lifts,
+  'GET /progress/muscles?weeks=13': () => muscleHistory,
   'GET /routines': () => ({ routines: [] }),
   'GET /workouts': () => weekReport.workouts,
 }
@@ -61,16 +62,11 @@ it('leads to each workout of the week and to any other from the calendar', async
   expect(screen.getByRole('link', { name: 'Week of 7–13 Dec 2026', hidden: true })).toHaveAttribute('href', '/?week=2026-12-07')
 })
 
-it('can pick a week from a timeline instead', async () => {
-  const onWeek = vi.fn()
-  const earlier = { ...totals, start: '2026-12-07', workingSets: 90 }
-  renderPage(<WeekPage onWeek={onWeek} />, {
-    ...server,
-    'GET /progress/weeks?weeks=104': () => [earlier, totals],
-  })
-  await userEvent.click(await screen.findByRole('button', { name: 'Timeline' }))
-  await userEvent.click(await screen.findByRole('button', { name: 'Week of 7 Dec, 90 sets' }))
-  expect(onWeek).toHaveBeenCalledWith('2026-12-07')
+it('says what to improve, muscles first and with the exercise to do it with', async () => {
+  renderPage(<WeekPage onWeek={() => {}} />, { ...server, 'GET /progress/lifts': () => [stuckPress, lifts[1]] })
+  const tips = within(await screen.findByRole('list', { name: 'What to improve' })).getAllByRole('listitem')
+  expect(tips[0]).toHaveTextContent('More sets for shoulders6 sets a week, where 10 or more grows better. Add a set of Overhead Press (Barbell).')
+  expect(tips[1]).toHaveTextContent('Do earlier in the workout: Overhead Press (Barbell)')
 })
 
 it('tells new people where to start', async () => {

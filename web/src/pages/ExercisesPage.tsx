@@ -10,8 +10,11 @@ import { Input } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
 import { Table } from '../components/ui/Table'
+import { Improve, liftTips, useImprovements } from '../features/Improve'
 import { LiftLink } from '../features/LiftLink'
+import { LiftsByMuscle, LiftsOnAMap } from '../features/LiftViews'
 import { NoTraining } from '../features/NoTraining'
+import { useVersion } from '../features/Versions'
 import { formatDay } from '../lib/dates'
 import { addsWeight, formatEstimate, formatTarget, formatWeight, formatWhole, muscleName } from '../lib/format'
 import { usePerson } from '../lib/person'
@@ -28,10 +31,19 @@ export const isLiftView = (value: unknown): value is LiftView => views.some((vie
 
 const trendOf: Partial<Record<LiftView, Trend>> = { climbing: 'CLIMBING', holding: 'HOLDING', slipping: 'SLIPPING' }
 
+const versions = [
+  { value: 'cards', label: 'Cards' },
+  { value: 'muscles', label: 'By muscle' },
+  { value: 'map', label: 'Map' },
+] as const
+type Version = (typeof versions)[number]['value']
+
 export function ExercisesPage({ view, onView }: { view: LiftView; onView: (view: LiftView) => void }) {
   const [search, setSearch] = useState('')
+  const [version, versionSwitch] = useVersion('exercises', versions)
   return (
     <>
+      {view !== 'all' && versionSwitch}
       <PageHeader
         title="Exercises"
         note={
@@ -40,6 +52,7 @@ export function ExercisesPage({ view, onView }: { view: LiftView; onView: (view:
             : 'Trained in the last six weeks. The trend compares your last three sessions with the three before.'
         }
       />
+      {view !== 'all' && <StuckLifts />}
       <div className="flex flex-wrap items-center gap-3">
         <Choice label="Show" options={views} value={view} onChange={onView} />
         <Input
@@ -51,7 +64,7 @@ export function ExercisesPage({ view, onView }: { view: LiftView; onView: (view:
           className="w-full sm:w-64"
         />
       </div>
-      {view === 'all' ? <AllExercises search={search} /> : <CurrentLifts search={search} trend={trendOf[view]} />}
+      {view === 'all' ? <AllExercises search={search} /> : <CurrentLifts search={search} trend={trendOf[view]} version={version} />}
     </>
   )
 }
@@ -61,7 +74,13 @@ function matches(search: string, exercise: { name: string; primaryMuscle: Exerci
   return search.toLowerCase().split(/\s+/).every((word) => text.includes(word))
 }
 
-function CurrentLifts({ search, trend }: { search: string; trend?: Trend }) {
+function StuckLifts() {
+  const { lifts } = useImprovements()
+  return lifts && lifts.length > 0 && <Improve tips={liftTips(lifts)} />
+}
+
+function CurrentLifts({ search, trend, version }: { search: string; trend?: Trend; version: Version }) {
+  const { muscles } = useImprovements()
   const lifts = useQuery(listLiftsOptions({ query: { person: usePerson() } }))
   return (
     <QueryView query={lifts}>
@@ -69,6 +88,8 @@ function CurrentLifts({ search, trend }: { search: string; trend?: Trend }) {
         if (all.length === 0) return <NoTraining />
         const shown = all.filter((lift) => (!trend || lift.trend === trend) && matches(search, lift.exercise))
         if (shown.length === 0) return <p className="text-muted">No lifts match.</p>
+        if (version === 'map') return <LiftsOnAMap lifts={shown} />
+        if (version === 'muscles') return muscles && <LiftsByMuscle lifts={shown} history={muscles} />
         return (
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {shown.map((lift) => (

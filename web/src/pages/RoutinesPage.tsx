@@ -10,8 +10,8 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
 import { Section } from '../components/ui/Section'
 import { NextUp } from '../features/NextUp'
+import { NextWeek } from '../features/NextWeek'
 import { formatDay } from '../lib/dates'
-import { formatTarget } from '../lib/format'
 import { usePerson } from '../lib/person'
 
 export function RoutinesPage() {
@@ -44,28 +44,15 @@ export function RoutinesPage() {
           return (
             <>
               {nextId && <NextUp linkToAll={false} />}
+              <NextWeek />
               {current.length > 0 && (
                 <Section title="In use">
-                  <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    {current.map((routine) => (
-                      <li key={routine.id} className="flex">
-                        <RoutineCard routine={routine} />
-                      </li>
-                    ))}
-                  </ul>
+                  <Routines routines={current} />
                 </Section>
               )}
               {earlier.length > 0 && (
                 <Section title="Earlier" note="Not done in the last six weeks.">
-                  <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    {earlier.map((routine) => (
-                      <li key={routine.id} className="flex">
-                        <Card title={<RoutineLink routine={routine} />} note={describe(routine)} className="w-full">
-                          <p className="text-sm">{routine.exercises.map(({ exercise }) => exercise.name).join(', ')}</p>
-                        </Card>
-                      </li>
-                    ))}
-                  </ul>
+                  <Routines routines={earlier} />
                 </Section>
               )}
             </>
@@ -93,19 +80,14 @@ function describe({ sessions, lastDone, daysBetween, saved }: Routine) {
     .join(', ')
 }
 
-function RoutineCard({ routine }: { routine: Routine }) {
-  return (
-    <Card title={<RoutineLink routine={routine} />} note={describe(routine)} className="w-full">
-      <ol className="flex flex-col text-sm">
-        {routine.exercises.map(({ exercise, sets, nextTarget }) => (
-          <li key={exercise.id} className="flex justify-between gap-3 border-b border-line py-1.5 last:border-0">
-            <span className="min-w-0 truncate">
-              <span className="text-muted tabular-nums">{sets} ×</span> {exercise.name}
-            </span>
-            {nextTarget && <span className="shrink-0 tabular-nums">{formatTarget(nextTarget)}</span>}
-          </li>
-        ))}
-      </ol>
-    </Card>
-  )
-}
+const Routines = ({ routines }: { routines: Routine[] }) => (
+  <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
+    {routines.map((routine) => (
+      <li key={routine.id} className="flex">
+        <Card title={<RoutineLink routine={routine} />} note={describe(routine)} className="w-full">
+          <p className="text-sm">{routine.exercises.map(({ exercise }) => exercise.name).join(', ')}</p>
+        </Card>
+      </li>
+    ))}
+  </ul>
+)

@@ -1,4 +1,13 @@
-import type { LiftStatus, RoutineOverview, WeekReport, WeekTotals, WorkoutReview, WorkoutSummary } from '../api/generated'
+import type {
+  LiftStatus,
+  MuscleHistory,
+  RoutineOverview,
+  WeekPlan,
+  WeekReport,
+  WeekTotals,
+  WorkoutReview,
+  WorkoutSummary,
+} from '../api/generated'
 
 export const squat = { id: '11111111-1111-4111-8111-111111111111', name: 'Squat (Barbell)', primaryMuscle: 'QUADS' } as const
 export const press = {
@@ -162,5 +171,54 @@ export const routines: RoutineOverview = {
       daysBetween: 7,
       exercises: [{ exercise: squat, sets: 3, timesDone: 6, timesPossible: 6, nextTarget: lifts[1]!.nextTarget }],
     },
+  ],
+}
+
+export const stuckPress: LiftStatus = {
+  ...lifts[0]!,
+  advice: { action: 'DO_EARLIER', daysBetween: 4, position: 7, muscleSets: 12, otherReps: { min: 5, max: 8 } },
+}
+
+export const muscleHistory: MuscleHistory = {
+  weeks: ['2026-12-07', '2026-12-14'],
+  setTarget: { min: 10, max: 20 },
+  rows: [
+    {
+      muscle: 'SHOULDERS',
+      hasTarget: true,
+      sets: [6, 6],
+      recentSets: 6,
+      earlierSets: 5,
+      exercises: [{ exercise: press, sets: 6, trend: 'HOLDING', changePercent: 2.1 }],
+    },
+    {
+      muscle: 'QUADS',
+      hasTarget: true,
+      sets: [12, 15],
+      recentSets: 13.5,
+      earlierSets: 11,
+      exercises: [{ exercise: squat, sets: 13.5, trend: 'CLIMBING', changePercent: 5 }],
+    },
+    { muscle: 'FOREARMS', hasTarget: false, sets: [1, 1], recentSets: 1, exercises: [] },
+  ],
+}
+
+export const weekPlan: WeekPlan = {
+  start: '2026-12-21',
+  end: '2026-12-27',
+  setTarget: { min: 10, max: 20 },
+  workouts: [
+    {
+      date: '2026-12-22',
+      routine: { id: '44444444-4444-4444-8444-444444444444', name: 'Lower B' },
+      exercises: [
+        { exercise: squat, sets: 3, usualSets: 3, nextTarget: lifts[1]!.nextTarget },
+        { exercise: press, sets: 4, usualSets: 3, nextTarget: lifts[0]!.nextTarget },
+      ],
+    },
+  ],
+  muscles: [
+    { muscle: 'QUADS', hasTarget: true, sets: 3, usualSets: 3 },
+    { muscle: 'SHOULDERS', hasTarget: true, sets: 4, usualSets: 3 },
   ],
 }

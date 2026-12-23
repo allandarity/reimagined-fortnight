@@ -44,7 +44,8 @@ class ProgressController implements ProgressApi {
 
     @Override
     public ResponseEntity<List<LiftStatusDto>> listLifts(UUID person) {
-        return ResponseEntity.ok(log(person).currentLifts().stream().map(Dtos::liftStatus).toList());
+        TrainingLog log = log(person);
+        return ResponseEntity.ok(log.currentLifts().stream().map(lift -> Dtos.liftStatus(log, lift)).toList());
     }
 
     private TrainingLog log(UUID person) {

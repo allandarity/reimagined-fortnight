@@ -1,13 +1,13 @@
 import { createRootRoute, createRoute, createRouter, retainSearchParams } from '@tanstack/react-router'
 import { AppLayout } from './features/AppLayout'
-import { isDay, isRange, type Range } from './lib/dates'
+import { isDay, isRange, isWeekCount, type Range, type WeekCount } from './lib/dates'
 import { BodyWeightPage } from './pages/BodyWeightPage'
-import { ComparePage, isPeriod, type Period } from './pages/ComparePage'
+import { ComparePage } from './pages/ComparePage'
 import { ExercisePage } from './pages/ExercisePage'
 import { ExercisesPage, isLiftView, type LiftView } from './pages/ExercisesPage'
 import { FriendsPage } from './pages/FriendsPage'
 import { InvitePage } from './pages/InvitePage'
-import { isWeekCount, MusclesPage, type WeekCount } from './pages/MusclesPage'
+import { MusclesPage } from './pages/MusclesPage'
 import { NewRoutinePage } from './pages/NewRoutinePage'
 import { RoutinePage } from './pages/RoutinePage'
 import { RoutinesPage } from './pages/RoutinesPage'
@@ -76,7 +76,7 @@ const musclesRoute = createRoute({
   },
   component: function Muscles() {
     const navigate = musclesRoute.useNavigate()
-    const { weeks = '12' } = musclesRoute.useSearch()
+    const { weeks = '26' } = musclesRoute.useSearch()
     return <MusclesPage weeks={weeks} onWeeks={(value) => navigate({ search: { weeks: value }, replace: true })} />
   },
 })
@@ -142,9 +142,9 @@ const friendsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/frie
 const compareRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/friends/$id',
-  validateSearch: (search: Search): { weeks?: Period } => {
+  validateSearch: (search: Search): { weeks?: WeekCount } => {
     const weeks = String(search.weeks)
-    return isPeriod(weeks) ? { weeks } : {}
+    return isWeekCount(weeks) ? { weeks } : {}
   },
   component: function Compare() {
     const navigate = compareRoute.useNavigate()

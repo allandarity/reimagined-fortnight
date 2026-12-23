@@ -21,6 +21,7 @@ import { Stat, StatRow } from '../components/ui/Stat'
 import { type Column, Table } from '../components/ui/Table'
 import { EffortSection, ExerciseCalendar, LoadSection, WorkSection } from '../features/ExerciseCharts'
 import { ExerciseSettings } from '../features/ExerciseSettings'
+import { Improve, liftTip } from '../features/Improve'
 import { NextTargetLine } from '../features/NextTargetLine'
 import { formatDay, formatShortDay, parseDay, type Range, ranges, withinRange } from '../lib/dates'
 import {
@@ -108,6 +109,7 @@ function Lift({ detail, range, onRange }: { detail: ExerciseDetail } & Omit<Prop
         </StatRow>
         {status?.nextTarget && <NextTargetLine target={status.nextTarget} />}
       </Card>
+      {status?.advice && <Improve tips={liftTip(status)} />}
       <Choice label="Period" options={ranges} value={range} onChange={onRange} />
       {exercise.heaviestKg != null && (
         <>

@@ -17,6 +17,7 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
 import { Section } from '../components/ui/Section'
 import { Stat, StatRow } from '../components/ui/Stat'
+import { Improve, liftTips, useImprovements } from '../features/Improve'
 import { LiftLink } from '../features/LiftLink'
 import { PlanTable } from '../features/PlanTable'
 import { RoutineEditor } from '../features/RoutineEditor'
@@ -40,6 +41,8 @@ function Routine({ detail, onGone }: { detail: RoutineDetail; onGone: () => void
   const [editing, setEditing] = useState(false)
   const { routine, workouts } = detail
   const recent = workouts.slice(-RECENT)
+  const planned = new Set(routine.exercises.map(({ exercise }) => exercise.id))
+  const { lifts } = useImprovements()
   const save = useMutation({
     ...updateRoutineMutation(),
     onSuccess: async () => {
@@ -101,6 +104,7 @@ function Routine({ detail, onGone }: { detail: RoutineDetail; onGone: () => void
           <PlanTable exercises={routine.exercises} attendance />
         </Card>
       )}
+      {lifts && !editing && <Improve tips={liftTips(lifts.filter((lift) => planned.has(lift.exercise.id)))} />}
       {recent.length > 0 && (
         <>
           <Card title={`The last ${recent.length} times, on average`}>

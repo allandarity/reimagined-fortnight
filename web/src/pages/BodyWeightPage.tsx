@@ -20,8 +20,9 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
 import { Stat, StatRow } from '../components/ui/Stat'
 import { Table } from '../components/ui/Table'
+import { Improve, type Tip, useImprovements } from '../features/Improve'
 import { formatDay, formatWeekday, parseDay, type Range, ranges, toDay, withinRange } from '../lib/dates'
-import { formatEstimate, formatWeight, formatWeightChange } from '../lib/format'
+import { formatEstimate, formatPercent, formatWeight, formatWeightChange } from '../lib/format'
 import { usePerson } from '../lib/person'
 
 export function BodyWeightPage({ range, onRange }: { range: Range; onRange: (range: Range) => void }) {
@@ -106,6 +107,7 @@ function Weights({ series, range, onRange }: { series: BodyWeightSeries; range: 
           />
         </StatRow>
       </Card>
+      <WeightTips series={series} />
       <Choice label="Period" options={ranges} value={range} onChange={onRange} />
       <ChartCard
         title="Body weight"
@@ -133,6 +135,37 @@ function Weights({ series, range, onRange }: { series: BodyWeightSeries; range: 
       {!person && <WeighIns entries={entries} />}
     </>
   )
+}
+
+const FAST_LOSS_PERCENT = -1
+const FAST_GAIN_PERCENT = 0.5
+const STEADY_PERCENT = 0.1
+
+/** Whether body weight and strength go together. It can't know the goal, so it says what fits either. */
+function WeightTips({ series }: { series: BodyWeightSeries }) {
+  const { lifts } = useImprovements()
+  if (!lifts) return null
+  const { weeklyChangeKg: change } = series
+  if (change == null) {
+    const why = 'Three weigh-ins over a week are enough to see whether you eat enough to get stronger.'
+    return <Improve tips={[{ key: 'weigh', title: 'Weigh in more often', why }]} />
+  }
+  const percent = (change / series.entries.at(-1)!.trendKg) * 100
+  const climbing = lifts.filter((lift) => lift.trend === 'CLIMBING').length
+  const slipping = lifts.filter((lift) => lift.trend === 'SLIPPING').length
+  const strength = `${climbing} of your lifts are climbing and ${slipping} are slipping`
+  const rate = `${formatWeightChange(change)} a week is ${formatPercent(percent)} of your weight`
+  const tip: Omit<Tip, 'key'> =
+    percent < FAST_LOSS_PERCENT
+      ? { title: 'Lose weight a little slower', why: `${rate}. Under 1% a week makes it easier to keep muscle. ${strength}.` }
+      : percent < -STEADY_PERCENT && slipping > climbing
+        ? { title: 'Eat a little more', why: `You are losing weight and ${strength.toLowerCase()}.` }
+        : percent > FAST_GAIN_PERCENT
+          ? { title: 'Gain weight a little slower', why: `${rate}. Past about 0.5% more of it tends to be fat. ${strength}.` }
+          : slipping > climbing
+            ? { title: 'Your weight is not the problem', why: `It changes slowly, but ${strength}. Look at your exercises first.` }
+            : { title: 'Keep eating like this', why: `${strength}, while your weight changes by ${formatWeightChange(change)} a week.` }
+  return <Improve title="Weight and strength together" tips={[{ key: 'rate', ...tip }]} />
 }
 
 function WeighIns({ entries }: { entries: BodyWeightEntry[] }) {

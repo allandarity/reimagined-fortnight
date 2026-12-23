@@ -12,11 +12,11 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
 import { Pair, Section } from '../components/ui/Section'
 import { Stat, StatRow } from '../components/ui/Stat'
+import { Improve, liftTips, muscleTips, NextWeekLink, useImprovements } from '../features/Improve'
 import { LiftLink } from '../features/LiftLink'
 import { NextUp } from '../features/NextUp'
 import { NoTraining } from '../features/NoTraining'
-import { useVersion } from '../features/Versions'
-import { SetBuckets, SetsPerDay, WeekPace, WeekTimeline, WeekTrends } from '../features/WeekCharts'
+import { SetBuckets, SetsPerDay, WeekPace, WeekTrends } from '../features/WeekCharts'
 import { WeekPicker } from '../features/WeekPicker'
 import { WeekStrip } from '../features/WeekStrip'
 import { addDays, formatShortDay, formatWeek, toDay } from '../lib/dates'
@@ -28,11 +28,6 @@ interface Props {
   week?: string
   onWeek: (week: string) => void
 }
-
-const versions = [
-  { value: 'calendar', label: 'Calendar' },
-  { value: 'timeline', label: 'Timeline' },
-] as const
 
 export function WeekPage({ week, onWeek }: Props) {
   const person = usePerson()
@@ -48,19 +43,17 @@ export function WeekPage({ week, onWeek }: Props) {
 }
 
 function Week({ report, onWeek }: { report: WeekReport; onWeek: (week: string) => void }) {
-  const [version, versionSwitch] = useVersion('week', versions)
   const today = toDay(new Date())
   const inProgress = report.start <= today && today <= report.end
   const isLast = report.start >= (report.lastWeek ?? report.start)
   return (
     <>
-      {versionSwitch}
       <PageHeader
         title={formatWeek(report.start, report.end)}
         note={inProgress ? 'This week is still going, so the totals will rise.' : undefined}
         actions={
           <>
-            {version === 'calendar' && <WeekPicker day={report.start} />}
+            <WeekPicker day={report.start} />
             <Button
               aria-label="Week before"
               disabled={report.start <= (report.firstWeek ?? report.start)}
@@ -74,9 +67,9 @@ function Week({ report, onWeek }: { report: WeekReport; onWeek: (week: string) =
           </>
         }
       />
-      {version === 'timeline' && <WeekTimeline report={report} onWeek={onWeek} />}
       <WeekStrip start={report.start} workouts={report.workouts} />
       <Headline report={report} />
+      {isLast && <WeekTips />}
       {isLast && <NextUp />}
       <Section title="Strength">
         <Pair>
@@ -121,6 +114,19 @@ function Week({ report, onWeek }: { report: WeekReport; onWeek: (week: string) =
       </Section>
     </>
   )
+}
+
+const TIPS_PER_KIND = 2
+
+/** The most useful few. Muscles and Exercises have the rest. */
+function WeekTips() {
+  const { lifts, muscles } = useImprovements()
+  if (!lifts || !muscles) return null
+  const tips = [
+    ...muscleTips(muscles.rows, muscles.setTarget).slice(0, TIPS_PER_KIND),
+    ...liftTips(lifts.filter((lift) => lift.advice?.action !== 'TRAIN_MORE_OFTEN')).slice(0, TIPS_PER_KIND),
+  ]
+  return <Improve tips={tips} actions={<NextWeekLink />} />
 }
 
 function Headline({ report }: { report: WeekReport }) {
