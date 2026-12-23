@@ -10,7 +10,8 @@ import { Legend, rpeDomain } from '../components/charts/parts'
 import { RepBests, repBestsLegend } from '../components/charts/RepBests'
 import { TrainingCalendar } from '../components/charts/TrainingCalendar'
 import { Card } from '../components/ui/Card'
-import { Pair, Section } from '../components/ui/Section'
+import { OneOf } from '../components/ui/OneOf'
+import { Pair } from '../components/ui/Section'
 import { addDays, formatDay, formatShortDay, formatWeekday, parseDay } from '../lib/dates'
 import { formatDecimal, formatSet, formatSets, formatWeight, formatWhole } from '../lib/format'
 import { usePerson } from '../lib/person'
@@ -43,86 +44,110 @@ export function LoadSection({ detail, sessions }: Props) {
     ),
   )
   const table = { rows: topSets.toReversed(), rowKey: (session: ExerciseSession) => session.workoutId, columns }
+  const relative = useRelativeStrength(sessions)
   return (
-    <Section title="Weight and reps">
-      <Pair>
-        <ChartCard title="Weight of the top set" {...table}>
-          <Lines
-            series={[{ key: 'weight', label: 'top set', color: accent }]}
-            format={formatWeight}
-            points={topSets.map((session) => ({
-              x: time(session),
-              title: `${formatDay(session.startedAt)}, ${formatSet(session.topSet!)}`,
-              values: { weight: session.topSet!.weightKg! },
-            }))}
-          />
-        </ChartCard>
-        <ChartCard title="Reps in the top set" note="Climbs within your rep range, then drops when the weight goes up." {...table}>
-          <Lines
-            series={[{ key: 'reps', label: 'reps', color: accent }]}
-            format={formatWhole}
-            points={topSets.map((session) => ({
-              x: time(session),
-              title: `${formatDay(session.startedAt)}, ${formatSet(session.topSet!)}`,
-              values: { reps: session.topSet!.reps ?? null },
-            }))}
-          />
-        </ChartCard>
-        <ChartCard
-          title="Every set, weight against reps"
-          note="Dots on the dashed curve match your best ever. Dots far below it had room left."
-          legend={<Legend items={loadRepsLegend} />}
-          rows={sets.toReversed()}
-          rowKey={(_, index) => String(index)}
-          columns={[
-            { header: 'Date', cell: (set) => formatDay(set.day) },
-            { header: 'Weight', numeric: true, cell: (set) => formatWeight(set.weightKg) },
-            { header: 'Reps', numeric: true, cell: (set) => set.reps },
-          ]}
-        >
-          <LoadReps sets={sets} bestE1rmKg={detail.exercise.bestE1rmKg} />
-        </ChartCard>
-        <ChartCard
-          title="Heaviest weight for each number of reps"
-          note="Where the lines part, you have lifted more before than you have lately."
-          legend={<Legend items={repBestsLegend} />}
-          rows={detail.repBests}
-          rowKey={(best) => String(best.reps)}
-          columns={[
-            { header: 'Reps', cell: (best) => best.reps },
-            {
-              header: 'Last 90 days',
-              numeric: true,
-              cell: (best) => (best.recentWeightKg == null ? '–' : formatWeight(best.recentWeightKg)),
-            },
-            { header: 'All time', numeric: true, cell: (best) => formatWeight(best.weightKg) },
-            { header: 'On', numeric: true, cell: (best) => formatDay(best.date) },
-          ]}
-        >
-          <RepBests bests={detail.repBests} />
-        </ChartCard>
-        <RelativeStrength sessions={sessions} />
-      </Pair>
-    </Section>
+    <OneOf
+      label="Show"
+      options={[
+        {
+          key: 'top',
+          label: 'Top set',
+          content: (
+            <Pair>
+              <ChartCard title="Weight of the top set" {...table}>
+                <Lines
+                  series={[{ key: 'weight', label: 'top set', color: accent }]}
+                  format={formatWeight}
+                  points={topSets.map((session) => ({
+                    x: time(session),
+                    title: `${formatDay(session.startedAt)}, ${formatSet(session.topSet!)}`,
+                    values: { weight: session.topSet!.weightKg! },
+                  }))}
+                />
+              </ChartCard>
+              <ChartCard title="Reps in the top set" help="Climbs within your rep range, then drops when the weight goes up." {...table}>
+                <Lines
+                  series={[{ key: 'reps', label: 'reps', color: accent }]}
+                  format={formatWhole}
+                  points={topSets.map((session) => ({
+                    x: time(session),
+                    title: `${formatDay(session.startedAt)}, ${formatSet(session.topSet!)}`,
+                    values: { reps: session.topSet!.reps ?? null },
+                  }))}
+                />
+              </ChartCard>
+            </Pair>
+          ),
+        },
+        {
+          key: 'sets',
+          label: 'Every set',
+          content: (
+            <ChartCard
+              title="Every set, weight against reps"
+              help="Dots on the dashed curve match your best ever. Dots far below it had room left."
+              legend={<Legend items={loadRepsLegend} />}
+              rows={sets.toReversed()}
+              rowKey={(_, index) => String(index)}
+              columns={[
+                { header: 'Date', cell: (set) => formatDay(set.day) },
+                { header: 'Weight', numeric: true, cell: (set) => formatWeight(set.weightKg) },
+                { header: 'Reps', numeric: true, cell: (set) => set.reps },
+              ]}
+            >
+              <LoadReps sets={sets} bestE1rmKg={detail.exercise.bestE1rmKg} />
+            </ChartCard>
+          ),
+        },
+        {
+          key: 'bests',
+          label: 'Best per reps',
+          content: (
+            <ChartCard
+              title="Heaviest weight for each number of reps"
+              help="Where the lines part, you have lifted more before than you have lately."
+              legend={<Legend items={repBestsLegend} />}
+              rows={detail.repBests}
+              rowKey={(best) => String(best.reps)}
+              columns={[
+                { header: 'Reps', cell: (best) => best.reps },
+                {
+                  header: 'Last 90 days',
+                  numeric: true,
+                  cell: (best) => (best.recentWeightKg == null ? '–' : formatWeight(best.recentWeightKg)),
+                },
+                { header: 'All time', numeric: true, cell: (best) => formatWeight(best.weightKg) },
+                { header: 'On', numeric: true, cell: (best) => formatDay(best.date) },
+              ]}
+            >
+              <RepBests bests={detail.repBests} />
+            </ChartCard>
+          ),
+        },
+        relative.length > 1 && { key: 'relative', label: 'For your weight', content: <RelativeStrength points={relative} /> },
+      ]}
+    />
   )
 }
 
 /** Only for people who also log what they weigh. */
-function RelativeStrength({ sessions }: { sessions: ExerciseSession[] }) {
+function useRelativeStrength(sessions: ExerciseSession[]) {
   const weights = useQuery(getBodyWeightsOptions({ query: { person: usePerson() } })).data?.entries ?? []
   const first = weights[0]?.date
-  const points = sessions
+  return sessions
     .filter((session) => session.e1rmKg != null && first != null && day(session) >= first)
     .map((session) => {
       const weight = weights.findLast((entry) => entry.date <= day(session))!.trendKg
       return { session, weight, ratio: session.e1rmKg! / weight }
     })
-  if (points.length < 2) return null
+}
+
+function RelativeStrength({ points }: { points: ReturnType<typeof useRelativeStrength> }) {
   const format = (ratio: number) => `${ratio.toFixed(2)} ×`
   return (
     <ChartCard
       title="Strength for your body weight"
-      note="Estimated 1RM divided by what you weighed at the time."
+      help="Estimated 1RM divided by what you weighed at the time."
       rows={points.toReversed()}
       rowKey={({ session }) => session.workoutId}
       columns={[
@@ -152,70 +177,6 @@ function count<T>(values: T[]) {
   return counts
 }
 
-export function WorkSection({ sessions }: Props) {
-  const weeks = trainedWeeks(sessions)
-  const reps = count(sessions.flatMap(working).flatMap((set) => (set.reps ? [set.reps] : [])))
-  const mostReps = Math.max(0, ...reps.keys())
-  const repRows = Array.from({ length: mostReps }, (_, index) => ({ reps: index + 1, sets: reps.get(index + 1) ?? 0 }))
-  const perWeek = mean(weeks.map((week) => week.sets))
-  return (
-    <Section title="Sets and reps">
-      <Pair>
-        <ChartCard
-          title="Sets per week"
-          legend={<Legend items={[{ label: `Mean ${formatDecimal(perWeek)}`, color: 'var(--muted)', mark: 'dashes' }]} />}
-          rows={weeks.toReversed()}
-          rowKey={(week) => week.start}
-          columns={[
-            {
-              header: 'Week of',
-              cell: (week) => (
-                <Link to="/" search={{ week: week.start }} className="hover:underline">
-                  {formatDay(week.start)}
-                </Link>
-              ),
-            },
-            { header: 'Sets', numeric: true, cell: (week) => week.sets },
-          ]}
-        >
-          <Columns
-            reference={perWeek}
-            valueLabel="working sets"
-            format={formatWhole}
-            points={weeks.map((week) => ({
-              key: week.start,
-              label: formatShortDay(week.start),
-              title: `Week of ${formatShortDay(week.start)}`,
-              value: week.sets,
-            }))}
-          />
-        </ChartCard>
-        <ChartCard
-          title="Reps you train in"
-          note="How many sets you did of each number of reps."
-          rows={repRows}
-          rowKey={(row) => String(row.reps)}
-          columns={[
-            { header: 'Reps', cell: (row) => row.reps },
-            { header: 'Sets', numeric: true, cell: (row) => row.sets },
-          ]}
-        >
-          <Columns
-            valueLabel="sets"
-            format={formatWhole}
-            points={repRows.map((row) => ({
-              key: String(row.reps),
-              label: String(row.reps),
-              title: `${row.reps} reps`,
-              value: row.sets,
-            }))}
-          />
-        </ChartCard>
-      </Pair>
-    </Section>
-  )
-}
-
 const MOST_SETS = 8
 
 /** How much of the best set of the day is left by the first set, the second and so on. */
@@ -231,19 +192,107 @@ function strengthKept(sessions: ExerciseSession[]) {
   }).filter((row) => row.sessions >= 3)
 }
 
+/** What went in: how many sets, of how many reps. */
+export function WorkSection({ sessions }: Props) {
+  const weeks = trainedWeeks(sessions)
+  const reps = count(sessions.flatMap(working).flatMap((set) => (set.reps ? [set.reps] : [])))
+  const mostReps = Math.max(0, ...reps.keys())
+  const repRows = Array.from({ length: mostReps }, (_, index) => ({ reps: index + 1, sets: reps.get(index + 1) ?? 0 }))
+  const perWeek = mean(weeks.map((week) => week.sets))
+  return (
+    <OneOf
+      label="Show"
+      options={[
+        {
+          key: 'weeks',
+          label: 'Per week',
+          content: (
+            <ChartCard
+              title="Sets per week"
+              legend={<Legend items={[{ label: `Mean ${formatDecimal(perWeek)}`, color: 'var(--muted)', mark: 'dashes' }]} />}
+              rows={weeks.toReversed()}
+              rowKey={(week) => week.start}
+              columns={[
+                {
+                  header: 'Week of',
+                  cell: (week) => (
+                    <Link to="/" search={{ week: week.start }} className="hover:underline">
+                      {formatDay(week.start)}
+                    </Link>
+                  ),
+                },
+                { header: 'Sets', numeric: true, cell: (week) => week.sets },
+              ]}
+            >
+              <Columns
+                reference={perWeek}
+                valueLabel="working sets"
+                format={formatWhole}
+                points={weeks.map((week) => ({
+                  key: week.start,
+                  label: formatShortDay(week.start),
+                  title: `Week of ${formatShortDay(week.start)}`,
+                  value: week.sets,
+                }))}
+              />
+            </ChartCard>
+          ),
+        },
+        {
+          key: 'reps',
+          label: 'Reps',
+          content: (
+            <ChartCard
+              title="Reps you train in"
+              help="How many sets you did of each number of reps."
+              rows={repRows}
+              rowKey={(row) => String(row.reps)}
+              columns={[
+                { header: 'Reps', cell: (row) => row.reps },
+                { header: 'Sets', numeric: true, cell: (row) => row.sets },
+              ]}
+            >
+              <Columns
+                valueLabel="sets"
+                format={formatWhole}
+                points={repRows.map((row) => ({
+                  key: String(row.reps),
+                  label: String(row.reps),
+                  title: `${row.reps} reps`,
+                  value: row.sets,
+                }))}
+              />
+            </ChartCard>
+          ),
+        },
+      ]}
+    />
+  )
+}
+
+/** Whether there is anything to say about effort. */
+export const hasEffort = (sessions: ExerciseSession[]) => sessions.filter((session) => session.averageRpe != null).length > 1
+
+/** How hard it was. */
 export function EffortSection({ detail, sessions }: Props) {
   const rated = sessions.filter((session) => session.averageRpe != null)
   const kept = strengthKept(sessions)
-  if (rated.length < 2 && kept.length < 2) return null
   return (
-    <Section title="Effort">
-      <Pair>
-        <AllOutCheck sessions={sessions} exercise={detail.exercise.id} />
-        <div className="flex min-w-0 flex-col gap-6">
-          {kept.length > 1 && (
+    <OneOf
+      label="Show"
+      options={[
+        sessions.some((session) => session.sets.some((set) => set.type !== 'WARMUP' && set.rpe === 10)) && {
+          key: 'tens',
+          label: 'Real tens',
+          content: <AllOutCheck sessions={sessions} exercise={detail.exercise.id} />,
+        },
+        kept.length > 1 && {
+          key: 'kept',
+          label: 'Set after set',
+          content: (
             <ChartCard
               title="How your strength holds up"
-              note="Each set's estimated 1RM as a share of your best set that day. A steep drop means short rests or a hard first set."
+              help="Each set's estimated 1RM as a share of your best set that day. A steep drop means short rests or a hard first set."
               rows={kept}
               rowKey={(row) => String(row.set)}
               columns={[
@@ -264,11 +313,15 @@ export function EffortSection({ detail, sessions }: Props) {
                 }))}
               />
             </ChartCard>
-          )}
-          {rated.length > 1 && (
+          ),
+        },
+        rated.length > 1 && {
+          key: 'rpe',
+          label: 'Average RPE',
+          content: (
             <ChartCard
               title="Average RPE"
-              note="The same weight at a lower RPE is progress too."
+              help="The same weight at a lower RPE is progress too."
               rows={rated.toReversed()}
               rowKey={(session) => session.workoutId}
               columns={[
@@ -289,17 +342,17 @@ export function EffortSection({ detail, sessions }: Props) {
                 }))}
               />
             </ChartCard>
-          )}
-        </div>
-      </Pair>
-    </Section>
+          ),
+        },
+      ]}
+    />
   )
 }
 
 export function ExerciseCalendar({ detail }: { detail: ExerciseDetail }) {
   const byDay = new Map(detail.sessions.map((session) => [day(session), session]))
   return (
-    <Card title="When you did it" note="The last year. Pick a day to open that workout.">
+    <Card title="When you did it" help="The last year. Pick a day to open that workout.">
       <TrainingCalendar
         until={detail.exercise.lastTrained}
         weeks={53}

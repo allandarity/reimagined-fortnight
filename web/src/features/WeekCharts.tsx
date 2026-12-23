@@ -39,7 +39,6 @@ export function WeekPace({ report }: { report: WeekReport }) {
       ]}
     >
       <Lines
-        height={200}
         fromZero
         dots
         series={paceSeries}
@@ -67,7 +66,6 @@ export function SetsPerDay({ report }: { report: WeekReport }) {
       ]}
     >
       <Columns
-        height={160}
         valueLabel="working sets"
         format={formatWhole}
         points={report.days.map((day) => ({
@@ -84,7 +82,7 @@ export function SetsPerDay({ report }: { report: WeekReport }) {
 
 interface SetBucketsProps {
   title: string
-  note: string
+  help: string
   buckets: SetBucket[]
   unit: 'reps' | 'RPE'
 }
@@ -94,9 +92,9 @@ function bucketName({ min, max }: SetBucket, unit: SetBucketsProps['unit']) {
   return unit === 'RPE' ? `RPE ${range.replace('Up', 'up')}` : `${range} reps`
 }
 
-export function SetBuckets({ title, note, buckets, unit }: SetBucketsProps) {
+export function SetBuckets({ title, help, buckets, unit }: SetBucketsProps) {
   return (
-    <Card title={title} note={note}>
+    <Card title={title} help={help}>
       <UsualBars
         rows={buckets.map((bucket) => ({
           key: String(bucket.min),
@@ -115,7 +113,7 @@ export function SetBuckets({ title, note, buckets, unit }: SetBucketsProps) {
 const MOST_WEEKS = 260
 
 /** The weeks around the one on screen, which can be long ago. */
-function useWeeks(report: WeekReport, before: number, after: number) {
+export function useWeeks(report: WeekReport, before: number, after: number) {
   const day = 24 * 60 * 60_000
   const last = report.lastWeek ?? report.start
   const ago = Math.round((parseDay(last).getTime() - parseDay(report.start).getTime()) / (7 * day))
@@ -130,67 +128,63 @@ function useWeeks(report: WeekReport, before: number, after: number) {
   return all.slice(Math.max(0, end - before), end)
 }
 
-const measures = [
-  { title: 'Working sets', label: 'sets', of: (week: WeekTotals) => week.workingSets, format: formatWhole },
-  { title: 'Volume', label: 'volume', of: (week: WeekTotals) => week.volumeKg, format: formatVolume },
-  { title: 'Time in the gym', label: 'training', of: (week: WeekTotals) => week.minutes, format: formatDuration },
-  {
+const measures = {
+  sets: { title: 'Working sets', label: 'sets', of: (week: WeekTotals) => week.workingSets, format: formatWhole },
+  volume: { title: 'Volume', label: 'volume', of: (week: WeekTotals) => week.volumeKg, format: formatVolume },
+  time: { title: 'Time in the gym', label: 'training', of: (week: WeekTotals) => week.minutes, format: formatDuration },
+  lifts: {
     title: 'Lifts that beat last time',
     label: 'of the lifts',
     of: (week: WeekTotals) => (week.liftsCompared ? (week.liftsImproved / week.liftsCompared) * 100 : 0),
     format: (value: number) => `${formatWhole(value)}%`,
   },
-]
-
-export function WeekTrends({ report, onWeek }: { report: WeekReport; onWeek: (week: string) => void }) {
-  const weeks = useWeeks(report, 16, 4)
-  if (!weeks) return <div role="status" aria-label="Loading" className="h-96 animate-pulse rounded-lg bg-well" />
-  return <WeekHistory weeks={weeks} current={report.start} onWeek={onWeek} />
 }
+export type WeekMeasure = keyof typeof measures
 
-interface WeekHistoryProps {
+export const weekShape = (weeks: WeekTotals[], measure: WeekMeasure) => weeks.map(measures[measure].of)
+
+interface WeekChartProps {
+  measure: WeekMeasure
   weeks: WeekTotals[]
   /** The week on screen, if there is one. */
   current?: string
   onWeek: (week: string) => void
 }
 
-export function WeekHistory({ weeks, current, onWeek }: WeekHistoryProps) {
+/** One measure over the weeks. A column leads to the week it stands for. */
+export function WeekChart({ measure, weeks, current, onWeek }: WeekChartProps) {
+  const { title, label, of, format } = measures[measure]
   return (
-    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-      {measures.map(({ title, label, of, format }) => (
-        <ChartCard
-          key={title}
-          title={title}
-          rows={weeks.toReversed()}
-          rowKey={(week) => week.start}
-          columns={[
-            {
-              header: 'Week of',
-              cell: (week) => (
-                <Link to="/" search={{ week: week.start }} className="hover:underline">
-                  {formatShortDay(week.start)}
-                </Link>
-              ),
-            },
-            { header: title, numeric: true, cell: (week) => format(of(week)) },
-          ]}
-        >
-          <Columns
-            height={160}
-            highlight={current}
-            valueLabel={label}
-            format={format}
-            onPick={onWeek}
-            points={weeks.map((week) => ({
-              key: week.start,
-              label: formatShortDay(week.start),
-              title: `Week of ${formatShortDay(week.start)}`,
-              value: of(week),
-            }))}
-          />
-        </ChartCard>
-      ))}
-    </div>
+    <ChartCard
+      title={`${title} per week`}
+      help="Pick a column to open that week."
+      rows={weeks.toReversed()}
+      rowKey={(week) => week.start}
+      columns={[
+        {
+          header: 'Week of',
+          cell: (week) => (
+            <Link to="/" search={{ week: week.start }} className="hover:underline">
+              {formatShortDay(week.start)}
+            </Link>
+          ),
+        },
+        { header: title, numeric: true, cell: (week) => format(of(week)) },
+      ]}
+    >
+      <Columns
+        height={200}
+        highlight={current}
+        valueLabel={label}
+        format={format}
+        onPick={onWeek}
+        points={weeks.map((week) => ({
+          key: week.start,
+          label: formatShortDay(week.start),
+          title: `Week of ${formatShortDay(week.start)}`,
+          value: of(week),
+        }))}
+      />
+    </ChartCard>
   )
 }

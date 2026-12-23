@@ -37,6 +37,7 @@ const server = {
 
 it('compares the volume of each session with the one before', async () => {
   renderPage(page, server)
+  await userEvent.click(await screen.findByRole('tab', { name: /^Volume a week/ }))
   expect(await screen.findByRole('heading', { name: 'Volume per session' })).toBeVisible()
   await userEvent.click(within(screen.getByRole('heading', { name: 'Volume per session' }).closest('section')!).getByRole('button', { name: 'Table' }))
   const rows = within(screen.getByRole('table', { name: 'Volume per session' })).getAllByRole('row')
@@ -46,6 +47,7 @@ it('compares the volume of each session with the one before', async () => {
 
 it('adds sessions up per week', async () => {
   renderPage(page, server)
+  await userEvent.click(await screen.findByRole('tab', { name: /^Volume a week/ }))
   await userEvent.click(await screen.findByRole('button', { name: 'Per week' }))
   expect(screen.getByRole('heading', { name: 'Volume per week' })).toBeVisible()
   expect(screen.getByText('Mean 1,600 kg')).toBeVisible()
@@ -53,6 +55,7 @@ it('adds sessions up per week', async () => {
 
 it('says which sets at RPE 10 had more in them', async () => {
   renderPage(page, server)
+  await userEvent.click(await screen.findByRole('tab', { name: /^Average RPE/ }))
   const card = (await screen.findByRole('heading', { name: 'Were your tens really tens?' })).closest('section')!
   expect(card).toHaveTextContent("1 had a rep left1 real tens3 can't tell")
   const doubted = within(card).getAllByRole('list').at(-1)!

@@ -6,6 +6,8 @@ import { type Column, Table } from '../ui/Table'
 interface Props<T> {
   title: string
   note?: ReactNode
+  /** How to read the chart. */
+  help?: ReactNode
   /** The same numbers as a table, for whoever wants to read them exactly or can't see the chart. */
   columns: Column<T>[]
   rows: T[]
@@ -14,21 +16,23 @@ interface Props<T> {
   children: ReactNode
 }
 
-export function ChartCard<T>({ title, note, columns, rows, rowKey, legend, children }: Props<T>) {
+export function ChartCard<T>({ title, note, help, columns, rows, rowKey, legend, children }: Props<T>) {
   const [asTable, setAsTable] = useState(false)
   const Icon = asTable ? ChartLine : Table2
   return (
     <Card
       title={title}
       note={note}
+      help={help}
       actions={
         <button
           type="button"
+          aria-label={asTable ? 'Chart' : 'Table'}
+          title={asTable ? 'Show the chart' : 'Show the numbers'}
           onClick={() => setAsTable(!asTable)}
-          className="inline-flex items-center gap-1.5 rounded text-sm text-muted hover:text-ink"
+          className="rounded p-1 text-muted hover:text-ink"
         >
           <Icon aria-hidden className="size-4" />
-          {asTable ? 'Chart' : 'Table'}
         </button>
       }
     >

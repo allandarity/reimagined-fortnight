@@ -18,7 +18,7 @@ import { Table } from '../components/ui/Table'
 import { ExerciseReview } from '../features/ExerciseReview'
 import { WorkoutOverview } from '../features/WorkoutOverview'
 import { formatMoment, formatWeekday } from '../lib/dates'
-import { formatWhole, muscleName } from '../lib/format'
+import { formatWhole, muscleName, plural } from '../lib/format'
 
 export function UploadPage() {
   const queryClient = useQueryClient()
@@ -77,8 +77,6 @@ function DropZone({ busy, onFile }: { busy: boolean; onFile: (file: File) => voi
     </label>
   )
 }
-
-const plural = (count: number, word: string) => `${formatWhole(count)} ${word}${count === 1 ? '' : 's'}`
 
 function Result({ result: { summary, rejectedRows, newExercises, latestWorkoutId } }: { result: ImportResult }) {
   const changed = summary.workoutsAdded + summary.workoutsUpdated > 0

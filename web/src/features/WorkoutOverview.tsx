@@ -2,11 +2,11 @@ import type { WorkoutReview } from '../api/generated'
 import { ChangeBars } from '../components/charts/ChangeBars'
 import { ChartCard } from '../components/charts/ChartCard'
 import { Lines } from '../components/charts/Lines'
+import { MiniBars } from '../components/charts/MiniBars'
 import { rpeDomain } from '../components/charts/parts'
 import { UsualBars } from '../components/charts/UsualBars'
 import { Card } from '../components/ui/Card'
-import { Pair } from '../components/ui/Section'
-import { Stat, StatRow } from '../components/ui/Stat'
+import { Cockpit } from '../components/ui/Cockpit'
 import {
   doubtAbout,
   formatDecimal,
@@ -21,6 +21,7 @@ import {
 import { Improve, liftTips, useImprovements } from './Improve'
 import { LiftLink } from './LiftLink'
 import { VolumeChange } from './VolumeAgainst'
+import { WorkoutChart, type WorkoutMeasure, workoutShape } from './WorkoutHistory'
 
 /** A workout as a whole, before going into its exercises. */
 export function WorkoutOverview({ review }: { review: WorkoutReview }) {
@@ -35,38 +36,25 @@ export function WorkoutOverview({ review }: { review: WorkoutReview }) {
   const rated = exercises.flatMap(({ exercise, sets }) =>
     sets.filter((set) => set.type !== 'WARMUP' && set.rpe != null).map((set) => ({ exercise, set })),
   )
+  const history = review.routineHistory
+  const chart = (measure: WorkoutMeasure) => <WorkoutChart measure={measure} workouts={history} current={summary.id} />
+  const shape = (measure: WorkoutMeasure) => <MiniBars values={workoutShape(history, measure)} />
   return (
     <>
-      <Card>
-        <StatRow>
-          <Stat
-            label="Lifts that beat last time"
-            value={`${summary.liftsImproved} of ${summary.liftsCompared}`}
-            context={summary.records > 0 ? `${summary.records} with a personal record` : undefined}
-          />
-          <Stat label="Working sets" value={formatWhole(summary.workingSets)} context={`${summary.exercises} exercises`} />
-          <Stat
-            label="Volume"
-            value={formatVolume(summary.volumeKg)}
-            context={
-              before && (
-                <>
-                  <VolumeChange now={summary.volumeKg} before={before.volumeKg} /> against the last {before.routine?.name ?? 'time'}
-                </>
-              )
-            }
-          />
-          <Stat
-            label="Duration"
-            value={formatDuration(summary.minutes)}
-            context={summary.averageRpe != null && `average RPE ${formatDecimal(summary.averageRpe)}`}
-          />
-        </StatRow>
-      </Card>
       {tips.length > 0 && <Improve title="What to improve next time" tips={tips} />}
-      <Pair>
-        {changed.length > 0 && (
-          <Card title="Lift by lift" note="Change in estimated 1RM against the time before.">
+      <Cockpit
+        label="This workout in numbers"
+        tiles={[
+          {
+            key: 'lifts',
+            label: 'Lifts up on last time',
+            value: `${summary.liftsImproved} of ${summary.liftsCompared}`,
+            context: summary.records > 0 ? `${summary.records} with a personal record` : undefined,
+            shape: shape('lifts'),
+            content: (
+              <>
+                {changed.length > 0 && (
+          <Card title="Lift by lift" help="Change in estimated 1RM against the time before.">
             <ChangeBars
               changes={changed.map(({ exercise, comparison }) => ({
                 key: exercise.id,
@@ -76,8 +64,24 @@ export function WorkoutOverview({ review }: { review: WorkoutReview }) {
               }))}
             />
           </Card>
-        )}
-        <Card title="Volume per exercise" note="Weight times reps over all working sets.">
+                )}
+                {chart('lifts')}
+              </>
+            ),
+          },
+          {
+            key: 'volume',
+            label: 'Volume',
+            value: formatVolume(summary.volumeKg),
+            context: before && (
+              <>
+                <VolumeChange now={summary.volumeKg} before={before.volumeKg} /> against the last {before.routine?.name ?? 'time'}
+              </>
+            ),
+            shape: shape('volume'),
+            content: (
+              <>
+        <Card title="Volume per exercise" help="Weight times reps over all working sets.">
           <UsualBars
             rows={lifted.map(({ exercise, comparison }) => ({
               key: exercise.id,
@@ -91,17 +95,38 @@ export function WorkoutOverview({ review }: { review: WorkoutReview }) {
             usualLabel="Time before"
           />
         </Card>
-        <Card title="Sets per muscle group" note="Assisting muscles count for half a set.">
+                {chart('volume')}
+              </>
+            ),
+          },
+          {
+            key: 'sets',
+            label: 'Working sets',
+            value: formatWhole(summary.workingSets),
+            context: `${summary.exercises} exercises`,
+            shape: shape('sets'),
+            content: (
+              <>
+        <Card title="Sets per muscle group" help="Assisting muscles count for half a set.">
           <UsualBars
             rows={review.muscles.map(({ muscle, sets }) => ({ key: muscle, label: muscleName(muscle), value: sets }))}
             format={formatDecimal}
             valueLabel="Sets"
           />
         </Card>
-        {rated.length > 2 && (
+                {chart('sets')}
+              </>
+            ),
+          },
+          rated.length > 2 && {
+            key: 'effort',
+            label: 'Average RPE',
+            value: summary.averageRpe == null ? '–' : formatDecimal(summary.averageRpe),
+            context: `${rated.length} sets with an RPE`,
+            content: (
           <ChartCard
             title="Effort through the workout"
-            note={`The RPE of every set in the order you did them. ${
+            help={`The RPE of every set in the order you did them. ${
               summary.allOutSpare > 0
                 ? `${summary.allOutSpare} of ${summary.allOutTested} tens were matched by the next set, so they had a rep left.`
                 : '10 is nothing left.'
@@ -128,8 +153,18 @@ export function WorkoutOverview({ review }: { review: WorkoutReview }) {
               }))}
             />
           </ChartCard>
-        )}
-      </Pair>
+            ),
+          },
+          {
+            key: 'time',
+            label: 'Duration',
+            value: formatDuration(summary.minutes),
+            context: before && `${formatDuration(before.minutes)} the time before`,
+            shape: shape('time'),
+            content: history.length > 1 ? chart('time') : <Card>There is no workout like it to compare with yet.</Card>,
+          },
+        ]}
+      />
     </>
   )
 }

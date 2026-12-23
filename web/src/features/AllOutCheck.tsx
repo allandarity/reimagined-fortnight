@@ -22,7 +22,7 @@ export function AllOutCheck({ sessions, exercise }: { sessions: ExerciseSession[
   return (
     <Card
       title="Were your tens really tens?"
-      note="When the next set at the same weight has as many reps, the one before had at least one left. The last set has nothing after it to tell."
+      help="When the next set at the same weight has as many reps, the one before had at least one left. The last set has nothing after it to tell."
     >
       <div className="flex flex-col gap-2">
         <div aria-hidden className="flex h-3 gap-0.5 overflow-hidden rounded-sm">

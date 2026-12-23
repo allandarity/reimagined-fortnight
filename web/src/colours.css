@@ -1,0 +1,168 @@
+/*
+ * The two colour schemes people choose from in the account menu, see features/Colours.tsx. Both put colour on whole surfaces: the menu
+ * (side), the page you are on (on), what you picked (pick) and what to do next (next). A new colour has to be added to both, for light
+ * and dark. The chart colours are checked for colour blindness and contrast on these surfaces. See docs/research.md.
+ */
+
+/* Volt: acid lime and black. What you get without choosing. */
+:root {
+  color-scheme: light;
+  --page: #eceee3;
+  --side: #c8f31d;
+  --side-ink: #12140b;
+  --side-muted: #3b4416;
+  --side-well: #aad500;
+  --on: #12140b;
+  --on-ink: #c8f31d;
+  --card: #ffffff;
+  --well: #f3f5ea;
+  --line: #dde0cf;
+  --ink: #12140b;
+  --muted: #565b45;
+  --accent: #12140b;
+  --other: #6a3df0;
+  --action: #12140b;
+  --action-hover: #333a1a;
+  --down: #f0431c;
+  --level: #b3b8a0;
+  --gold: #8f6400;
+  --sets-1: #cfe86a;
+  --sets-2: #9dbf1e;
+  --sets-3: #5f7c00;
+  --sets-4: #2f3e00;
+  --pick: #12140b;
+  --pick-ink: #ffffff;
+  --pick-muted: #b9c09f;
+  --pick-accent: #c8f31d;
+  --pick-level: #6a7252;
+  --pick-down: #ff8a6b;
+  --next: #c8f31d;
+  --next-ink: #12140b;
+  --next-muted: #3b4416;
+  --next-accent: #12140b;
+  --action-ink: #ffffff;
+  --danger: #c5292b;
+  --on-sets-dark: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0a0b07;
+    --card: #191b11;
+    --well: #25281a;
+    --line: #343826;
+    --ink: #f4f6ea;
+    --muted: #a9ae95;
+    --accent: #b5dd0f;
+    --other: #9d82ff;
+    --action: #c8f31d;
+    --action-hover: #dcff4a;
+    --down: #ff5a36;
+    --level: #626750;
+    --gold: #ffffff;
+    --sets-1: #4a5e00;
+    --sets-2: #7f9f00;
+    --sets-3: #b5dd0f;
+    --sets-4: #e9ff9a;
+    --pick: #f4f6ea;
+    --pick-ink: #12140b;
+    --pick-muted: #50553f;
+    --pick-accent: #12140b;
+    --pick-level: #a3a88f;
+    --pick-down: #b32a08;
+    --action-ink: #12140b;
+    --on-sets-dark: #0b0b0b;
+  }
+}
+
+/*
+ * Plates: every page has the colour of a competition plate, 20 kg blue, 10 kg green, 15 kg yellow and 25 kg red. AppLayout says which
+ * page it is.
+ */
+:root[data-colours='plates'] {
+  --plate: #1747d1;
+  --plate-ink: #ffffff;
+  --plate-muted: #d3deff;
+  --plate-level: #7f9dee;
+}
+:root[data-colours='plates']:is([data-page='workouts'], [data-page='body-weight']) {
+  --plate: #0b7638;
+  --plate-ink: #ffffff;
+  --plate-muted: #cdf0da;
+  --plate-level: #6db68a;
+}
+:root[data-colours='plates']:is([data-page='exercises'], [data-page='friends']) {
+  --plate: #ffc914;
+  --plate-ink: #161412;
+  --plate-muted: #4f3d00;
+  --plate-level: #c39500;
+}
+:root[data-colours='plates']:is([data-page='routines'], [data-page='photos']) {
+  --plate: #c81e2c;
+  --plate-ink: #ffffff;
+  --plate-muted: #ffe6e6;
+  --plate-level: #ea8a90;
+}
+/* Only the menu, the page and what you picked take the plate. Blue and red keep their meaning inside of charts. */
+:root[data-colours='plates'] {
+  --page: color-mix(in oklab, var(--plate) 16%, #fbfaf7);
+  --side: var(--plate);
+  --side-ink: var(--plate-ink);
+  --side-muted: var(--plate-muted);
+  --side-well: color-mix(in oklab, var(--plate) 84%, black);
+  --on: var(--plate-ink);
+  --on-ink: var(--plate);
+  --pick: var(--plate);
+  --pick-ink: var(--plate-ink);
+  --pick-muted: var(--plate-muted);
+  --pick-accent: var(--plate-ink);
+  --pick-level: var(--plate-level);
+  --pick-down: var(--plate-ink);
+  --card: #ffffff;
+  --well: #f4f2ee;
+  --line: #e0dcd5;
+  --ink: #161412;
+  --muted: #55504a;
+  --accent: #1f5fe0;
+  --other: #c2571a;
+  --action: #161412;
+  --action-hover: #3a352f;
+  --down: #e0313a;
+  --level: #b0aaa2;
+  --gold: #8f6400;
+  --next: #1b1918;
+  --next-ink: #ffffff;
+  --next-muted: #c9c3bb;
+  --next-accent: #ffc914;
+  --action-ink: #ffffff;
+  --sets-1: #84b9f3;
+  --sets-2: #519ced;
+  --sets-3: #2370cd;
+  --sets-4: #0f4a96;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-colours='plates'] {
+    --page: color-mix(in oklab, var(--plate) 14%, #0b0a09);
+    --card: #1c1a18;
+    --well: #282522;
+    --line: #38342f;
+    --ink: #f5f2ec;
+    --muted: #aaa49b;
+    --accent: #4286f5;
+    --other: #d9772f;
+    --action: #f5f2ec;
+    --action-hover: #ffffff;
+    --down: #f66a6f;
+    --level: #5f5a53;
+    --gold: #ffc914;
+    --next: #f5f2ec;
+    --next-ink: #161412;
+    --next-muted: #57524b;
+    --next-accent: #161412;
+    --action-ink: #161412;
+    --sets-1: #1757ac;
+    --sets-2: #257de0;
+    --sets-3: #6aabf1;
+    --sets-4: #b6d5f8;
+  }
+}

@@ -52,6 +52,7 @@ it('leads back to the week and on to the workout before', async () => {
 it('starts with the whole workout and goes on to one exercise', async () => {
   const onExercise = vi.fn()
   renderPage(page(undefined, onExercise), server)
+  await userEvent.click(await screen.findByRole('tab', { name: /^Volume/ }))
   expect(await screen.findByRole('heading', { name: 'Volume per exercise' })).toBeVisible()
   const nav = screen.getByRole('navigation', { name: 'Exercises in this workout' })
   await userEvent.click(within(nav).getByRole('button', { name: /Overhead Press/ }))

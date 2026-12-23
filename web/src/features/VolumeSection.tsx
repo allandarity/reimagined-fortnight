@@ -7,7 +7,7 @@ import { Legend } from '../components/charts/parts'
 import { UsualBars } from '../components/charts/UsualBars'
 import { Card } from '../components/ui/Card'
 import { Choice } from '../components/ui/Choice'
-import { Pair, Section } from '../components/ui/Section'
+import { Pair } from '../components/ui/Section'
 import { Table } from '../components/ui/Table'
 import { formatDay, formatShortDay } from '../lib/dates'
 import { formatDecimal, formatEstimate, formatPercent, formatSets, formatVolume } from '../lib/format'
@@ -34,11 +34,11 @@ export function VolumeSection({ detail, sessions }: { detail: ExerciseDetail; se
   const latest = withBefore(detail.sessions, sessions).slice(-COMPARED).toReversed()
   if (sessions.every((session) => session.volumeKg === 0)) return null
   return (
-    <Section title="Volume" note="Weight times reps, added up over all working sets.">
+    <>
       <VolumeChart detail={detail} sessions={sessions} />
       <Pair>
         {detail.status && <MadeOf volume={detail.status.volume} />}
-        <Card title="The last times" note="The line is the time before.">
+        <Card title="The last times" help="The line is the time before.">
           <UsualBars
             rows={latest.map(({ session, before }) => ({
               key: session.workoutId,
@@ -62,7 +62,7 @@ export function VolumeSection({ detail, sessions }: { detail: ExerciseDetail; se
           />
         </Card>
       </Pair>
-    </Section>
+    </>
   )
 }
 
@@ -98,7 +98,7 @@ function VolumeChart({ detail, sessions }: { detail: ExerciseDetail; sessions: E
       <Choice label="A column for every" options={steps} value={step} onChange={setStep} />
       <ChartCard
         title={step === 'session' ? 'Volume per session' : 'Volume per week'}
-        note={`Pick a column to open that ${step === 'session' ? 'workout' : 'week'}.`}
+        help={`Weight times reps, added up over all working sets. Pick a column to open that ${step === 'session' ? 'workout' : 'week'}.`}
         legend={<Legend items={[{ label: `Mean ${formatVolume(average)}`, color: 'var(--muted)', mark: 'dashes' }]} />}
         rows={rows.toReversed()}
         rowKey={(row) => row.key}

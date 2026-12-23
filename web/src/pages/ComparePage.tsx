@@ -18,11 +18,12 @@ import { TrendBadge } from '../components/ui/Badges'
 import { buttonLook } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Choice } from '../components/ui/Choice'
+import { Cockpit } from '../components/ui/Cockpit'
 import { Crumbs } from '../components/ui/Crumbs'
 import { Field, Select } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
-import { Pair, Section } from '../components/ui/Section'
+import { Pair } from '../components/ui/Section'
 import { Table } from '../components/ui/Table'
 import { Improve, type Tip } from '../features/Improve'
 import { formatDay, formatShortDay, parseDay, type WeekCount, weekCounts } from '../lib/dates'
@@ -61,7 +62,7 @@ function Comparison({ friend, weeks, onWeeks }: { friend: Friend } & Omit<Props,
   const names: [string, string] = ['You', friend.name]
   return (
     <>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
         <Crumbs>
           <Link to="/friends">Friends</Link>
           {friend.name}
@@ -69,17 +70,17 @@ function Comparison({ friend, weeks, onWeeks }: { friend: Friend } & Omit<Props,
         <PageHeader
           title={`You and ${friend.name}`}
           actions={
-            <Link to="/" search={{ person: friend.id }} className={buttonLook()}>
-              See their training
-            </Link>
+            <>
+              <Choice label="Period" options={weekCounts} value={weeks} onChange={onWeeks} />
+              <Link to="/" search={{ person: friend.id }} className={buttonLook()}>
+                See their training
+              </Link>
+            </>
           }
         />
       </div>
-      <Choice label="Period" options={weekCounts} value={weeks} onChange={onWeeks} />
       <Learn friend={friend} />
-      <Training friend={friend} names={names} weeks={weeks} />
-      <Lifts friend={friend} names={names} weeks={weeks} />
-      <Bodies friend={friend} names={names} weeks={weeks} />
+      <Numbers friend={friend} names={names} weeks={weeks} />
     </>
   )
 }
@@ -131,14 +132,14 @@ const legendOf = (names: [string, string]) => (
 )
 
 const measures = [
-  { title: 'Workouts', of: (week: WeekTotals) => week.workouts, format: formatDecimal },
-  { title: 'Working sets', of: (week: WeekTotals) => week.workingSets, format: formatWhole },
-  { title: 'Volume', of: (week: WeekTotals) => week.volumeKg, format: formatVolume },
-  { title: 'Time', of: (week: WeekTotals) => week.minutes, format: (value: number) => formatDuration(Math.round(value)) },
+  { key: 'workouts', title: 'Workouts', of: (week: WeekTotals) => week.workouts, format: formatDecimal },
+  { key: 'sets', title: 'Sets', of: (week: WeekTotals) => week.workingSets, format: formatWhole },
+  { key: 'volume', title: 'Volume', of: (week: WeekTotals) => week.volumeKg, format: formatVolume },
+  { key: 'time', title: 'Time', of: (week: WeekTotals) => week.minutes, format: (value: number) => formatDuration(Math.round(value)) },
 ]
 
-/** What someone did in the same calendar weeks. Weeks before they started count for nobody. */
-function Training({ friend, names, weeks }: PartProps) {
+/** You as the number, your friend as what to hold it against. Weeks before someone started count for nobody. */
+function Numbers({ friend, names, weeks }: PartProps) {
   const [mine, theirs] = useQueries({
     queries: [undefined, friend.id].map((person) => ({
       ...listWeeksOptions({ query: { person, weeks: Number(weeks) } }),
@@ -160,28 +161,22 @@ function Training({ friend, names, weeks }: PartProps) {
   const muscles = [...new Set([first, second].flatMap((query) => query?.data?.rows.map((row) => row.muscle) ?? []))]
   const perWeek = (query: typeof first, muscle: string) =>
     mean(query?.data?.rows.find((row) => row.muscle === muscle)?.sets ?? [])
+  const shared = useSharedLifts(friend)
+  const trends = useBodyTrends(friend)
+  const latest = trends.map((entries) => entries.at(-1)?.trendKg)
   if (starts.length === 0) return <p className="text-muted">Neither of you has any workouts yet.</p>
   return (
-    <Section title="Training">
-      <Card title="An average week">
-        <Table
-          caption="An average week"
-          rows={measures}
-          rowKey={(measure) => measure.title}
-          columns={[
-            { header: '', cell: (measure) => measure.title },
-            ...names.map((header, side) => ({
-              header,
-              numeric: true,
-              cell: ({ of, format }: (typeof measures)[number]) => format(mean(sides[side]!.map(of))),
-            })),
-          ]}
-        />
-      </Card>
-      <Pair>
-        {measures.slice(1, 3).map(({ title, of, format }) => (
+    <Cockpit
+      label="Side by side"
+      tiles={[
+        ...measures.map(({ key, title, of, format }) => ({
+          key,
+          label: `${title} a week`,
+          value: format(mean(sides[0].map(of))),
+          context: `${friend.name} ${format(mean(sides[1].map(of)))}`,
+          content: (
+            <>
           <ChartCard
-            key={title}
             title={`${title} per week`}
             legend={legendOf(names)}
             rows={rows.toReversed()}
@@ -206,9 +201,8 @@ function Training({ friend, names, weeks }: PartProps) {
               }))}
             />
           </ChartCard>
-        ))}
-      </Pair>
-      <Card title="Sets per muscle group" note="Per week, over the whole period. Assisting muscles count for half a set.">
+              {key === 'sets' && (
+      <Card title="Sets per muscle group" help="Per week, over the whole period. Assisting muscles count for half a set.">
         <PairBars
           names={names}
           format={formatDecimal}
@@ -221,81 +215,95 @@ function Training({ friend, names, weeks }: PartProps) {
             .sort((a, b) => b.values[0] + b.values[1] - a.values[0] - a.values[1])}
         />
       </Card>
-    </Section>
+              )}
+            </>
+          ),
+        })),
+        !!shared?.length && {
+          key: 'lifts',
+          label: 'Lifts in common',
+          value: shared.length,
+          context: 'in the last six weeks',
+          content: <Lifts shared={shared} friend={friend} names={names} weeks={weeks} />,
+        },
+        trends.some((entries) => entries.length > 0) && {
+          key: 'weight',
+          label: 'Body weight',
+          value: latest[0] == null ? '–' : formatEstimate(latest[0]),
+          context: latest[1] != null && `${friend.name} ${formatEstimate(latest[1])}`,
+          content: <Bodies trends={trends} names={names} weeks={weeks} />,
+        },
+      ]}
+    />
   )
 }
 
 type SharedLift = [LiftStatus, LiftStatus]
 const LIFTS_SHOWN = 8
 
-function Lifts({ friend, names, weeks }: PartProps) {
+function useSharedLifts(friend: Friend) {
   const mine = useQuery(listLiftsOptions({ query: {} }))
   const theirs = useQuery(listLiftsOptions({ query: { person: friend.id } }))
-  const [picked, setPicked] = useState<string>()
+  if (!mine.data || !theirs.data) return null
   // Everyone has their own exercises, so the name is all there is to go by
-  const byName = new Map(theirs.data?.map((lift) => [lift.exercise.name, lift]))
-  const shared = (mine.data ?? []).flatMap((lift): SharedLift[] => {
-    const other = byName.get(lift.exercise.name)
-    return other && lift.currentE1rmKg != null && other.currentE1rmKg != null ? [[lift, other]] : []
-  })
+  const byName = new Map(theirs.data.map((lift) => [lift.exercise.name, lift]))
   // What both do most says most
   const together = ([own, other]: SharedLift) => Math.min(own.sessions, other.sessions)
-  shared.sort((a, b) => together(b) - together(a))
-  const lift = shared.find(([own]) => own.exercise.id === picked) ?? shared[0]
-  if (!mine.data || !theirs.data) return null
+  return mine.data
+    .flatMap((lift): SharedLift[] => {
+      const other = byName.get(lift.exercise.name)
+      return other && lift.currentE1rmKg != null && other.currentE1rmKg != null ? [[lift, other]] : []
+    })
+    .sort((a, b) => together(b) - together(a))
+}
+
+function Lifts({ shared, friend, names, weeks }: { shared: SharedLift[] } & PartProps) {
+  const [picked, setPicked] = useState<string>()
+  const lift = shared.find(([own]) => own.exercise.id === picked) ?? shared[0]!
   return (
-    <Section
-      title="Lifts you have in common"
-      note="Done by both of you in the last six weeks. Free weights compare well, but machines and cables differ from gym to gym."
-    >
-      {!lift ? (
-        <p className="text-muted">None at the moment.</p>
-      ) : (
-        <>
-          <Pair>
-            <Card title="Estimated 1RM now" note="The ones you both do most first.">
-              <PairBars
-                shortened={LIFTS_SHOWN}
-                names={names}
-                format={formatEstimate}
-                rows={shared.map(([own, other]) => ({
-                  key: own.exercise.id,
-                  label: own.exercise.name,
-                  values: [own.currentE1rmKg!, other.currentE1rmKg!],
-                }))}
-              />
-            </Card>
-            <Card title="Who is moving" note="The last three sessions against the three before.">
-              <Table
-                caption="Trend per lift"
-                shortened={LIFTS_SHOWN}
-                rows={shared}
-                rowKey={([own]) => own.exercise.id}
-                columns={[
-                  { header: 'Lift', cell: ([own]) => own.exercise.name },
-                  ...names.map((header, side) => ({
-                    header,
-                    cell: (pair: SharedLift) => (
-                      <TrendBadge trend={pair[side]!.trend} changePercent={pair[side]!.changePercent} />
-                    ),
-                  })),
-                ]}
-              />
-            </Card>
-          </Pair>
-          <Field label="Lift">
-            <Select value={lift[0].exercise.id} onChange={(event) => setPicked(event.target.value)} className="max-w-sm">
-              {shared.map(([own]) => (
-                <option key={own.exercise.id} value={own.exercise.id}>
-                  {own.exercise.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <LiftOverTime key={lift[0].exercise.id} lift={lift} friend={friend} names={names} weeks={weeks} />
-        </>
-      )}
-    </Section>
+    <>
+      <Field label="Lift">
+        <Select value={lift[0].exercise.id} onChange={(event) => setPicked(event.target.value)} className="max-w-sm">
+          {shared.map(([own]) => (
+            <option key={own.exercise.id} value={own.exercise.id}>
+              {own.exercise.name}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <LiftOverTime key={lift[0].exercise.id} lift={lift} friend={friend} names={names} weeks={weeks} />
+      <Pair>
+        <Card title="Estimated 1RM now" help="The ones you both do most first. Free weights compare well, but machines and cables differ from gym to gym.">
+          <PairBars
+            shortened={LIFTS_SHOWN}
+            names={names}
+            format={formatEstimate}
+            rows={shared.map(([own, other]) => ({
+              key: own.exercise.id,
+              label: own.exercise.name,
+              values: [own.currentE1rmKg!, other.currentE1rmKg!],
+            }))}
+          />
+        </Card>
+        <Card title="Who is moving" help="The last three sessions against the three before.">
+          <Table
+            caption="Trend per lift"
+            shortened={LIFTS_SHOWN}
+            rows={shared}
+            rowKey={([own]) => own.exercise.id}
+            columns={[
+              { header: 'Lift', cell: ([own]) => own.exercise.name },
+              ...names.map((header, side) => ({
+                header,
+                cell: (pair: SharedLift) => (
+                  <TrendBadge trend={pair[side]!.trend} changePercent={pair[side]!.changePercent} />
+                ),
+              })),
+            ]}
+          />
+        </Card>
+      </Pair>
+    </>
   )
 }
 
@@ -340,7 +348,7 @@ function LiftOverTime({ lift, friend, names, weeks }: { lift: SharedLift } & Par
       </ChartCard>
       <ChartCard
         title={`${name}: progress`}
-        note="Since the first three sessions of the period, which makes it fair whoever is stronger."
+        help="Since the first three sessions of the period, which makes it fair whoever is stronger."
         legend={legendOf(names)}
         {...table((session, side) => formatPercent(progress(session, side)))}
       >
@@ -362,20 +370,23 @@ function byTime(values: { day: string; side: number; value: number }[]): LinePoi
     }))
 }
 
-function Bodies({ friend, names, weeks }: PartProps) {
+function useBodyTrends(friend: Friend) {
   const own = useQuery(getBodyWeightsOptions({ query: {} })).data?.entries ?? []
   const other = useQuery(getBodyWeightsOptions({ query: { person: friend.id } })).data?.entries ?? []
-  const values = [own, other].flatMap((entries, side) =>
+  return [own, other] as const
+}
+
+function Bodies({ trends, names, weeks }: { trends: ReturnType<typeof useBodyTrends> } & Omit<PartProps, 'friend'>) {
+  const values = trends.flatMap((entries, side) =>
     entries.map((entry) => ({ day: entry.date, side, value: entry.trendKg })),
   )
   const last = Math.max(0, ...values.map(({ day }) => parseDay(day).getTime()))
   const shown = values.filter(({ day }) => parseDay(day).getTime() > last - Number(weeks) * 7 * DAY)
   if (shown.length === 0) return null
   return (
-    <Section title="Body weight">
       <ChartCard
-        title="Trend"
-        note="Without the daily swings."
+        title="Body weight"
+        help="Without the daily swings."
         legend={legendOf(names)}
         rows={shown.toSorted((a, b) => b.day.localeCompare(a.day))}
         rowKey={({ day, side }) => `${day} ${side}`}
@@ -387,6 +398,5 @@ function Bodies({ friend, names, weeks }: PartProps) {
       >
         <Lines series={seriesOf(names)} format={formatEstimate} points={byTime(shown)} />
       </ChartCard>
-    </Section>
   )
 }

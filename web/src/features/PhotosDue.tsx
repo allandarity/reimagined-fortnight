@@ -41,8 +41,10 @@ export function PhotosDue() {
   const last = usePhotosDue()
   if (!last) return null
   return (
-    <div role="status" className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border border-line bg-card px-4 py-3 text-sm sm:px-5">
-      <Camera aria-hidden className="size-5 shrink-0 text-gold" />
+    <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-3 rounded-xl bg-card px-4 py-3 text-sm sm:px-5">
+      <span aria-hidden className="next-up shrink-0 rounded-lg p-2">
+        <Camera className="size-5" />
+      </span>
       <p className="min-w-0 flex-1 basis-52">
         <strong className="font-semibold">Time for new photos.</strong>{' '}
         <span className="text-muted">{describeDue(last)}</span>

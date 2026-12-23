@@ -3,6 +3,7 @@ import { useAuth } from 'react-oidc-context'
 import { createAccount, signIn } from '../auth'
 import { Button } from '../components/ui/Button'
 import { ErrorNotice } from '../components/ui/Notice'
+import { Logo } from './Logo'
 
 export function SignInGate({ children }: { children: ReactNode }) {
   const auth = useAuth()
@@ -10,7 +11,7 @@ export function SignInGate({ children }: { children: ReactNode }) {
   if (auth.isLoading || auth.activeNavigator) return null
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-6 px-6 py-12">
-      <img src="/plate.svg" alt="" className="size-14" />
+      <Logo className="size-14 text-side [--ring:var(--side-ink)]" />
       <h1 className="text-4xl font-bold sm:text-5xl">See if last week beat the week before.</h1>
       <p className="text-lg text-muted">
         Upload your Hevy export and get, for every lift, whether it is moving, what to aim for next time, and which

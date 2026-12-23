@@ -1,6 +1,7 @@
 import { CircleUserRound } from 'lucide-react'
 import { useAuth } from 'react-oidc-context'
 import { accountUrl, signOut } from '../auth'
+import { ColourChoice } from './Colours'
 
 export function UserMenu() {
   const profile = useAuth().user?.profile
@@ -11,16 +12,18 @@ export function UserMenu() {
         type="button"
         popoverTarget="user-menu"
         aria-label="Your account"
-        className="rounded-full p-1.5 text-muted [anchor-name:--user-menu] hover:text-ink"
+        className="self-center rounded-full p-1.5 text-side-muted outline-side-ink [anchor-name:--user-menu] hover:text-side-ink"
       >
         <CircleUserRound aria-hidden className="size-6" />
       </button>
+      {/* At the top on a phone and at the bottom of the bar otherwise, so the browser finds out which way there is room */}
       <div
         id="user-menu"
         popover="auto"
-        className="inset-auto top-14 right-4 m-0 min-w-52 rounded-lg border border-line bg-card p-1.5 text-sm text-ink shadow-lg [position-anchor:--user-menu] supports-[top:anchor(bottom)]:top-[calc(anchor(bottom)+0.5rem)] supports-[top:anchor(bottom)]:right-[anchor(right)]"
+        className="inset-auto m-0 min-w-52 rounded-lg border border-line bg-card p-1.5 text-sm text-ink shadow-lg [position-anchor:--user-menu] [position-try-fallbacks:flip-block,flip-inline,flip-block_flip-inline] top-[calc(anchor(bottom)+0.5rem)] left-[anchor(left)]"
       >
         <p className="truncate px-3 py-2 text-muted">{profile?.name ?? profile?.email}</p>
+        <ColourChoice />
         <a href={accountUrl} className={item}>
           Password and account
         </a>

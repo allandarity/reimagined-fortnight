@@ -141,8 +141,9 @@ function Photos({ photos: all, filters, onFilters }: { photos: ProgressPhoto[] }
           <Choice label="Show" options={views} value={view} onChange={(value) => show({ view: value })} />
         )}
       </div>
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="flex min-w-0 flex-col gap-6">
+      {/* The rail comes last on a phone, unlike on other pages: the photos are what someone came for */}
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="flex min-w-0 flex-col gap-4">
           <Card>
             <div className={view === 'pair' ? 'grid grid-cols-2 gap-3 sm:gap-5' : 'mx-auto w-full max-w-lg'}>
               {view === 'pair' && (
@@ -168,12 +169,12 @@ function Photos({ photos: all, filters, onFilters }: { photos: ProgressPhoto[] }
               <p className="text-sm text-muted">This is the first one from this side. Next week there is something to compare it with.</p>
             )}
           </Card>
-          <PhotoTips pose={pose} />
         </div>
-        <div className="flex min-w-0 flex-col gap-6">
+        <aside className="flex min-w-0 flex-col gap-4">
+          <PhotoTips pose={pose} />
           <PhotoFacts photos={view === 'pair' ? [before, after] : [after]} />
           {view === 'pair' && <SetsBetween pose={pose} from={before.date} to={after.date} />}
-        </div>
+        </aside>
       </div>
     </>
   )
@@ -197,7 +198,7 @@ function Shot({ label, photos, index, onPick }: ShotProps) {
   )
   return (
     <figure aria-label={label} className="flex min-w-0 flex-col gap-2.5">
-      <PhotoImage date={photo.date} pose={photo.pose} className="aspect-[3/4] w-full rounded-md bg-well object-contain" />
+      <PhotoImage date={photo.date} pose={photo.pose} className="aspect-[3/4] w-full rounded-lg bg-well object-contain" />
       <figcaption className="flex flex-col gap-2.5">
         {photos.length > 1 && (
           <span className="flex gap-1.5 max-sm:flex-wrap">
@@ -294,7 +295,7 @@ function Row({ photos, left, right, onPick }: { photos: ProgressPhoto[]; left?: 
       </div>
       <ol
         aria-label="All photos of this pose"
-        className="relative -mx-1 flex gap-2 overflow-x-auto p-1"
+        className="relative -mx-1.5 flex gap-1 overflow-x-auto p-0.5"
         onKeyDown={(event) => {
           if (event.key === 'ArrowLeft') pick(right - 1)
           if (event.key === 'ArrowRight') pick(right + 1)
@@ -306,7 +307,7 @@ function Row({ photos, left, right, onPick }: { photos: ProgressPhoto[]; left?: 
               type="button"
               aria-current={index === right}
               onClick={() => pick(index)}
-              className="flex w-18 flex-col gap-1 rounded-md text-left text-xs aria-[current=true]:font-semibold [&[aria-current=true]>img]:outline-2 [&[aria-current=true]>img]:outline-accent"
+              className="flex w-20 flex-col gap-1 rounded-lg p-1.5 text-left text-xs hover:bg-well aria-[current=true]:picked aria-[current=true]:font-semibold"
             >
               <PhotoImage
                 date={date}

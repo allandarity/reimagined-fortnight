@@ -52,6 +52,8 @@ Hevy CSV ─> HevyCsvParser ─> ImportWorkouts ─> Postgres (sets as logged)
 | Something that knows about training | `web/src/features` |
 | A chart or control that doesn't | `web/src/components`, with a story |
 | Tips on a page | `web/src/features/Improve.tsx`, the card all pages share |
+| How a page is laid out | [docs/design.md](docs/design.md), then `Cockpit`, `Browse` and `WithRail` in `web/src/components/ui/Cockpit.tsx` |
+| Colours, and the setting for them | `web/src/colours.css` and `web/src/features/Colours.tsx` |
 | Numbers, dates and names as text | `web/src/lib/format.ts` and `dates.ts` |
 
 `ArchitectureTest` fails when `domain` uses anything but Java itself, or when a dependency points outwards.
@@ -91,6 +93,8 @@ Don't bring these back or undo them without asking:
 - **A workout shows one exercise at a time**, starting with the whole workout.
 - **Exercises are listed by muscle**, with a List/Map switch. The card layout is gone.
 - **Muscles are a spider web chart**, not coloured cells.
+- **The colours are Volt or Plates**, as people choose in the account menu. Blue, green and violet tints of one dark design were
+  rejected as not daring.
 
 Still open: whether to optimise for size or strength (the app doesn't know the goal), and whether the "Do weekly, or ignore the
 trend" tip is useful.
@@ -105,7 +109,10 @@ trend" tip is useful.
   say so when it is a guess.
 - **Look at the result in a browser**, on a phone width and in dark mode too. The tests run in jsdom, which has no layout.
 - **Text in the app is plain English**, short, and says what to do. Comments explain why, not what.
-- **Charts** have one axis, a table behind them, and never rely on colour alone. Colours are variables in `web/src/styles.css`.
+- **A page is a panel, not a scroll.** Read [docs/design.md](docs/design.md) before adding anything to a page: a chart goes under the tile it
+  explains.
+- **Charts** have one axis, a table behind them, and never rely on colour alone. Colours are variables in
+  `web/src/colours.css`, for two schemes in light and dark. A new one goes in all four.
 - There is no formatter. Match the code around you: about 120 columns, and no semicolons in TypeScript.
 
 ## Run and check
@@ -126,7 +133,7 @@ contract by itself, in about ten seconds. When something doesn't show up, look i
 
 Tests have their own shorthand: `Training` writes down sets and sessions for domain tests, `GymApiTest` goes through the whole api
 as a new user each time, and `renderPage` with `web/src/test/fixtures.ts` renders a page against a fake server that fails on
-requests it doesn't know.
+requests it doesn't know. Most of a page is behind a tile, so a test picks that tile first.
 
 ### Looking at it in a browser
 

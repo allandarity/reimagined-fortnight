@@ -11,7 +11,7 @@ export function PersonBanner() {
   const name = friends.data?.find((friend) => friend.id === person)?.name ?? 'someone else'
   return (
     <div role="status" className="border-b border-line bg-other/12">
-      <p className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-1 px-4 py-2 text-sm">
+      <p className="flex flex-wrap items-center gap-x-5 gap-y-1 px-4 py-2 text-sm sm:px-6">
         <span>
           You are looking at the training of <strong className="font-semibold">{name}</strong>.
         </span>

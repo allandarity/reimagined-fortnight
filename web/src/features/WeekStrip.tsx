@@ -19,12 +19,12 @@ export function WeekStrip({ start, workouts, current }: Props) {
       {days.map((day) => {
         const trained = workouts.filter((workout) => workout.startedAt.startsWith(day))
         return (
-          <li key={day} className={`flex min-w-0 gap-2 md:flex-col ${trained.length ? '' : 'max-md:hidden'}`}>
+          <li key={day} className={`flex min-w-0 gap-2 md:flex-col md:gap-1 ${trained.length ? '' : 'max-md:hidden'}`}>
             <span className={`w-14 shrink-0 pt-2 text-sm md:w-auto md:pt-0 ${trained.length ? '' : 'text-muted'}`}>
               {formatWeekdayName(day)} {parseDay(day).getDate()}
             </span>
             {trained.length === 0 && (
-              <span className="flex-1 min-h-10 rounded-lg border border-dashed border-line p-2.5 text-sm text-muted">
+              <span className="flex-1 min-h-10 rounded-xl bg-card/50 px-3 py-2 text-sm text-muted">
                 {day > today ? <span className="sr-only">Still to come</span> : 'Rest'}
               </span>
             )}
@@ -35,7 +35,7 @@ export function WeekStrip({ start, workouts, current }: Props) {
                   to="/workouts/$id"
                   params={{ id: workout.id }}
                   aria-current={workout.id === current ? 'page' : undefined}
-                  className="flex flex-1 flex-col rounded-lg border border-line bg-card p-2.5 text-sm hover:border-muted max-md:flex-row max-md:items-baseline max-md:gap-x-3 max-md:py-2 aria-[current=page]:border-accent aria-[current=page]:ring-1 aria-[current=page]:ring-accent"
+                  className="flex flex-1 flex-col rounded-xl bg-card px-3 py-2 text-sm ring-line hover:ring-1 max-md:flex-row max-md:items-baseline max-md:gap-x-3 max-md:py-2 aria-[current=page]:picked"
                 >
                   <span className="min-w-0 truncate font-medium max-md:flex-1">{workoutName(workout)}</span>
                   <span className="text-muted">{workout.workingSets} sets</span>
