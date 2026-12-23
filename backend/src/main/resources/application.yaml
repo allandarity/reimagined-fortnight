@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: gym-api
+  threads:
+    virtual:
+      enabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+  servlet:
+    multipart:
+      # A year and a half of training is 700 kB
+      max-file-size: 20MB
+      max-request-size: 20MB
+  datasource:
+    # Rewriting batches makes an import several times faster
+    url: ${DB_URL:jdbc:postgresql://localhost:5434/gym}?reWriteBatchedInserts=true
+    username: gym
+    password: ${GYM_DB_PASSWORD:}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # The issuer is the address people see in their browser. The keys come from KEYCLOAK_URL, which can be
+          # another address for the same Keycloak, such as its container name.
+          issuer-uri: ${KEYCLOAK_PUBLIC_URL:http://localhost:8180}/realms/gym
+          jwk-set-uri: ${KEYCLOAK_URL:http://localhost:8180}/realms/gym/protocol/openid-connect/certs
+          audiences: gym-api
+server:
+  port: ${API_PORT:8088}
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true

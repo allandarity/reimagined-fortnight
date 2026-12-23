@@ -1,0 +1,95 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+
+/* The chart colours are checked for colour blindness and contrast on these surfaces. See docs/research.md. */
+:root {
+  color-scheme: light;
+  --page: #f2f4f7;
+  --card: #ffffff;
+  --well: #edf0f4;
+  --line: #dfe3e8;
+  --ink: #15181c;
+  --muted: #5a626d;
+  --accent: #257de0;
+  --other: #c2571a;
+  --action: #1b64be;
+  --action-hover: #1757ac;
+  --down: #ec4647;
+  --danger: #c5292b;
+  --level: #aab1bb;
+  --gold: #8f6400;
+  --sets-1: #84b9f3;
+  --sets-2: #519ced;
+  --sets-3: #2370cd;
+  --sets-4: #0f4a96;
+  --on-sets-light: #0b0b0b;
+  --on-sets-dark: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #101317;
+    --card: #181c22;
+    --well: #232931;
+    --line: #2d343d;
+    --ink: #eceef1;
+    --muted: #9ca4af;
+    --accent: #338ced;
+    --other: #d9772f;
+    --action: #2370cd;
+    --action-hover: #257de0;
+    --down: #eb6263;
+    --danger: #c5292b;
+    --level: #5d6672;
+    --gold: #f2b63c;
+    --sets-1: #1757ac;
+    --sets-2: #257de0;
+    --sets-3: #6aabf1;
+    --sets-4: #b6d5f8;
+    --on-sets-light: #ffffff;
+    --on-sets-dark: #0b0b0b;
+  }
+}
+
+@theme inline {
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-well: var(--well);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-other: var(--other);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-down: var(--down);
+  --color-danger: var(--danger);
+  --color-level: var(--level);
+  --color-gold: var(--gold);
+}
+
+@layer base {
+  body {
+    @apply bg-page font-sans text-ink antialiased;
+  }
+  h1,
+  h2 {
+    font-stretch: 112%;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

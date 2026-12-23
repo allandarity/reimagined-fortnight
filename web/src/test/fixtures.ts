@@ -1,0 +1,166 @@
+import type { LiftStatus, RoutineOverview, WeekReport, WeekTotals, WorkoutReview, WorkoutSummary } from '../api/generated'
+
+export const squat = { id: '11111111-1111-4111-8111-111111111111', name: 'Squat (Barbell)', primaryMuscle: 'QUADS' } as const
+export const press = {
+  id: '22222222-2222-4222-8222-222222222222',
+  name: 'Overhead Press (Barbell)',
+  primaryMuscle: 'SHOULDERS',
+} as const
+
+export const totals: WeekTotals = {
+  start: '2026-12-14',
+  workouts: 4,
+  workingSets: 72,
+  reps: 680,
+  volumeKg: 59307.5,
+  minutes: 240,
+  records: 1,
+  liftsCompared: 2,
+  liftsImproved: 1,
+  averageRpe: 9.75,
+}
+
+export const workout: WorkoutSummary = {
+  id: '33333333-3333-4333-8333-333333333333',
+  title: 'Legs',
+  startedAt: '2026-12-16T10:15:00',
+  minutes: 75,
+  exercises: 2,
+  workingSets: 3,
+  volumeKg: 2400,
+  records: 0,
+  liftsCompared: 1,
+  liftsImproved: 1,
+}
+
+export const weekReport: WeekReport = {
+  start: '2026-12-14',
+  end: '2026-12-20',
+  firstWeek: '2025-06-30',
+  lastWeek: '2026-12-14',
+  totals,
+  previous: { ...totals, start: '2026-12-07' },
+  typical: { workouts: 4.25, workingSets: 102.5, volumeKg: 76484, minutes: 298 },
+  setTarget: { min: 10, max: 20 },
+  muscles: [{ muscle: 'QUADS', sets: 15, previousSets: 16, typicalSets: 11.25 }],
+  lifts: [
+    { exercise: squat, comparison: { verdict: 'UP', changePercent: 5.1, volumeKg: 3000 } },
+    { exercise: press, comparison: { verdict: 'DOWN', changePercent: -2.5, volumeKg: 1200 } },
+  ],
+  records: [
+    {
+      kind: 'HEAVIEST_WEIGHT',
+      exercise: squat,
+      workoutId: '33333333-3333-4333-8333-333333333333',
+      date: '2026-12-16',
+      weightKg: 135,
+      reps: 5,
+      value: 135,
+      previousValue: 130,
+    },
+  ],
+  workouts: [workout],
+  days: ['14', '15', '16', '17', '18', '19', '20'].map((day) => ({
+    date: `2026-12-${day}`,
+    workingSets: day === '16' ? 72 : 0,
+    volumeKg: 0,
+    setsSoFar: day < '16' ? 0 : 72,
+    typicalSetsSoFar: 80,
+  })),
+  repZones: [{ min: 6, max: 8, sets: 40, typicalSets: 35 }],
+  effort: [],
+}
+
+const set = (weightKg: number, reps: number) => ({ type: 'NORMAL', weightKg, reps }) as const
+
+export const lifts: LiftStatus[] = [
+  {
+    exercise: press,
+    sessions: 62,
+    lastTrained: '2026-12-16',
+    trend: 'HOLDING',
+    changePercent: 2.1,
+    currentE1rmKg: 72,
+    bestE1rmKg: 82,
+    bestE1rmDate: '2026-05-01',
+    sessionsSinceBest: 20,
+    recent: [70, 72, 71],
+    nextTarget: {
+      reason: 'BUILD_REPS',
+      weightKg: 50,
+      reps: [9],
+      repRange: { min: 8, max: 12 },
+      customRange: false,
+      basedOn: '2026-12-16',
+      skippedLightDay: false,
+      lastSets: [set(50, 8)],
+    },
+  },
+  {
+    exercise: squat,
+    sessions: 15,
+    lastTrained: '2026-12-16',
+    trend: 'CLIMBING',
+    changePercent: 5,
+    currentE1rmKg: 150,
+    bestE1rmKg: 157,
+    bestE1rmDate: '2026-12-16',
+    sessionsSinceBest: 0,
+    recent: [140, 145, 157],
+    nextTarget: {
+      reason: 'TOP_OF_RANGE',
+      weightKg: 102.5,
+      reps: [8, 8],
+      repRange: { min: 8, max: 12 },
+      customRange: false,
+      basedOn: '2026-12-16',
+      skippedLightDay: false,
+      lastSets: [set(100, 12), set(100, 12)],
+    },
+  },
+]
+
+export const workoutReview: WorkoutReview = {
+  summary: workout,
+  exercises: [
+    {
+      exercise: squat,
+      sets: [{ type: 'WARMUP', weightKg: 60, reps: 10 }, set(100, 12), set(100, 12)],
+      comparison: {
+        verdict: 'UP',
+        changePercent: 2.5,
+        volumeKg: 2400,
+        topSet: set(100, 12),
+        previousTopSet: set(100, 11),
+        previousDate: '2026-12-09',
+      },
+      records: [],
+      nextTarget: lifts[1]!.nextTarget,
+    },
+    {
+      exercise: press,
+      sets: [set(50, 8)],
+      comparison: { verdict: 'FIRST', volumeKg: 400, topSet: set(50, 8) },
+      records: [],
+    },
+  ],
+  muscles: [{ muscle: 'QUADS', sets: 2 }],
+  routineHistory: [workout],
+}
+
+export const routines: RoutineOverview = {
+  nextId: '44444444-4444-4444-8444-444444444444',
+  routines: [
+    {
+      id: '44444444-4444-4444-8444-444444444444',
+      name: 'Lower B',
+      saved: false,
+      learnable: true,
+      current: true,
+      sessions: 19,
+      lastDone: '2026-12-10',
+      daysBetween: 7,
+      exercises: [{ exercise: squat, sets: 3, timesDone: 6, timesPossible: 6, nextTarget: lifts[1]!.nextTarget }],
+    },
+  ],
+}

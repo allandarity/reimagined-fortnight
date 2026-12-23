@@ -1,0 +1,28 @@
+package gym.domain;
+
+/**
+ * Epley's formula on the reps that were actually done. RPE is left out on purpose: mixing sets with and without a logged
+ * RPE would show a jump in strength on the day someone starts logging it. See docs/research.md.
+ */
+final class OneRepMax {
+
+    /** Estimates get unreliable quickly above ten reps or so. Beyond this there is no estimate at all. */
+    static final int MAX_REPS = 12;
+
+    private OneRepMax() {
+    }
+
+    static Double estimate(double weightKg, int reps) {
+        if (reps < 1 || reps > MAX_REPS) {
+            return null;
+        }
+        return reps == 1 ? weightKg : weightKg * (1 + reps / 30.0);
+    }
+
+    /** How many reps another weight takes to get at least the same estimate, which can be zero or less. */
+    static int matchingReps(LoggedSet set, double otherWeightKg) {
+        double estimate = estimate(set.weightKg(), Math.min(set.reps(), MAX_REPS));
+        // Without the margin a rounding error could ask for a whole rep more
+        return (int) Math.ceil(30 * (estimate / otherWeightKg - 1) - 1e-9);
+    }
+}

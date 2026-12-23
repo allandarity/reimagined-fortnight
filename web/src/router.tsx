@@ -1,0 +1,213 @@
+import { createRootRoute, createRoute, createRouter, retainSearchParams } from '@tanstack/react-router'
+import { AppLayout } from './features/AppLayout'
+import { isDay, isRange, type Range } from './lib/dates'
+import { BodyWeightPage } from './pages/BodyWeightPage'
+import { ComparePage, isPeriod, type Period } from './pages/ComparePage'
+import { ExercisePage } from './pages/ExercisePage'
+import { ExercisesPage, isLiftView, type LiftView } from './pages/ExercisesPage'
+import { FriendsPage } from './pages/FriendsPage'
+import { InvitePage } from './pages/InvitePage'
+import { isWeekCount, MusclesPage, type WeekCount } from './pages/MusclesPage'
+import { NewRoutinePage } from './pages/NewRoutinePage'
+import { RoutinePage } from './pages/RoutinePage'
+import { RoutinesPage } from './pages/RoutinesPage'
+import { UploadPage } from './pages/UploadPage'
+import { WeekPage } from './pages/WeekPage'
+import { WorkoutPage } from './pages/WorkoutPage'
+import { WorkoutsPage } from './pages/WorkoutsPage'
+
+// Filters live in the address, so they survive a refresh, the back button and sharing. Pages get them as props.
+type Search = Record<string, unknown>
+
+const isId = (value: unknown): value is string => typeof value === 'string' && /^[\da-f-]{36}$/i.test(value)
+
+const rootRoute = createRootRoute({
+  // A friend whose training is on screen stays there until you go back to your own
+  validateSearch: (search: Search): { person?: string } => (isId(search.person) ? { person: search.person } : {}),
+  search: { middlewares: [retainSearchParams(['person'])] },
+  component: AppLayout,
+  notFoundComponent: () => <p className="text-muted">There is no page at this address.</p>,
+})
+
+const weekRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/',
+  validateSearch: (search: Search): { week?: string } => (isDay(search.week) ? { week: search.week } : {}),
+  component: function Week() {
+    const navigate = weekRoute.useNavigate()
+    return <WeekPage week={weekRoute.useSearch().week} onWeek={(week) => navigate({ search: { week } })} />
+  },
+})
+
+const exercisesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/exercises',
+  validateSearch: (search: Search): { show?: LiftView } => (isLiftView(search.show) ? { show: search.show } : {}),
+  component: function Exercises() {
+    const navigate = exercisesRoute.useNavigate()
+    const { show = 'current' } = exercisesRoute.useSearch()
+    return <ExercisesPage view={show} onView={(view) => navigate({ search: { show: view }, replace: true })} />
+  },
+})
+
+const exerciseRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/exercises/$id',
+  validateSearch: (search: Search): { range?: Range } => (isRange(search.range) ? { range: search.range } : {}),
+  component: function Exercise() {
+    const navigate = exerciseRoute.useNavigate()
+    const { range = '6m' } = exerciseRoute.useSearch()
+    return (
+      <ExercisePage
+        id={exerciseRoute.useParams().id}
+        range={range}
+        onRange={(value) => navigate({ search: { range: value }, replace: true })}
+      />
+    )
+  },
+})
+
+const musclesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/muscles',
+  validateSearch: (search: Search): { weeks?: WeekCount } => {
+    const weeks = String(search.weeks)
+    return isWeekCount(weeks) ? { weeks } : {}
+  },
+  component: function Muscles() {
+    const navigate = musclesRoute.useNavigate()
+    const { weeks = '12' } = musclesRoute.useSearch()
+    return <MusclesPage weeks={weeks} onWeeks={(value) => navigate({ search: { weeks: value }, replace: true })} />
+  },
+})
+
+const workoutsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/workouts',
+  validateSearch: (search: Search): { routine?: string } => (isId(search.routine) ? { routine: search.routine } : {}),
+  component: function Workouts() {
+    const navigate = workoutsRoute.useNavigate()
+    const { routine } = workoutsRoute.useSearch()
+    return <WorkoutsPage routine={routine} onRoutine={(value) => navigate({ search: { routine: value }, replace: true })} />
+  },
+})
+
+const workoutRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/workouts/$id',
+  validateSearch: (search: Search): { exercise?: string } =>
+    isId(search.exercise) ? { exercise: search.exercise } : {},
+  component: function Workout() {
+    const navigate = workoutRoute.useNavigate()
+    return (
+      <WorkoutPage
+        id={workoutRoute.useParams().id}
+        exercise={workoutRoute.useSearch().exercise}
+        onExercise={(exercise) => navigate({ search: { exercise }, resetScroll: false })}
+        onRemoved={() => navigate({ to: '/workouts' })}
+      />
+    )
+  },
+})
+
+const routinesRoute = createRoute({ getParentRoute: () => rootRoute, path: '/routines', component: RoutinesPage })
+
+const newRoutineRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/routines/new',
+  validateSearch: (search: Search): { from?: string } => (isId(search.from) ? { from: search.from } : {}),
+  component: function NewRoutine() {
+    const navigate = newRoutineRoute.useNavigate()
+    return (
+      <NewRoutinePage
+        from={newRoutineRoute.useSearch().from}
+        onDone={(id) => (id ? navigate({ to: '/routines/$id', params: { id } }) : navigate({ to: '/routines' }))}
+      />
+    )
+  },
+})
+
+const routineRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/routines/$id',
+  component: function Routine() {
+    const navigate = routineRoute.useNavigate()
+    const { id } = routineRoute.useParams()
+    return <RoutinePage key={id} id={id} onGone={() => navigate({ to: '/routines' })} />
+  },
+})
+
+const friendsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/friends', component: FriendsPage })
+
+const compareRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/friends/$id',
+  validateSearch: (search: Search): { weeks?: Period } => {
+    const weeks = String(search.weeks)
+    return isPeriod(weeks) ? { weeks } : {}
+  },
+  component: function Compare() {
+    const navigate = compareRoute.useNavigate()
+    const { weeks = '26' } = compareRoute.useSearch()
+    return (
+      <ComparePage
+        id={compareRoute.useParams().id}
+        weeks={weeks}
+        onWeeks={(value) => navigate({ search: { weeks: value }, replace: true })}
+      />
+    )
+  },
+})
+
+const inviteRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/invites/$token',
+  component: function Invite() {
+    const navigate = inviteRoute.useNavigate()
+    return (
+      <InvitePage
+        token={inviteRoute.useParams().token}
+        onAccepted={(id) => navigate({ to: '/friends/$id', params: { id } })}
+      />
+    )
+  },
+})
+
+const bodyWeightRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/body-weight',
+  validateSearch: (search: Search): { range?: Range } => (isRange(search.range) ? { range: search.range } : {}),
+  component: function BodyWeight() {
+    const navigate = bodyWeightRoute.useNavigate()
+    const { range = '3m' } = bodyWeightRoute.useSearch()
+    return <BodyWeightPage range={range} onRange={(value) => navigate({ search: { range: value }, replace: true })} />
+  },
+})
+
+const uploadRoute = createRoute({ getParentRoute: () => rootRoute, path: '/upload', component: UploadPage })
+
+export const router = createRouter({
+  routeTree: rootRoute.addChildren([
+    weekRoute,
+    exercisesRoute,
+    exerciseRoute,
+    musclesRoute,
+    workoutsRoute,
+    workoutRoute,
+    routinesRoute,
+    newRoutineRoute,
+    routineRoute,
+    bodyWeightRoute,
+    friendsRoute,
+    compareRoute,
+    inviteRoute,
+    uploadRoute,
+  ]),
+  scrollRestoration: true,
+})
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router
+  }
+}

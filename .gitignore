@@ -1,0 +1,24 @@
+# Settings and secrets: every machine generates its own with scripts/init-env.sh
+.env
+.env.*
+!.env.example
+
+# Build output
+/backend/target/
+node_modules/
+/web/dist/
+/web/storybook-static/
+
+# Written by scripts/dev.sh
+/logs/
+*.log
+
+# Personal training data
+*.csv
+
+# Editors and operating systems
+.idea/
+.vscode/
+*.iml
+*.swp
+.DS_Store

@@ -1,0 +1,92 @@
+/** Days travel as "2026-12-21". Parsed by the standard they would be midnight UTC, which is another day in half the world. */
+export function parseDay(day: string) {
+  const [year = 0, month = 1, date = 1] = day.slice(0, 10).split('-').map(Number)
+  return new Date(year, month - 1, date)
+}
+
+export function toDay(date: Date) {
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+export function addDays(day: string, days: number) {
+  const date = parseDay(day)
+  date.setDate(date.getDate() + days)
+  return toDay(date)
+}
+
+/** The Monday of the week a day is in. */
+export function weekStart(day: string) {
+  const weekday = (parseDay(day).getDay() + 6) % 7
+  return addDays(day, -weekday)
+}
+
+export const addMonths = (day: string, months: number) => {
+  const date = parseDay(day)
+  return toDay(new Date(date.getFullYear(), date.getMonth() + months, 1))
+}
+
+export function isDay(value: unknown): value is string {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && toDay(parseDay(value)) === value
+}
+
+const dayAndMonth = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
+const withYear = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+const withWeekday = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+const dayAndTime = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+const monthOnly = new Intl.DateTimeFormat('en-GB', { month: 'short' })
+const monthAndYear = new Intl.DateTimeFormat('en-GB', { month: 'short', year: '2-digit' })
+
+const weekdayOnly = new Intl.DateTimeFormat('en-GB', { weekday: 'short' })
+const wholeMonth = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' })
+
+export const formatWeekdayName = (day: string) => weekdayOnly.format(parseDay(day))
+export const formatMonth = (day: string) => wholeMonth.format(parseDay(day))
+export const formatShortDay = (day: string) => dayAndMonth.format(parseDay(day))
+export const formatDay = (day: string) => withYear.format(parseDay(day))
+export const formatWeekday = (day: string) => withWeekday.format(parseDay(day))
+export const formatMoment = (moment: string) => dayAndTime.format(new Date(moment))
+
+export function formatWeek(start: string, end: string) {
+  const sameMonth = start.slice(0, 7) === end.slice(0, 7)
+  return `${sameMonth ? parseDay(start).getDate() : formatShortDay(start)}–${formatDay(end)}`
+}
+
+export const ranges = [
+  { value: '3m', label: '3 months', months: 3 },
+  { value: '6m', label: '6 months', months: 6 },
+  { value: '1y', label: '1 year', months: 12 },
+  { value: 'all', label: 'All', months: null },
+] as const
+export type Range = (typeof ranges)[number]['value']
+export const isRange = (value: unknown): value is Range => ranges.some((range) => range.value === value)
+
+/** Keeps what falls within the range, counted back from the last entry rather than from today. */
+export function withinRange<T>(entries: T[], dayOf: (entry: T) => string, range: Range) {
+  const months = ranges.find((option) => option.value === range)?.months
+  const last = entries.at(-1)
+  if (!months || !last) return entries
+  const from = parseDay(dayOf(last))
+  from.setMonth(from.getMonth() - months)
+  return entries.filter((entry) => parseDay(dayOf(entry)) >= from)
+}
+
+/** Firsts of the month, thinned out until they fit on an axis. */
+export function monthTicks(from: number, to: number, most = 7) {
+  const ticks: number[] = []
+  const month = new Date(from)
+  month.setHours(0, 0, 0, 0)
+  month.setDate(1)
+  while (month.getTime() <= to) {
+    if (month.getTime() >= from) ticks.push(month.getTime())
+    month.setMonth(month.getMonth() + 1)
+  }
+  const step = Math.ceil(ticks.length / most)
+  return ticks.filter((_, index) => index % step === 0)
+}
+
+export function formatMonthTick(time: number) {
+  const date = new Date(time)
+  return date.getMonth() === 0 ? monthAndYear.format(date) : monthOnly.format(date)
+}
+export const formatTime = (time: number) => withYear.format(new Date(time))

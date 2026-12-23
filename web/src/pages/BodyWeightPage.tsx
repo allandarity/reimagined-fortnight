@@ -1,0 +1,174 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Trash2 } from 'lucide-react'
+import { type FormEvent, useState } from 'react'
+import { errorText } from '../api/errors'
+import type { BodyWeightEntry, BodyWeightSeries } from '../api/generated'
+import {
+  deleteBodyWeightMutation,
+  getBodyWeightsOptions,
+  recordBodyWeightMutation,
+} from '../api/generated/@tanstack/react-query.gen'
+import { ChartCard } from '../components/charts/ChartCard'
+import { DotsAndTrend, dotsAndTrendLegend } from '../components/charts/DotsAndTrend'
+import { Legend } from '../components/charts/parts'
+import { Button } from '../components/ui/Button'
+import { Card } from '../components/ui/Card'
+import { Choice } from '../components/ui/Choice'
+import { Field, Input } from '../components/ui/Field'
+import { ErrorNotice } from '../components/ui/Notice'
+import { PageHeader } from '../components/ui/PageHeader'
+import { QueryView } from '../components/ui/QueryView'
+import { Stat, StatRow } from '../components/ui/Stat'
+import { Table } from '../components/ui/Table'
+import { formatDay, formatWeekday, parseDay, type Range, ranges, toDay, withinRange } from '../lib/dates'
+import { formatEstimate, formatWeight, formatWeightChange } from '../lib/format'
+import { usePerson } from '../lib/person'
+
+export function BodyWeightPage({ range, onRange }: { range: Range; onRange: (range: Range) => void }) {
+  const person = usePerson()
+  const weights = useQuery(getBodyWeightsOptions({ query: { person } }))
+  return (
+    <>
+      <PageHeader title="Body weight" />
+      {!person && <WeighIn />}
+      <QueryView query={weights}>
+        {(series) =>
+          series.entries.length === 0 ? (
+            <p className="text-muted">{person ? 'No weigh-ins yet.' : 'Your first weigh-in starts the chart.'}</p>
+          ) : (
+            <Weights series={series} range={range} onRange={onRange} />
+          )
+        }
+      </QueryView>
+    </>
+  )
+}
+
+function WeighIn() {
+  const queryClient = useQueryClient()
+  const today = toDay(new Date())
+  const [date, setDate] = useState(today)
+  const [weight, setWeight] = useState('')
+  const save = useMutation({
+    ...recordBodyWeightMutation(),
+    onSuccess: async () => {
+      setWeight('')
+      await queryClient.invalidateQueries({ queryKey: getBodyWeightsOptions().queryKey })
+    },
+  })
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    save.mutate({ path: { date }, body: { weightKg: Number(weight) } })
+  }
+  return (
+    <Card>
+      <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
+        <Field label="Weight in kg">
+          <Input
+            type="number"
+            inputMode="decimal"
+            required
+            min={20}
+            max={400}
+            step={0.05}
+            value={weight}
+            onChange={(event) => setWeight(event.target.value)}
+            className="w-32"
+          />
+        </Field>
+        <Field label="Day">
+          <Input type="date" required max={today} value={date} onChange={(event) => setDate(event.target.value)} />
+        </Field>
+        <Button type="submit" look="primary" disabled={save.isPending} className="h-10">
+          Save weight
+        </Button>
+        <p className="basis-full text-sm text-muted">One a day. Saving a day again replaces it.</p>
+      </form>
+      {save.isError && <ErrorNotice>{errorText(save.error)}</ErrorNotice>}
+    </Card>
+  )
+}
+
+function Weights({ series, range, onRange }: { series: BodyWeightSeries; range: Range; onRange: (range: Range) => void }) {
+  const entries = withinRange(series.entries, (entry) => entry.date, range)
+  const person = usePerson()
+  const last = series.entries.at(-1)!
+  return (
+    <>
+      <Card>
+        <StatRow>
+          <Stat label="Trend" value={formatEstimate(last.trendKg)} context="without the daily swings" />
+          <Stat label="Last weigh-in" value={formatWeight(last.weightKg)} context={formatDay(last.date)} />
+          <Stat
+            label="Change per week"
+            value={series.weeklyChangeKg == null ? '–' : formatWeightChange(series.weeklyChangeKg)}
+            context={series.weeklyChangeKg == null ? 'needs three weigh-ins over a week' : 'over the last four weeks'}
+          />
+        </StatRow>
+      </Card>
+      <Choice label="Period" options={ranges} value={range} onChange={onRange} />
+      <ChartCard
+        title="Body weight"
+        note="Dots are weigh-ins, which swing with food and water. The line shows where you are heading."
+        legend={<Legend items={dotsAndTrendLegend('Weigh-in', 'Trend')} />}
+        rows={entries.toReversed()}
+        rowKey={(entry) => entry.date}
+        columns={[
+          { header: 'Day', cell: (entry) => formatDay(entry.date) },
+          { header: 'Weigh-in', numeric: true, cell: (entry) => formatWeight(entry.weightKg) },
+          { header: 'Trend', numeric: true, cell: (entry) => formatEstimate(entry.trendKg) },
+        ]}
+      >
+        <DotsAndTrend
+          points={entries.map((entry) => ({
+            time: parseDay(entry.date).getTime(),
+            value: entry.weightKg,
+            trend: entry.trendKg,
+          }))}
+          valueLabel="Weigh-in"
+          trendLabel="Trend"
+          format={formatWeight}
+        />
+      </ChartCard>
+      {!person && <WeighIns entries={entries} />}
+    </>
+  )
+}
+
+function WeighIns({ entries }: { entries: BodyWeightEntry[] }) {
+  const queryClient = useQueryClient()
+  const remove = useMutation({
+    ...deleteBodyWeightMutation(),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: getBodyWeightsOptions().queryKey }),
+  })
+  return (
+    <Card title="Weigh-ins">
+      {remove.isError && <ErrorNotice>{errorText(remove.error)}</ErrorNotice>}
+      <Table
+        caption="Weigh-ins, newest first"
+        shortened={10}
+        rows={entries.toReversed()}
+        rowKey={(entry) => entry.date}
+        columns={[
+          { header: 'Day', cell: (entry) => formatWeekday(entry.date) },
+          { header: 'Weight', numeric: true, cell: (entry) => formatWeight(entry.weightKg) },
+          {
+            header: 'Remove',
+            numeric: true,
+            cell: (entry) => (
+              <button
+                type="button"
+                aria-label={`Remove ${formatDay(entry.date)}`}
+                disabled={remove.isPending}
+                onClick={() => remove.mutate({ path: { date: entry.date } })}
+                className="rounded p-1 text-muted hover:text-ink"
+              >
+                <Trash2 aria-hidden className="size-4" />
+              </button>
+            ),
+          },
+        ]}
+      />
+    </Card>
+  )
+}

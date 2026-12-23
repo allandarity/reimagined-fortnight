@@ -1,0 +1,1493 @@
+openapi: 3.0.3
+info:
+  title: Gym Dashboard API
+  version: 1.0.0
+  description: |
+    The contract between the web app and the service. Both sides are generated from this file:
+    Spring interfaces and models in `backend`, and a typed client with TanStack Query options in `web`.
+
+    Weights are kilograms, exactly as logged. Weeks start on Monday. Workout times are the wall clock
+    time of the person training, because the Hevy export carries no time zone.
+servers:
+  - url: /api/v1
+security:
+  - bearer: []
+tags:
+  - name: imports
+    description: Uploading Hevy exports
+  - name: progress
+    description: Week on week feedback across all lifts
+  - name: exercises
+  - name: workouts
+  - name: routines
+  - name: friends
+    description: Comparing with people you invited, or who invited you
+  - name: bodyWeight
+
+paths:
+  /imports:
+    post:
+      operationId: importWorkouts
+      tags: [imports]
+      summary: Upload a Hevy workout export
+      description: |
+        A Hevy export always holds the whole history, so an upload is a sync: new workouts are added, workouts
+        edited in Hevy are replaced and the rest is left alone. Uploading the same file twice changes nothing.
+        Rows that can't be read are skipped and reported.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: The file was read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportResult'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '413':
+          $ref: '#/components/responses/Problem'
+    get:
+      operationId: listImports
+      tags: [imports]
+      summary: The most recent uploads, newest first
+      responses:
+        '200':
+          description: Up to 20 uploads
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ImportSummary'
+
+  /progress/week:
+    get:
+      operationId: getWeek
+      tags: [progress]
+      summary: One training week against the weeks before it
+      parameters:
+        - $ref: '#/components/parameters/Person'
+        - name: start
+          in: query
+          description: Any day in the wanted week. Left out, it is the last week with a workout.
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: The week
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeekReport'
+
+  /progress/weeks:
+    get:
+      operationId: listWeeks
+      tags: [progress]
+      summary: Totals per week up to the last week with a workout, oldest first
+      description: Weeks without training are included as zeros, so gaps stay visible.
+      parameters:
+        - $ref: '#/components/parameters/Person'
+        - $ref: '#/components/parameters/Weeks'
+      responses:
+        '200':
+          description: Empty when nothing has been imported
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WeekTotals'
+
+  /progress/muscles:
+    get:
+      operationId: getMuscleHistory
+      tags: [progress]
+      summary: Weekly sets per muscle group
+      parameters:
+        - $ref: '#/components/parameters/Person'
+        - $ref: '#/components/parameters/Weeks'
+      responses:
+        '200':
+          description: One row per muscle group trained in the period
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MuscleHistory'
+
+  /progress/lifts:
+    get:
+      operationId: listLifts
+      tags: [progress]
+      summary: Trend and next target of every lift trained in the last six weeks
+      parameters:
+        - $ref: '#/components/parameters/Person'
+      responses:
+        '200':
+          description: Most often trained first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LiftStatus'
+
+  /exercises:
+    get:
+      operationId: listExercises
+      tags: [exercises]
+      summary: Every exercise that has been logged
+      parameters:
+        - $ref: '#/components/parameters/Person'
+      responses:
+        '200':
+          description: Most often trained first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Exercise'
+
+  /exercises/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getExercise
+      tags: [exercises]
+      summary: Full history and records of one exercise
+      parameters:
+        - $ref: '#/components/parameters/Person'
+      responses:
+        '200':
+          description: The exercise
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExerciseDetail'
+        '404':
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: updateExerciseSettings
+      tags: [exercises]
+      summary: Correct the muscle groups or set a rep range
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExerciseSettings'
+      responses:
+        '204':
+          description: Saved
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+
+  /workouts:
+    get:
+      operationId: listWorkouts
+      tags: [workouts]
+      summary: Every workout, oldest first
+      description: All at once, because calendars, filters and stepping from one workout to the next need them all.
+      parameters:
+        - $ref: '#/components/parameters/Person'
+      responses:
+        '200':
+          description: The workouts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WorkoutSummary'
+
+  /workouts/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getWorkout
+      tags: [workouts]
+      summary: One workout with feedback on every exercise
+      parameters:
+        - $ref: '#/components/parameters/Person'
+      responses:
+        '200':
+          description: The workout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkoutReview'
+        '404':
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteWorkout
+      tags: [workouts]
+      summary: Remove a workout
+      description: For workouts deleted in Hevy. A workout that is still in the export comes back with the next upload.
+      responses:
+        '204':
+          description: Removed
+        '404':
+          $ref: '#/components/responses/Problem'
+
+  /routines:
+    get:
+      operationId: listRoutines
+      tags: [routines]
+      summary: The routines someone trains, learned from their workouts or set up by hand
+      description: |
+        A workout name that comes back at least three times is a routine. Workouts that kept the default name of Hevy, like
+        "Morning workout", are matched by their exercises.
+      parameters:
+        - $ref: '#/components/parameters/Person'
+      responses:
+        '200':
+          description: The ones in use first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoutineOverview'
+    post:
+      operationId: createRoutine
+      tags: [routines]
+      summary: Set up a routine
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewRoutine'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoutineRef'
+        '400':
+          $ref: '#/components/responses/Problem'
+
+  /routines/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getRoutine
+      tags: [routines]
+      summary: One routine with what to aim for and how it went so far
+      parameters:
+        - $ref: '#/components/parameters/Person'
+      responses:
+        '200':
+          description: The routine
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoutineDetail'
+        '404':
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: updateRoutine
+      tags: [routines]
+      summary: Change the exercises of a routine
+      description: From then on the plan stays as it is, instead of following what was done lately.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoutinePlan'
+      responses:
+        '204':
+          description: Saved
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteRoutine
+      tags: [routines]
+      summary: Forget the plan that was set up by hand
+      description: A routine that can be learned from workouts goes back to that. Workouts are never touched.
+      responses:
+        '204':
+          description: Removed
+        '404':
+          $ref: '#/components/responses/Problem'
+
+  /friends:
+    get:
+      operationId: listFriends
+      tags: [friends]
+      summary: The people who share their training with you, and you with them
+      responses:
+        '200':
+          description: By name
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Friend'
+
+  /friends/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    delete:
+      operationId: removeFriend
+      tags: [friends]
+      summary: Stop sharing, in both directions and right away
+      responses:
+        '204':
+          description: Removed
+        '404':
+          $ref: '#/components/responses/Problem'
+
+  /friend-invites:
+    get:
+      operationId: listInvites
+      tags: [friends]
+      summary: Your invites that can still be accepted
+      responses:
+        '200':
+          description: Newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Invite'
+    post:
+      operationId: createInvite
+      tags: [friends]
+      summary: Make an invite that works once, for a week
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invite'
+
+  /friend-invites/{token}:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+    get:
+      operationId: getInvite
+      tags: [friends]
+      summary: Who an invite is from, before accepting it
+      responses:
+        '200':
+          description: The invite
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceivedInvite'
+        '404':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: acceptInvite
+      tags: [friends]
+      summary: Accept an invite, after which both can see all training of the other
+      responses:
+        '200':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Friend'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: revokeInvite
+      tags: [friends]
+      summary: Withdraw one of your invites
+      responses:
+        '204':
+          description: Withdrawn
+        '404':
+          $ref: '#/components/responses/Problem'
+
+  /body-weights:
+    get:
+      operationId: getBodyWeights
+      tags: [bodyWeight]
+      summary: All weigh-ins with their smoothed trend, oldest first
+      parameters:
+        - $ref: '#/components/parameters/Person'
+      responses:
+        '200':
+          description: The weigh-ins
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BodyWeightSeries'
+
+  /body-weights/{date}:
+    parameters:
+      - name: date
+        in: path
+        required: true
+        schema:
+          type: string
+          format: date
+    put:
+      operationId: recordBodyWeight
+      tags: [bodyWeight]
+      summary: Record or correct the weight of a day
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BodyWeightInput'
+      responses:
+        '204':
+          description: Saved
+        '400':
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteBodyWeight
+      tags: [bodyWeight]
+      summary: Remove the weigh-in of a day
+      responses:
+        '204':
+          description: Removed
+        '404':
+          $ref: '#/components/responses/Problem'
+
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Person:
+      name: person
+      in: query
+      description: Whose training to show, which is your own when left out. Anyone else has to be a friend.
+      schema:
+        type: string
+        format: uuid
+    Weeks:
+      name: weeks
+      in: query
+      description: How many weeks to look back
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 260
+        default: 12
+
+  responses:
+    Problem:
+      description: What went wrong, in words that can be shown to people
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 problem details
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+
+    MuscleGroup:
+      type: string
+      enum:
+        - CHEST
+        - SHOULDERS
+        - TRICEPS
+        - LATS
+        - UPPER_BACK
+        - BICEPS
+        - FOREARMS
+        - ABS
+        - LOWER_BACK
+        - GLUTES
+        - QUADS
+        - HAMSTRINGS
+        - ADDUCTORS
+        - ABDUCTORS
+        - CALVES
+        - CARDIO
+        - OTHER
+
+    ImportSummary:
+      type: object
+      required: [id, fileName, importedAt, rowsRead, workoutsAdded, workoutsUpdated, workoutsUnchanged, rowsRejected]
+      properties:
+        id:
+          type: string
+          format: uuid
+        fileName:
+          type: string
+        importedAt:
+          type: string
+          format: date-time
+        rowsRead:
+          type: integer
+        workoutsAdded:
+          type: integer
+        workoutsUpdated:
+          type: integer
+        workoutsUnchanged:
+          type: integer
+        rowsRejected:
+          type: integer
+
+    ImportResult:
+      type: object
+      required: [summary, rejectedRows, newExercises]
+      properties:
+        summary:
+          $ref: '#/components/schemas/ImportSummary'
+        rejectedRows:
+          type: array
+          description: At most the first 50
+          items:
+            $ref: '#/components/schemas/RejectedRow'
+        newExercises:
+          type: array
+          description: Exercises seen for the first time, with the muscle group guessed from their name
+          items:
+            $ref: '#/components/schemas/ExerciseRef'
+        latestWorkoutId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The most recent workout in the file, for showing feedback right away
+
+    RejectedRow:
+      type: object
+      required: [line, reason]
+      properties:
+        line:
+          type: integer
+          description: Line number in the file, counting the header as 1
+        reason:
+          type: string
+
+    ExerciseRef:
+      type: object
+      required: [id, name, primaryMuscle]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        primaryMuscle:
+          $ref: '#/components/schemas/MuscleGroup'
+
+    WeekTotals:
+      type: object
+      required: [start, workouts, workingSets, reps, volumeKg, minutes, records, liftsCompared, liftsImproved]
+      properties:
+        start:
+          type: string
+          format: date
+        workouts:
+          type: integer
+        workingSets:
+          type: integer
+          description: All sets except warm-ups
+        reps:
+          type: integer
+        volumeKg:
+          type: number
+          format: double
+          description: Weight times reps over all working sets
+        minutes:
+          type: integer
+        records:
+          type: integer
+          description: How many lifts set a personal record
+        liftsCompared:
+          type: integer
+          description: Lifts that had been trained in an earlier week, so there was something to beat
+        liftsImproved:
+          type: integer
+          description: How many of those beat the last week they were trained
+        averageRpe:
+          type: number
+          format: double
+          nullable: true
+
+    WeekAverage:
+      type: object
+      description: The mean of the four weeks before
+      required: [workouts, workingSets, volumeKg, minutes]
+      properties:
+        workouts:
+          type: number
+          format: double
+        workingSets:
+          type: number
+          format: double
+        volumeKg:
+          type: number
+          format: double
+        minutes:
+          type: number
+          format: double
+
+    SetTarget:
+      type: object
+      description: The weekly sets per muscle group that work for most people
+      required: [min, max]
+      properties:
+        min:
+          type: integer
+        max:
+          type: integer
+
+    WeekReport:
+      type: object
+      required:
+        [start, end, totals, previous, typical, setTarget, muscles, lifts, records, workouts, days, repZones, effort]
+      properties:
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+        firstWeek:
+          type: string
+          format: date
+          nullable: true
+          description: The first week with a workout, missing when nothing has been imported
+        lastWeek:
+          type: string
+          format: date
+          nullable: true
+        totals:
+          $ref: '#/components/schemas/WeekTotals'
+        previous:
+          $ref: '#/components/schemas/WeekTotals'
+        typical:
+          $ref: '#/components/schemas/WeekAverage'
+        setTarget:
+          $ref: '#/components/schemas/SetTarget'
+        muscles:
+          type: array
+          items:
+            $ref: '#/components/schemas/MuscleWeek'
+        lifts:
+          type: array
+          description: Every lift of the week against the last week it was trained, biggest gain first
+          items:
+            $ref: '#/components/schemas/LiftComparison'
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/PersonalRecord'
+        workouts:
+          type: array
+          description: Oldest first
+          items:
+            $ref: '#/components/schemas/WorkoutSummary'
+        days:
+          type: array
+          description: Monday to Sunday
+          items:
+            $ref: '#/components/schemas/DayTotals'
+        repZones:
+          type: array
+          description: Working sets by number of reps
+          items:
+            $ref: '#/components/schemas/SetBucket'
+        effort:
+          type: array
+          description: Working sets by RPE, leaving out sets without one. Empty when nobody logs RPE.
+          items:
+            $ref: '#/components/schemas/SetBucket'
+
+    DayTotals:
+      type: object
+      required: [date, workingSets, volumeKg, setsSoFar, typicalSetsSoFar]
+      properties:
+        date:
+          type: string
+          format: date
+        workingSets:
+          type: integer
+        volumeKg:
+          type: number
+          format: double
+        setsSoFar:
+          type: integer
+          description: Working sets from Monday up to and including this day
+        typicalSetsSoFar:
+          type: number
+          format: double
+          description: The same as the mean of the four weeks before
+
+    SetBucket:
+      type: object
+      required: [min, sets, typicalSets]
+      properties:
+        min:
+          type: number
+          format: double
+        max:
+          type: number
+          format: double
+          nullable: true
+          description: Inclusive, missing when there is no upper end
+        sets:
+          type: integer
+        typicalSets:
+          type: number
+          format: double
+          description: The mean of the four weeks before
+
+    MuscleSets:
+      type: object
+      required: [muscle, sets]
+      properties:
+        muscle:
+          $ref: '#/components/schemas/MuscleGroup'
+        sets:
+          type: number
+          format: double
+          description: One per set where the muscle is the main mover, half where it assists
+
+    MuscleWeek:
+      type: object
+      required: [muscle, sets, previousSets, typicalSets]
+      properties:
+        muscle:
+          $ref: '#/components/schemas/MuscleGroup'
+        sets:
+          type: number
+          format: double
+          description: One per set where the muscle is the main mover, half where it assists
+        previousSets:
+          type: number
+          format: double
+        typicalSets:
+          type: number
+          format: double
+          description: The mean of the four weeks before
+
+    MuscleHistory:
+      type: object
+      required: [weeks, setTarget, rows]
+      properties:
+        weeks:
+          type: array
+          items:
+            type: string
+            format: date
+        setTarget:
+          $ref: '#/components/schemas/SetTarget'
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/MuscleHistoryRow'
+
+    MuscleHistoryRow:
+      type: object
+      required: [muscle, sets]
+      properties:
+        muscle:
+          $ref: '#/components/schemas/MuscleGroup'
+        sets:
+          type: array
+          description: One number per week, in the order of `weeks`
+          items:
+            type: number
+            format: double
+
+    Verdict:
+      type: string
+      description: FIRST means there is no earlier session to compare with
+      enum: [UP, SAME, DOWN, FIRST]
+
+    Comparison:
+      type: object
+      required: [verdict, volumeKg]
+      properties:
+        verdict:
+          $ref: '#/components/schemas/Verdict'
+        changePercent:
+          type: number
+          format: double
+          nullable: true
+          description: Change in estimated 1RM, missing when either side has no set of 12 reps or fewer
+        e1rmKg:
+          type: number
+          format: double
+          nullable: true
+        previousE1rmKg:
+          type: number
+          format: double
+          nullable: true
+        volumeKg:
+          type: number
+          format: double
+        previousVolumeKg:
+          type: number
+          format: double
+          nullable: true
+        topSet:
+          $ref: '#/components/schemas/LoggedSet'
+        previousTopSet:
+          $ref: '#/components/schemas/LoggedSet'
+        previousDate:
+          type: string
+          format: date
+          nullable: true
+
+    LiftComparison:
+      type: object
+      required: [exercise, comparison]
+      properties:
+        exercise:
+          $ref: '#/components/schemas/ExerciseRef'
+        comparison:
+          $ref: '#/components/schemas/Comparison'
+
+    RecordKind:
+      type: string
+      description: MOST_REPS is more reps than ever before at that weight or anything heavier
+      enum: [HEAVIEST_WEIGHT, BEST_E1RM, MOST_REPS]
+
+    PersonalRecord:
+      type: object
+      required: [kind, exercise, workoutId, date, weightKg, reps, value]
+      properties:
+        kind:
+          $ref: '#/components/schemas/RecordKind'
+        exercise:
+          $ref: '#/components/schemas/ExerciseRef'
+        workoutId:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+        weightKg:
+          type: number
+          format: double
+        reps:
+          type: integer
+        value:
+          type: number
+          format: double
+          description: Kilograms, or reps for MOST_REPS
+        previousValue:
+          type: number
+          format: double
+          nullable: true
+
+    SetType:
+      type: string
+      enum: [WARMUP, NORMAL, DROPSET, FAILURE]
+
+    LoggedSet:
+      type: object
+      required: [type]
+      properties:
+        type:
+          $ref: '#/components/schemas/SetType'
+        weightKg:
+          type: number
+          format: double
+          nullable: true
+        reps:
+          type: integer
+          nullable: true
+        distanceKm:
+          type: number
+          format: double
+          nullable: true
+        durationSeconds:
+          type: integer
+          nullable: true
+        rpe:
+          type: number
+          format: double
+          nullable: true
+
+    RepRange:
+      type: object
+      required: [min, max]
+      properties:
+        min:
+          type: integer
+          minimum: 1
+          maximum: 50
+        max:
+          type: integer
+          minimum: 1
+          maximum: 50
+
+    TargetReason:
+      type: string
+      description: |
+        TOP_OF_RANGE - every set reached the top of the rep range, so the weight goes up.
+        FELT_EASY - three or more reps were left in the tank, so the weight goes up.
+        BUILD_REPS - stay at this weight and add a rep until the top of the range is reached.
+        TOO_HEAVY - every set fell well short of the range, so stay at this weight until it is reached.
+      enum: [TOP_OF_RANGE, FELT_EASY, BUILD_REPS, TOO_HEAVY]
+
+    NextTarget:
+      type: object
+      required: [reason, weightKg, reps, repRange, customRange, basedOn, skippedLightDay, lastSets]
+      properties:
+        reason:
+          $ref: '#/components/schemas/TargetReason'
+        weightKg:
+          type: number
+          format: double
+        reps:
+          type: array
+          description: |
+            Reps to aim for, one per set. When the weight goes up, as many as it takes to match the last estimated 1RM,
+            within the rep range.
+          items:
+            type: integer
+        repRange:
+          $ref: '#/components/schemas/RepRange'
+        customRange:
+          type: boolean
+          description: False when the range was derived from recent sets
+        basedOn:
+          type: string
+          format: date
+          description: Day of the session that the target builds on
+        skippedLightDay:
+          type: boolean
+          description: |
+            True when the last session was more than 10% below the usual estimated 1RM, so the target builds on the
+            session before it. A second light session in a row counts as the new normal.
+        lastSets:
+          type: array
+          description: The sets of that session that the target builds on
+          items:
+            $ref: '#/components/schemas/LoggedSet'
+
+    Trend:
+      type: string
+      description: |
+        The median estimated 1RM of the last three sessions against the three before. Changes within 2.5% count as
+        HOLDING, because that is how much it varies from one session to the next anyway. NEW has fewer than six sessions.
+      enum: [CLIMBING, HOLDING, SLIPPING, NEW]
+
+    LiftStatus:
+      type: object
+      required: [exercise, sessions, lastTrained, trend, sessionsSinceBest, recent]
+      properties:
+        exercise:
+          $ref: '#/components/schemas/ExerciseRef'
+        sessions:
+          type: integer
+        lastTrained:
+          type: string
+          format: date
+        trend:
+          $ref: '#/components/schemas/Trend'
+        changePercent:
+          type: number
+          format: double
+          nullable: true
+        currentE1rmKg:
+          type: number
+          format: double
+          nullable: true
+          description: The median of the last three sessions
+        bestE1rmKg:
+          type: number
+          format: double
+          nullable: true
+        bestE1rmDate:
+          type: string
+          format: date
+          nullable: true
+        sessionsSinceBest:
+          type: integer
+        recent:
+          type: array
+          description: Estimated 1RM of up to the last 12 sessions, oldest first
+          items:
+            type: number
+            format: double
+        nextTarget:
+          $ref: '#/components/schemas/NextTarget'
+
+    Exercise:
+      type: object
+      required: [id, name, primaryMuscle, secondaryMuscles, customMuscles, sessions, workingSets, lastTrained]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        primaryMuscle:
+          $ref: '#/components/schemas/MuscleGroup'
+        secondaryMuscles:
+          type: array
+          items:
+            $ref: '#/components/schemas/MuscleGroup'
+        customMuscles:
+          type: boolean
+          description: False while the muscle groups are guessed from the name
+        customRepRange:
+          $ref: '#/components/schemas/RepRange'
+        sessions:
+          type: integer
+        workingSets:
+          type: integer
+        lastTrained:
+          type: string
+          format: date
+        heaviestKg:
+          type: number
+          format: double
+          nullable: true
+        bestE1rmKg:
+          type: number
+          format: double
+          nullable: true
+
+    ExerciseSettings:
+      type: object
+      required: [primaryMuscle, secondaryMuscles]
+      properties:
+        primaryMuscle:
+          $ref: '#/components/schemas/MuscleGroup'
+        secondaryMuscles:
+          type: array
+          maxItems: 6
+          items:
+            $ref: '#/components/schemas/MuscleGroup'
+        repRange:
+          $ref: '#/components/schemas/RepRange'
+
+    ExerciseSession:
+      type: object
+      required: [workoutId, startedAt, volumeKg, workingSets, reps, sets]
+      properties:
+        workoutId:
+          type: string
+          format: uuid
+        startedAt:
+          type: string
+          format: local-date-time
+        e1rmKg:
+          type: number
+          format: double
+          nullable: true
+        topSet:
+          $ref: '#/components/schemas/LoggedSet'
+        volumeKg:
+          type: number
+          format: double
+        workingSets:
+          type: integer
+        reps:
+          type: integer
+        averageRpe:
+          type: number
+          format: double
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        sets:
+          type: array
+          items:
+            $ref: '#/components/schemas/LoggedSet'
+
+    RepBest:
+      type: object
+      description: The heaviest weight lifted for at least this many reps
+      required: [reps, weightKg, date]
+      properties:
+        reps:
+          type: integer
+        weightKg:
+          type: number
+          format: double
+        date:
+          type: string
+          format: date
+        recentWeightKg:
+          type: number
+          format: double
+          nullable: true
+          description: The same over the 90 days up to the last session
+
+    ExerciseDetail:
+      type: object
+      required: [exercise, sessions, repBests, records]
+      properties:
+        exercise:
+          $ref: '#/components/schemas/Exercise'
+        status:
+          $ref: '#/components/schemas/LiftStatus'
+        sessions:
+          type: array
+          description: Oldest first
+          items:
+            $ref: '#/components/schemas/ExerciseSession'
+        repBests:
+          type: array
+          items:
+            $ref: '#/components/schemas/RepBest'
+        records:
+          type: array
+          description: Newest first
+          items:
+            $ref: '#/components/schemas/PersonalRecord'
+
+    WorkoutSummary:
+      type: object
+      required:
+        [id, title, startedAt, minutes, exercises, workingSets, volumeKg, records, liftsCompared, liftsImproved]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        startedAt:
+          type: string
+          format: local-date-time
+        minutes:
+          type: integer
+        exercises:
+          type: integer
+        workingSets:
+          type: integer
+        volumeKg:
+          type: number
+          format: double
+        records:
+          type: integer
+          description: How many lifts set a personal record
+        liftsCompared:
+          type: integer
+        liftsImproved:
+          type: integer
+        averageRpe:
+          type: number
+          format: double
+          nullable: true
+        routine:
+          $ref: '#/components/schemas/RoutineRef'
+        routineMatched:
+          type: boolean
+          description: True when the name says nothing, and the routine was recognised by its exercises
+
+    ReviewedExercise:
+      type: object
+      required: [exercise, sets, comparison, records]
+      properties:
+        exercise:
+          $ref: '#/components/schemas/ExerciseRef'
+        notes:
+          type: string
+          nullable: true
+        sets:
+          type: array
+          items:
+            $ref: '#/components/schemas/LoggedSet'
+        comparison:
+          $ref: '#/components/schemas/Comparison'
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/PersonalRecord'
+        nextTarget:
+          $ref: '#/components/schemas/NextTarget'
+
+    WorkoutReview:
+      type: object
+      required: [summary, exercises, muscles, routineHistory]
+      properties:
+        summary:
+          $ref: '#/components/schemas/WorkoutSummary'
+        description:
+          type: string
+          nullable: true
+        exercises:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewedExercise'
+        muscles:
+          type: array
+          description: Most sets first
+          items:
+            $ref: '#/components/schemas/MuscleSets'
+        routineHistory:
+          type: array
+          description: |
+            Up to 12 workouts of the same routine, this one last. Without a routine it is only this workout.
+          items:
+            $ref: '#/components/schemas/WorkoutSummary'
+
+    RoutineRef:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+
+    Routine:
+      type: object
+      required: [id, name, saved, learnable, current, sessions, exercises]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        saved:
+          type: boolean
+          description: True when the plan was set up by hand, false when it follows what was done lately
+        learnable:
+          type: boolean
+          description: True when it would still be a routine without the plan that was set up by hand
+        current:
+          type: boolean
+          description: Done in the last six weeks, or set up and not started yet
+        sessions:
+          type: integer
+        lastDone:
+          type: string
+          format: date
+          nullable: true
+        daysBetween:
+          type: integer
+          nullable: true
+          description: The median of the last few times, missing before the second time
+        exercises:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlannedExercise'
+
+    PlannedExercise:
+      type: object
+      required: [exercise, sets]
+      properties:
+        exercise:
+          $ref: '#/components/schemas/ExerciseRef'
+        sets:
+          type: integer
+        timesDone:
+          type: integer
+          description: In how many of the last six times the exercise was part of it
+        timesPossible:
+          type: integer
+        trend:
+          $ref: '#/components/schemas/Trend'
+        changePercent:
+          type: number
+          format: double
+          nullable: true
+        nextTarget:
+          $ref: '#/components/schemas/NextTarget'
+
+    RoutineOverview:
+      type: object
+      required: [routines]
+      properties:
+        nextId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The routine in use that was done longest ago, which in a rotation is the one whose turn it is
+        routines:
+          type: array
+          items:
+            $ref: '#/components/schemas/Routine'
+
+    RoutineDetail:
+      type: object
+      required: [routine, workouts, attendance]
+      properties:
+        routine:
+          $ref: '#/components/schemas/Routine'
+        workouts:
+          type: array
+          description: Oldest first
+          items:
+            $ref: '#/components/schemas/WorkoutSummary'
+        attendance:
+          type: array
+          description: Everything done in the last 12 of these workouts, most often done first
+          items:
+            $ref: '#/components/schemas/Attendance'
+
+    Attendance:
+      type: object
+      required: [exercise, planned, sets]
+      properties:
+        exercise:
+          $ref: '#/components/schemas/ExerciseRef'
+        planned:
+          type: boolean
+        sets:
+          type: array
+          description: Working sets in each of the last 12 workouts, in the same order
+          items:
+            type: integer
+
+    PlannedSets:
+      type: object
+      required: [exerciseId, sets]
+      properties:
+        exerciseId:
+          type: string
+          format: uuid
+        sets:
+          type: integer
+          minimum: 1
+          maximum: 20
+
+    RoutinePlan:
+      type: object
+      required: [exercises]
+      properties:
+        exercises:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items:
+            $ref: '#/components/schemas/PlannedSets'
+
+    NewRoutine:
+      type: object
+      required: [name, exercises]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+          description: Name the workout in Hevy the same, and it counts towards this routine
+        exercises:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items:
+            $ref: '#/components/schemas/PlannedSets'
+
+    Friend:
+      type: object
+      required: [id, name, since]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: What to pass as `person`
+        name:
+          type: string
+        since:
+          type: string
+          format: date-time
+
+    Invite:
+      type: object
+      required: [token, expiresAt]
+      properties:
+        token:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+
+    ReceivedInvite:
+      type: object
+      required: [from, own]
+      properties:
+        from:
+          type: string
+        own:
+          type: boolean
+          description: True when you made this invite yourself
+
+    BodyWeightInput:
+      type: object
+      required: [weightKg]
+      properties:
+        weightKg:
+          type: number
+          format: double
+          minimum: 20
+          maximum: 400
+
+    BodyWeightEntry:
+      type: object
+      required: [date, weightKg, trendKg]
+      properties:
+        date:
+          type: string
+          format: date
+        weightKg:
+          type: number
+          format: double
+        trendKg:
+          type: number
+          format: double
+          description: Exponentially smoothed, moving a tenth of the way to the new weight per day
+
+    BodyWeightSeries:
+      type: object
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/BodyWeightEntry'
+        weeklyChangeKg:
+          type: number
+          format: double
+          nullable: true
+          description: Slope of the last 28 days, missing with fewer than three weigh-ins over a week

@@ -1,0 +1,302 @@
+package gym.api;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.jayway.jsonpath.JsonPath;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+/** Every test is a new user, so they don't get in each other's way. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Testcontainers
+class GymApiTest {
+
+    private static final String HEADER = "title,start_time,end_time,description,exercise_title,superset_id,"
+            + "exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe\n";
+    private static final String FIRST = """
+            Push,"7 Dec 2026, 10:00","7 Dec 2026, 11:00",,Bench Press (Barbell),,,0,normal,80,10,,,8
+            Push,"7 Dec 2026, 10:00","7 Dec 2026, 11:00",,Bench Press (Barbell),,,1,normal,80,8,,,9
+            """;
+    private static final String SECOND = """
+            Push,"14 Dec 2026, 10:00","14 Dec 2026, 11:00",,Bench Press (Barbell),,,0,normal,80,12,,,8
+            Push,"14 Dec 2026, 10:00","14 Dec 2026, 11:00",,Treadmill,,,0,normal,,,2.5,900,
+            """;
+
+    @Container
+    @ServiceConnection
+    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18-alpine");
+
+    @Autowired
+    MockMvc mvc;
+
+    private final String user = UUID.randomUUID().toString();
+
+    private <T extends MockHttpServletRequestBuilder> MockHttpServletRequestBuilder signedIn(T request) {
+        return request.with(jwt().jwt(token -> token.subject(user)));
+    }
+
+    private MockMultipartHttpServletRequestBuilder upload(String csv) {
+        var file = new MockMultipartFile("file", "workouts.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8));
+        return (MockMultipartHttpServletRequestBuilder) multipart("/api/v1/imports").file(file)
+                .with(jwt().jwt(token -> token.subject(user)));
+    }
+
+    private String imported(String csv) throws Exception {
+        return mvc.perform(upload(HEADER + csv)).andExpect(status().isCreated()).andReturn().getResponse()
+                .getContentAsString();
+    }
+
+    @Test
+    void nothingIsAvailableWithoutSigningIn() throws Exception {
+        mvc.perform(get("/api/v1/exercises")).andExpect(status().isUnauthorized());
+        mvc.perform(multipart("/api/v1/imports").file("file", new byte[0])).andExpect(status().isUnauthorized());
+        mvc.perform(get("/actuator/health")).andExpect(status().isOk());
+    }
+
+    @Test
+    void anUploadLeadsStraightToFeedback() throws Exception {
+        String result = imported(SECOND + FIRST);
+        assertThat(JsonPath.<Integer>read(result, "$.summary.workoutsAdded")).isEqualTo(2);
+        assertThat(JsonPath.<String>read(result, "$.newExercises[0].primaryMuscle")).isEqualTo("CHEST");
+
+        String latest = JsonPath.read(result, "$.latestWorkoutId");
+        mvc.perform(signedIn(get("/api/v1/workouts/{id}", latest))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.summary.startedAt").value("2026-12-14T10:00:00"))
+                .andExpect(jsonPath("$.summary.liftsImproved").value(1))
+                .andExpect(jsonPath("$.exercises[0].comparison.verdict").value("UP"))
+                .andExpect(jsonPath("$.exercises[0].comparison.changePercent").value(5.0))
+                .andExpect(jsonPath("$.exercises[0].records[*].kind", contains("BEST_E1RM", "MOST_REPS")))
+                .andExpect(jsonPath("$.exercises[0].nextTarget.reason").value("TOP_OF_RANGE"))
+                .andExpect(jsonPath("$.exercises[0].nextTarget.weightKg").value(82.5))
+                .andExpect(jsonPath("$.exercises[1].nextTarget").isEmpty());
+
+        mvc.perform(signedIn(get("/api/v1/progress/week"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.start").value("2026-12-14"))
+                .andExpect(jsonPath("$.totals.liftsImproved").value(1))
+                .andExpect(jsonPath("$.previous.workingSets").value(2))
+                .andExpect(jsonPath("$.muscles[?(@.muscle == 'TRICEPS')].sets").value(0.5));
+    }
+
+    @Test
+    void uploadingTheSameFileAgainChangesNothing() throws Exception {
+        String first = imported(FIRST + SECOND);
+        String again = imported(FIRST + SECOND);
+        assertThat(JsonPath.<Integer>read(again, "$.summary.workoutsAdded")).isZero();
+        assertThat(JsonPath.<Integer>read(again, "$.summary.workoutsUpdated")).isZero();
+        assertThat(JsonPath.<Integer>read(again, "$.summary.workoutsUnchanged")).isEqualTo(2);
+        assertThat(JsonPath.<String>read(again, "$.latestWorkoutId"))
+                .isEqualTo(JsonPath.read(first, "$.latestWorkoutId"));
+        mvc.perform(signedIn(get("/api/v1/imports"))).andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].workoutsUnchanged").value(2));
+    }
+
+    @Test
+    void workoutsEditedInHevyAreReplaced() throws Exception {
+        imported(FIRST);
+        String result = imported(FIRST.replace("80,10", "85,10") + SECOND);
+        assertThat(JsonPath.<Integer>read(result, "$.summary.workoutsUpdated")).isEqualTo(1);
+        assertThat(JsonPath.<Integer>read(result, "$.summary.workoutsAdded")).isEqualTo(1);
+        mvc.perform(signedIn(get("/api/v1/exercises"))).andExpect(jsonPath("$[0].heaviestKg").value(85.0))
+                .andExpect(jsonPath("$[0].workingSets").value(3));
+    }
+
+    @Test
+    void reportsRowsItSkipped() throws Exception {
+        String result = imported(FIRST + "Push,yesterday,today,,Curl,,,0,normal,20,10,,,\n");
+        assertThat(JsonPath.<Integer>read(result, "$.summary.rowsRejected")).isEqualTo(1);
+        assertThat(JsonPath.<Integer>read(result, "$.rejectedRows[0].line")).isEqualTo(4);
+    }
+
+    @Test
+    void explainsWhatIsWrongWithAFile() throws Exception {
+        mvc.perform(upload("a,b\n1,2\n")).andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail", containsString("doesn't look like a Hevy workout export")));
+    }
+
+    @Test
+    void peopleOnlySeeTheirOwnTraining() throws Exception {
+        String workout = JsonPath.read(imported(FIRST), "$.latestWorkoutId");
+        var stranger = jwt().jwt(token -> token.subject(UUID.randomUUID().toString()));
+        mvc.perform(get("/api/v1/exercises").with(stranger)).andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(get("/api/v1/workouts/{id}", workout).with(stranger)).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/v1/workouts/{id}", workout).with(stranger)).andExpect(status().isNotFound());
+        mvc.perform(signedIn(get("/api/v1/workouts/{id}", workout))).andExpect(status().isOk());
+    }
+
+    private static final String[] TRAINING = {"/api/v1/progress/week", "/api/v1/progress/weeks", "/api/v1/progress/muscles",
+        "/api/v1/progress/lifts", "/api/v1/exercises", "/api/v1/workouts", "/api/v1/routines", "/api/v1/body-weights"};
+
+    private static JwtRequestPostProcessor person(String id, String name) {
+        return jwt().jwt(token -> token.subject(id).claim("name", name));
+    }
+
+    private String invite() throws Exception {
+        return JsonPath.read(mvc.perform(post("/api/v1/friend-invites").with(person(user, "Alex")))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.token");
+    }
+
+    @Test
+    void trainingIsOnlyVisibleToFriendsAndOnlyForAsLongAsTheyAre() throws Exception {
+        String workout = JsonPath.read(imported(FIRST), "$.latestWorkoutId");
+        String friendId = UUID.randomUUID().toString();
+        var friend = person(friendId, "Sam");
+        for (String path : TRAINING) {
+            mvc.perform(get(path).param("person", user).with(friend)).andExpect(status().isNotFound());
+        }
+
+        String token = invite();
+        mvc.perform(get("/api/v1/friend-invites/{token}", token).with(friend)).andExpect(jsonPath("$.from").value("Alex"))
+                .andExpect(jsonPath("$.own").value(false));
+        // An invite alone shows nothing yet
+        mvc.perform(get("/api/v1/workouts").param("person", user).with(friend)).andExpect(status().isNotFound());
+
+        mvc.perform(post("/api/v1/friend-invites/{token}", token).with(friend)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(user)).andExpect(jsonPath("$.name").value("Alex"));
+        for (String path : TRAINING) {
+            mvc.perform(get(path).param("person", user).with(friend)).andExpect(status().isOk());
+        }
+        mvc.perform(get("/api/v1/workouts/{id}", workout).param("person", user).with(friend)).andExpect(status().isOk());
+        mvc.perform(signedIn(get("/api/v1/friends"))).andExpect(jsonPath("$[0].name").value("Sam"));
+        // Looking is all a friend can do
+        mvc.perform(delete("/api/v1/workouts/{id}", workout).param("person", user).with(friend))
+                .andExpect(status().isNotFound());
+
+        mvc.perform(signedIn(delete("/api/v1/friends/{id}", friendId))).andExpect(status().isNoContent());
+        for (String path : TRAINING) {
+            mvc.perform(get(path).param("person", user).with(friend)).andExpect(status().isNotFound());
+        }
+        mvc.perform(get("/api/v1/friends").with(friend)).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void anInviteWorksOnceAndNotForYourself() throws Exception {
+        String token = invite();
+        mvc.perform(post("/api/v1/friend-invites/{token}", token).with(person(user, "Alex")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/friend-invites/{token}", token).with(person(UUID.randomUUID().toString(), "Sam")))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/v1/friend-invites/{token}", token).with(person(UUID.randomUUID().toString(), "Kim")))
+                .andExpect(status().isNotFound());
+
+        String withdrawn = invite();
+        mvc.perform(delete("/api/v1/friend-invites/{token}", withdrawn).with(person(UUID.randomUUID().toString(), "Kim")))
+                .andExpect(status().isNotFound());
+        mvc.perform(signedIn(delete("/api/v1/friend-invites/{token}", withdrawn))).andExpect(status().isNoContent());
+        mvc.perform(signedIn(get("/api/v1/friend-invites"))).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void routinesCanBeSetUpChangedAndForgotten() throws Exception {
+        String exercise = JsonPath.read(imported(FIRST + SECOND), "$.newExercises[0].id");
+        mvc.perform(signedIn(get("/api/v1/routines"))).andExpect(jsonPath("$.routines", hasSize(0)));
+
+        String plan = "{\"name\": \"push\", \"exercises\": [{\"exerciseId\": \"%s\", \"sets\": %d}]}";
+        String created = mvc.perform(signedIn(post("/api/v1/routines")).contentType(MediaType.APPLICATION_JSON)
+                .content(plan.formatted(exercise, 3))).andExpect(status().isCreated()).andReturn().getResponse()
+                .getContentAsString();
+        String id = JsonPath.read(created, "$.id");
+        // Workouts with the same name count right away
+        mvc.perform(signedIn(get("/api/v1/routines/{id}", id))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.routine.saved").value(true))
+                .andExpect(jsonPath("$.routine.exercises[0].sets").value(3))
+                .andExpect(jsonPath("$.routine.exercises[0].nextTarget.weightKg").value(82.5))
+                .andExpect(jsonPath("$.workouts", hasSize(2)));
+        mvc.perform(signedIn(post("/api/v1/routines")).contentType(MediaType.APPLICATION_JSON)
+                .content(plan.formatted(exercise, 3))).andExpect(status().isBadRequest());
+
+        mvc.perform(signedIn(put("/api/v1/routines/{id}", id)).contentType(MediaType.APPLICATION_JSON)
+                .content(plan.formatted(exercise, 5))).andExpect(status().isNoContent());
+        mvc.perform(signedIn(get("/api/v1/routines"))).andExpect(jsonPath("$.nextId").value(id))
+                .andExpect(jsonPath("$.routines[0].exercises[0].sets").value(5));
+        mvc.perform(signedIn(put("/api/v1/routines/{id}", id)).contentType(MediaType.APPLICATION_JSON)
+                .content(plan.formatted(UUID.randomUUID(), 5))).andExpect(status().isNotFound());
+
+        mvc.perform(signedIn(delete("/api/v1/routines/{id}", id))).andExpect(status().isNoContent());
+        mvc.perform(signedIn(get("/api/v1/routines"))).andExpect(jsonPath("$.routines", hasSize(0)));
+        mvc.perform(signedIn(get("/api/v1/workouts"))).andExpect(jsonPath("$", hasSize(2)));
+    }
+
+    @Test
+    void exerciseSettingsAreUsedFromThenOn() throws Exception {
+        String id = JsonPath.read(imported(FIRST), "$.newExercises[0].id");
+        mvc.perform(signedIn(put("/api/v1/exercises/{id}", id)).contentType(MediaType.APPLICATION_JSON).content("""
+                {"primaryMuscle": "TRICEPS", "secondaryMuscles": ["CHEST"], "repRange": {"min": 5, "max": 8}}
+                """)).andExpect(status().isNoContent());
+        mvc.perform(signedIn(get("/api/v1/exercises/{id}", id))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.exercise.primaryMuscle").value("TRICEPS"))
+                .andExpect(jsonPath("$.exercise.customMuscles").value(true))
+                .andExpect(jsonPath("$.status.nextTarget.customRange").value(true))
+                .andExpect(jsonPath("$.status.nextTarget.reason").value("TOP_OF_RANGE"));
+        mvc.perform(signedIn(put("/api/v1/exercises/{id}", id)).contentType(MediaType.APPLICATION_JSON).content("""
+                {"primaryMuscle": "TRICEPS", "secondaryMuscles": [], "repRange": {"min": 8, "max": 5}}
+                """)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void removedWorkoutsNoLongerCount() throws Exception {
+        String latest = JsonPath.read(imported(FIRST + SECOND), "$.latestWorkoutId");
+        mvc.perform(signedIn(delete("/api/v1/workouts/{id}", latest))).andExpect(status().isNoContent());
+        mvc.perform(signedIn(get("/api/v1/workouts"))).andExpect(jsonPath("$", hasSize(1)));
+        mvc.perform(signedIn(get("/api/v1/exercises"))).andExpect(jsonPath("$", hasSize(1)));
+    }
+
+    @Test
+    void keepsOneBodyWeightPerDay() throws Exception {
+        for (String weight : new String[] {"82.4", "81.9"}) {
+            mvc.perform(signedIn(put("/api/v1/body-weights/2026-12-20")).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"weightKg\": " + weight + "}")).andExpect(status().isNoContent());
+        }
+        mvc.perform(signedIn(get("/api/v1/body-weights"))).andExpect(jsonPath("$.entries", hasSize(1)))
+                .andExpect(jsonPath("$.entries[0].weightKg").value(81.9));
+        mvc.perform(signedIn(delete("/api/v1/body-weights/2026-12-20"))).andExpect(status().isNoContent());
+        mvc.perform(signedIn(delete("/api/v1/body-weights/2026-12-20"))).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void refusesValuesOutsideTheContract() throws Exception {
+        mvc.perform(signedIn(put("/api/v1/body-weights/2026-12-20")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"weightKg\": 5}")).andExpect(status().isBadRequest());
+        mvc.perform(signedIn(get("/api/v1/progress/weeks").param("weeks", "0"))).andExpect(status().isBadRequest());
+        mvc.perform(signedIn(get("/api/v1/workouts/{id}", "nonsense"))).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void newPeopleGetAnswersInsteadOfErrors() throws Exception {
+        mvc.perform(signedIn(get("/api/v1/progress/weeks"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(signedIn(get("/api/v1/progress/week"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.firstWeek").isEmpty());
+        mvc.perform(signedIn(get("/api/v1/progress/muscles"))).andExpect(status().isOk());
+        mvc.perform(signedIn(get("/api/v1/progress/lifts"))).andExpect(status().isOk());
+        mvc.perform(signedIn(get("/api/v1/body-weights"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.entries", hasSize(0)));
+    }
+}

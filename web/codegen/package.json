@@ -1,0 +1,13 @@
+{
+  "name": "gym-api-codegen",
+  "private": true,
+  "description": "Generates web/src/api/generated from api/openapi.yaml. Kept apart because the generator does not run on TypeScript 7 yet, which the app uses.",
+  "type": "module",
+  "scripts": {
+    "generate": "openapi-ts"
+  },
+  "devDependencies": {
+    "@hey-api/openapi-ts": "0.99.0",
+    "typescript": "^6.0.0"
+  }
+}
