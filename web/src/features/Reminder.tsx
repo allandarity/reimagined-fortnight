@@ -9,7 +9,7 @@ export const Reminders = ({ children }: { children: ReactNode }) => (
 /** Something to do that is easy to forget, with everything to do it, or to leave it, right here. */
 export function Reminder({ icon: Icon, title, note, children }: { icon: LucideIcon; title: string; note: string; children: ReactNode }) {
   return (
-    <div role="status" className="flex flex-wrap items-center gap-3 py-3 text-sm">
+    <div role="status" className="flex min-h-16 flex-wrap items-center gap-3 py-3 text-sm">
       <span aria-hidden className="next-up shrink-0 rounded-lg p-2">
         <Icon className="size-5" />
       </span>

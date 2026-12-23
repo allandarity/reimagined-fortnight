@@ -31,5 +31,5 @@ it('gives the average of the week next to the week before', async () => {
     'GET /progress/lifts': () => [],
   })
   const average = (await screen.findByText('Weekly average')).parentElement!
-  expect(average).toHaveTextContent('Weekly average82.1 kgthis week, -0.4 kg on the week before')
+  expect(average).toHaveTextContent('Weekly average82.1 kg-0.4 kg on last week')
 })

@@ -157,16 +157,12 @@ function WeeklyAverage({ entries }: { entries: BodyWeightEntry[] }) {
   const weightsOf = (monday: string) => entries.filter(({ date }) => weekStart(date) === monday).map(({ weightKg }) => weightKg)
   const average = mean(weightsOf(start))
   const before = weightsOf(addDays(start, -7))
-  const week = start === weekStart(toDay(new Date())) ? 'this week' : `week of ${formatShortDay(start)}`
+  const isNow = start === weekStart(toDay(new Date()))
+  const week = isNow ? 'this week' : `week of ${formatShortDay(start)}`
   // As exact as the average itself
   const change = Math.round((average - mean(before)) * 10) / 10
-  return (
-    <Stat
-      label="Weekly average"
-      value={formatEstimate(average)}
-      context={before.length ? `${week}, ${formatWeightChange(change)} on the week before` : week}
-    />
-  )
+  const context = before.length === 0 ? week : isNow ? `${formatWeightChange(change)} on last week` : `${week}, ${formatWeightChange(change)}`
+  return <Stat label="Weekly average" value={formatEstimate(average)} context={context} />
 }
 
 const FAST_LOSS_PERCENT = -1

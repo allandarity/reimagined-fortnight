@@ -39,8 +39,13 @@ export function WeightDue() {
     save.mutate({ path: { date: today }, body: { weightKg: Number(weight) } })
   }
   return (
-    <Reminder icon={Scale} title="No weight yet today." note={`The last was ${formatWeight(last.weightKg)} on ${formatShortDay(last.date)}.`}>
+    <Reminder
+      icon={Scale}
+      title="No weight yet today."
+      note={`The last was ${formatWeight(last.weightKg)} on ${formatShortDay(last.date)}.`}
+    >
       <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
+        <Button onClick={() => skipUntil('weight', addDays(today, 1))}>Not today</Button>
         <Input
           type="number"
           inputMode="decimal"
@@ -57,7 +62,6 @@ export function WeightDue() {
         <Button type="submit" look="primary" disabled={save.isPending}>
           Save
         </Button>
-        <Button onClick={() => skipUntil('weight', addDays(today, 1))}>Not today</Button>
       </form>
       {save.isError && <ErrorNotice>{errorText(save.error)}</ErrorNotice>}
     </Reminder>
