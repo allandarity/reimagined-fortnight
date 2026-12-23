@@ -103,5 +103,5 @@ function Row({ planned, change, advice, withoutSets }: RowProps) {
 }
 
 const Badge = ({ children }: { children: string }) => (
-  <strong className="ml-2 rounded bg-accent/15 px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap">{children}</strong>
+  <strong className="ml-2 rounded bg-next text-next-ink px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap">{children}</strong>
 )

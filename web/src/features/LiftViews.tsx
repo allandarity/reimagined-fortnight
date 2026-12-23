@@ -116,7 +116,7 @@ interface LiftListProps {
 }
 
 const row =
-  'flex w-full flex-col rounded-lg px-3 py-1.5 text-left text-sm hover:bg-well aria-pressed:bg-accent/12'
+  'flex w-full flex-col rounded-lg px-3 py-1.5 text-left text-sm hover:bg-well aria-pressed:picked'
 
 /** Every lift under its muscle, small enough to see many at once. */
 export function LiftList({ groups, history, picked, onLift, onMuscle }: LiftListProps) {

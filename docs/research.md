@@ -167,8 +167,8 @@ through the last 28 days.
 
 ## Charts
 
-- Blue is better and red is worse, checked for colour blindness and in dark mode. Direction, sign or text always says the
-  same thing.
+- Red is worse. Better is black in Volt, lime in its dark mode, and blue in Plates. Checked for colour blindness, in dark mode too.
+  Direction, sign or text always says the same thing.
 - One axis per chart. Two measures get two charts.
 - Every chart has a table behind the Table button.
 - A spider web is good for its shape and bad for exact numbers. Its area means nothing, as it changes with the order of the

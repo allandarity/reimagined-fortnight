@@ -44,7 +44,7 @@ export function RoutineList({ current, earlier, nextId, plan, picked, onPick }: 
         type="button"
         aria-pressed={key === picked}
         onClick={() => onPick(key)}
-        className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-well aria-pressed:bg-accent/12"
+        className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-well aria-pressed:picked"
       >
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{name}</span>
@@ -95,7 +95,7 @@ export function RoutinePanel({ routine, nextId, plan }: { routine: Routine; next
         .filter(Boolean)
         .join(', ')}
       actions={
-        routine.id === nextId && <strong className="rounded bg-accent/15 px-2 py-0.5 text-sm font-semibold">Next up</strong>
+        routine.id === nextId && <strong className="rounded bg-next text-next-ink px-2 py-0.5 text-sm font-semibold">Next up</strong>
       }
     >
       <VolumeLine volumes={routine.volumesKg} />

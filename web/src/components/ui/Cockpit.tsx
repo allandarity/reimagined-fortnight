@@ -53,7 +53,7 @@ export function Cockpit({ label, tiles }: { label: string; tiles: (Tile | false 
               pick(tile.key)
               bringUp(panel.current)
             }}
-            className="flex min-w-0 flex-col rounded-xl bg-card px-3.5 py-3 text-left ring-line hover:ring-1 aria-selected:ring-2 aria-selected:ring-accent"
+            className="flex min-w-0 flex-col rounded-xl bg-card px-3.5 py-3 text-left ring-line hover:ring-1 aria-selected:picked"
           >
             <span className="text-sm text-muted">{tile.label}</span>
             <span className="flex w-full items-center justify-between gap-2">

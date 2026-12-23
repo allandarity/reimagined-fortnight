@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 
 const looks = {
-  primary: 'bg-action text-white hover:bg-action-hover',
+  primary: 'bg-action text-action-ink hover:bg-action-hover',
   quiet: 'border border-line bg-card text-ink hover:border-muted',
   danger: 'bg-danger text-white hover:opacity-90',
 }

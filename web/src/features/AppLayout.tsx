@@ -12,9 +12,9 @@ import {
 } from 'lucide-react'
 import { useLayoutEffect } from 'react'
 import { Popover } from '../components/ui/Popover'
+import { Logo } from './Logo'
 import { PersonBanner } from './PersonBanner'
 import { UserMenu } from './UserMenu'
-import { useVersion } from './Versions'
 
 // From the whole week down to one exercise, then what cuts across them
 const pages = [
@@ -33,7 +33,7 @@ const morePages = [
 type PageLink = (typeof pages | typeof morePages)[number]
 
 const tab =
-  'flex flex-col items-center gap-0.5 rounded-lg px-2.5 py-2 text-xs font-medium text-muted hover:text-ink aria-[current=page]:text-ink md:text-side-muted md:hover:text-side-ink md:aria-[current=page]:bg-side-well md:aria-[current=page]:text-side-ink lg:flex-row lg:gap-3 lg:px-3 lg:text-sm'
+  'flex flex-col items-center gap-0.5 rounded-lg px-2.5 py-2 text-xs font-medium text-muted md:outline-side-ink hover:text-ink aria-[current=page]:text-ink md:text-side-muted md:hover:text-side-ink md:aria-[current=page]:bg-on md:aria-[current=page]:text-on-ink lg:flex-row lg:gap-3 lg:px-3 lg:text-sm'
 
 function Tab({ to, label, icon: Icon, className = '' }: PageLink & { className?: string }) {
   return (
@@ -44,34 +44,17 @@ function Tab({ to, label, icon: Icon, className = '' }: PageLink & { className?:
   )
 }
 
-/** The same plate as the icon of the browser tab, which can't take the colour of the menu. */
-const Logo = () => (
-  <svg aria-hidden viewBox="0 0 32 32" className="size-6 shrink-0">
-    <circle cx={16} cy={16} r={15} fill="var(--logo, #1b64be)" />
-    <circle cx={16} cy={16} r={9.5} fill="none" stroke="var(--logo-ring, #fff)" strokeWidth={2} />
-    <circle cx={16} cy={16} r={3} fill="var(--logo-ring, #fff)" />
-  </svg>
-)
-
-const colours = [
-  { value: 'blue', label: 'Blue' },
-  { value: 'cobalt', label: 'Cobalt' },
-  { value: 'volt', label: 'Volt' },
-  { value: 'plates', label: 'Plates' },
-] as const
-
 export function AppLayout() {
-  const [scheme, colourSwitch] = useVersion('colours', colours)
-  // On the root, as menus and dialogs are drawn outside of the app
   const page = useLocation().pathname.split('/')[1]
+  // Plates has a colour for every page. On the root, as menus and dialogs are drawn outside of the app
   useLayoutEffect(() => {
-    Object.assign(document.documentElement.dataset, { colours: scheme, page })
-  }, [scheme, page])
+    document.documentElement.dataset.page = page
+  }, [page])
   return (
     <div className="max-md:pb-20 md:grid md:min-h-dvh md:grid-cols-[5.5rem_minmax(0,1fr)] lg:grid-cols-[13rem_minmax(0,1fr)]">
-      <header className="flex items-center gap-4 bg-side px-4 text-side-ink max-md:h-14 md:sticky md:top-0 md:h-dvh md:flex-col md:items-stretch md:gap-6 md:overflow-y-auto md:p-3">
-        <Link to="/" className="flex items-center gap-2 font-bold whitespace-nowrap [font-stretch:112%] md:justify-center md:px-2 md:pt-2 lg:justify-start">
-          <Logo />
+      <header className="flex items-center gap-4 bg-side transition-colors duration-250 px-4 text-side-ink max-md:h-14 md:sticky md:top-0 md:h-dvh md:flex-col md:items-stretch md:gap-6 md:overflow-y-auto md:p-3">
+        <Link to="/" className="flex items-center outline-side-ink gap-2 font-bold whitespace-nowrap [font-stretch:112%] md:justify-center md:px-2 md:pt-2 lg:justify-start">
+          <Logo className="size-6 text-side-ink [--ring:var(--side)]" />
           <span className="md:max-lg:sr-only">Gym Dashboard</span>
         </Link>
         {/* Along the bottom on a phone, where a thumb can reach it between sets */}
@@ -117,7 +100,7 @@ export function AppLayout() {
           <Link
             to="/upload"
             search={{ person: undefined }}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-side-well px-3 py-2 text-sm font-semibold hover:bg-action hover:text-white"
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-side-well outline-side-ink px-3 py-2 text-sm font-semibold hover:bg-on hover:text-on-ink"
           >
             <Upload aria-hidden className="size-4" />
             <span className="md:max-lg:sr-only">Upload</span>
@@ -128,7 +111,6 @@ export function AppLayout() {
       <div className="min-w-0">
         <PersonBanner />
         <main className="mx-auto flex max-w-[90rem] flex-col gap-4 px-4 py-4 sm:px-6 sm:py-5">
-          {colourSwitch}
           <Outlet />
         </main>
       </div>

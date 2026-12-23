@@ -17,10 +17,23 @@ dig where one of them asks for it.
    they come first.
 5. **Cards next to each other are as high as each other** when they are of the same kind, like the next target and what to improve.
 6. **A row opens for the rest** (`PlanRows`). Closed it has what to do and the volume to beat.
-7. **The page is darker than its panels**, so they need no borders. Blue is for what is picked and what went well.
+7. **The page is darker than its panels**, so they need no borders.
 8. **How to read something is behind a question mark** (`help`). A `note` is for a fact about your own numbers.
+9. **Colour goes on whole surfaces**, and always means the same: the menu, the page you are on, what you picked (`picked`) and what to do
+   next (`next-up`). Nothing else gets a filled colour, or these stop standing out.
 
 What you picked is in the address (`?view=`), so the back button, a refresh and a link keep it.
+
+## The colours
+
+People choose in the account menu, and the browser remembers it. Both are in `web/src/colours.css`, each for light and dark.
+
+- **Volt**, the one you start with: acid lime and black. Lime is the menu and what to do next, black is what you picked.
+- **Plates**: the menu, the page and what you picked have the colour of a competition plate, so you know where you are. Blue is the week and
+  muscles, green workouts and weight, yellow exercises and friends, red routines. What to do next is black, and white in dark mode.
+  Charts don't take the colour of the page, as red would then no longer mean worse.
+
+Tints of one dark design were tried first and were too much alike. They are not blended into one, as a colour would then mean two things.
 
 ## Where things went
 

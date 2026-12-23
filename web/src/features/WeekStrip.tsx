@@ -35,7 +35,7 @@ export function WeekStrip({ start, workouts, current }: Props) {
                   to="/workouts/$id"
                   params={{ id: workout.id }}
                   aria-current={workout.id === current ? 'page' : undefined}
-                  className="flex flex-1 flex-col rounded-xl bg-card px-3 py-2 text-sm ring-line hover:ring-1 max-md:flex-row max-md:items-baseline max-md:gap-x-3 max-md:py-2 aria-[current=page]:ring-2 aria-[current=page]:ring-accent"
+                  className="flex flex-1 flex-col rounded-xl bg-card px-3 py-2 text-sm ring-line hover:ring-1 max-md:flex-row max-md:items-baseline max-md:gap-x-3 max-md:py-2 aria-[current=page]:picked"
                 >
                   <span className="min-w-0 truncate font-medium max-md:flex-1">{workoutName(workout)}</span>
                   <span className="text-muted">{workout.workingSets} sets</span>

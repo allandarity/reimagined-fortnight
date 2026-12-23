@@ -127,7 +127,7 @@ function OneAtATime({ review, exercise, onExercise }: { review: WorkoutReview } 
   const index = exercises.findIndex((reviewed) => reviewed.exercise.id === exercise)
   const reviewed: ReviewedExercise | undefined = exercises[index]
   const item =
-    'flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-well aria-[current=true]:bg-accent/12 aria-[current=true]:font-semibold max-lg:w-auto max-lg:whitespace-nowrap'
+    'flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-well aria-[current=true]:picked aria-[current=true]:font-semibold max-lg:w-auto max-lg:whitespace-nowrap'
   const step = (to: ReviewedExercise | undefined, label: string) =>
     to && (
       <Button onClick={() => onExercise(to.exercise.id)} className="min-w-0">

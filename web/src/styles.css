@@ -1,64 +1,6 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/archivo/wdth.css';
-
-/* The chart colours are checked for colour blindness and contrast on these surfaces. See docs/research.md. */
-:root {
-  color-scheme: light;
-  --page: #eaeef3;
-  --side: #131922;
-  --side-ink: #eef1f5;
-  --side-muted: #a3aebc;
-  --side-well: #263140;
-  --card: #ffffff;
-  --well: #f1f4f8;
-  --line: #dfe3e8;
-  --ink: #15181c;
-  --muted: #5a626d;
-  --accent: #257de0;
-  --other: #c2571a;
-  --action: #1b64be;
-  --action-hover: #1757ac;
-  --down: #ec4647;
-  --danger: #c5292b;
-  --level: #aab1bb;
-  --gold: #8f6400;
-  --sets-1: #84b9f3;
-  --sets-2: #519ced;
-  --sets-3: #2370cd;
-  --sets-4: #0f4a96;
-  --on-sets-light: #0b0b0b;
-  --on-sets-dark: #ffffff;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --page: #0c0f13;
-    --side: #14181e;
-    --side-ink: #eceef1;
-    --side-muted: #9ca4af;
-    --side-well: #262d37;
-    --card: #181c22;
-    --well: #232931;
-    --line: #2d343d;
-    --ink: #eceef1;
-    --muted: #9ca4af;
-    --accent: #338ced;
-    --other: #d9772f;
-    --action: #2370cd;
-    --action-hover: #257de0;
-    --down: #eb6263;
-    --danger: #c5292b;
-    --level: #5d6672;
-    --gold: #f2b63c;
-    --sets-1: #1757ac;
-    --sets-2: #257de0;
-    --sets-3: #6aabf1;
-    --sets-4: #b6d5f8;
-    --on-sets-light: #ffffff;
-    --on-sets-dark: #0b0b0b;
-  }
-}
+@import './colours.css';
 
 @theme inline {
   --font-sans: 'Archivo Variable', system-ui, sans-serif;
@@ -68,6 +10,10 @@
   --color-side-ink: var(--side-ink);
   --color-side-muted: var(--side-muted);
   --color-side-well: var(--side-well);
+  --color-on: var(--on);
+  --color-on-ink: var(--on-ink);
+  --color-next: var(--next);
+  --color-next-ink: var(--next-ink);
   --color-well: var(--well);
   --color-line: var(--line);
   --color-ink: var(--ink);
@@ -76,15 +22,41 @@
   --color-other: var(--other);
   --color-action: var(--action);
   --color-action-hover: var(--action-hover);
+  --color-action-ink: var(--action-ink);
   --color-down: var(--down);
   --color-danger: var(--danger);
   --color-level: var(--level);
   --color-gold: var(--gold);
 }
 
+/* What you picked: a tile, a line of a list, the workout on screen. All that is inside changes to colours that show up on it. */
+@utility picked {
+  --card: var(--pick);
+  --ink: var(--pick-ink);
+  --muted: var(--pick-muted);
+  --accent: var(--pick-accent);
+  --level: var(--pick-level);
+  --down: var(--pick-down);
+  background-color: var(--pick);
+  color: var(--pick-ink);
+  box-shadow: none;
+  /* The focus ring goes inside, as outside of it there is no colour that shows up in both schemes */
+  outline-color: var(--pick-ink);
+  outline-offset: -4px;
+}
+
+/* What to do next time. */
+@utility next-up {
+  --ink: var(--next-ink);
+  --muted: var(--next-muted);
+  --accent: var(--next-accent);
+  background-color: var(--next);
+  color: var(--next-ink);
+}
+
 @layer base {
   body {
-    @apply bg-page font-sans text-ink antialiased;
+    @apply bg-page font-sans text-ink antialiased transition-colors duration-250;
   }
   h1,
   h2 {
