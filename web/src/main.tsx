@@ -9,6 +9,7 @@ import { accessToken, returnAddress, userManager } from './auth'
 import { SignInGate } from './features/SignInGate'
 import { router } from './router'
 import './styles.css'
+import './colours-to-try.css'
 
 client.setConfig({ auth: accessToken })
 

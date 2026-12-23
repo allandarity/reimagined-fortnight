@@ -10,9 +10,11 @@ import {
   Upload,
   Users,
 } from 'lucide-react'
+import { useLayoutEffect } from 'react'
 import { Popover } from '../components/ui/Popover'
 import { PersonBanner } from './PersonBanner'
 import { UserMenu } from './UserMenu'
+import { useVersion } from './Versions'
 
 // From the whole week down to one exercise, then what cuts across them
 const pages = [
@@ -42,7 +44,19 @@ function Tab({ to, label, icon: Icon, className = '' }: PageLink & { className?:
   )
 }
 
+const colours = [
+  { value: 'blue', label: 'Blue' },
+  { value: 'daylight', label: 'Daylight' },
+  { value: 'pine', label: 'Pine' },
+  { value: 'plum', label: 'Plum' },
+] as const
+
 export function AppLayout() {
+  const [scheme, colourSwitch] = useVersion('colours', colours)
+  // On the root, as menus and dialogs are drawn outside of the app
+  useLayoutEffect(() => {
+    document.documentElement.dataset.colours = scheme
+  }, [scheme])
   return (
     <div className="max-md:pb-20 md:grid md:min-h-dvh md:grid-cols-[5.5rem_minmax(0,1fr)] lg:grid-cols-[13rem_minmax(0,1fr)]">
       <header className="flex items-center gap-4 bg-side px-4 text-side-ink max-md:h-14 md:sticky md:top-0 md:h-dvh md:flex-col md:items-stretch md:gap-6 md:overflow-y-auto md:p-3">
@@ -104,6 +118,7 @@ export function AppLayout() {
       <div className="min-w-0">
         <PersonBanner />
         <main className="mx-auto flex max-w-[90rem] flex-col gap-4 px-4 py-4 sm:px-6 sm:py-5">
+          {colourSwitch}
           <Outlet />
         </main>
       </div>

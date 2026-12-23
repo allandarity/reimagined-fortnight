@@ -1,0 +1,120 @@
+/*
+ * Colour schemes to try, picked with the switcher in AppLayout. Checked for contrast and colour blindness like the ones in
+ * styles.css. When one is chosen, move it there and delete this file, the switcher and the others.
+ */
+
+/* Green on warm paper. */
+:root[data-colours='pine'] {
+  --page: #efeee8;
+  --side: #081d15;
+  --side-ink: #ebf3ef;
+  --side-muted: #97b5a7;
+  --side-well: #14382a;
+  --card: #ffffff;
+  --well: #f5f4ef;
+  --line: #e4e3dd;
+  --ink: #191813;
+  --muted: #656155;
+  --level: #b3b0a5;
+  --sets-1: #81c5af;
+  --sets-2: #45ae91;
+  --sets-3: #07856a;
+  --sets-4: #005b48;
+  --action: #037860;
+  --action-hover: #006a54;
+  --accent: #0b8f78;
+  --down: #e2512f;
+  --other: #7a4fc4;
+  --gold: #8f6400;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-colours='pine'] {
+    --page: #0b100e;
+    --side: #0e1b15;
+    --side-ink: #eaf0ed;
+    --side-muted: #93a99f;
+    --side-well: #1c3228;
+    --card: #161e1a;
+    --well: #212b26;
+    --line: #2b3731;
+    --ink: #ebefed;
+    --muted: #99a7a0;
+    --level: #5a6962;
+    --sets-1: #006a54;
+    --sets-2: #039376;
+    --sets-3: #65baa0;
+    --sets-4: #b5dcce;
+    --action: #07856a;
+    --action-hover: #039376;
+    --accent: #1fa98f;
+    --down: #ef6f4f;
+    --other: #9a7ae8;
+    --gold: #f2b63c;
+  }
+}
+
+/* Violet. */
+:root[data-colours='plum'] {
+  --page: #eeedf3;
+  --side: #1a142b;
+  --side-ink: #f1eff9;
+  --side-muted: #afa7cb;
+  --side-well: #33284f;
+  --card: #ffffff;
+  --well: #f4f3f8;
+  --line: #e3e2e8;
+  --ink: #18171c;
+  --muted: #625f6d;
+  --level: #b1aebb;
+  --sets-1: #b3aaf1;
+  --sets-2: #9887e9;
+  --sets-3: #735bc8;
+  --sets-4: #4f3a91;
+  --action: #6850b9;
+  --action-hover: #5c45a7;
+  --accent: #7c54dd;
+  --down: #e8513c;
+  --other: #0b8f78;
+  --gold: #8f6400;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-colours='plum'] {
+    --page: #0f0e13;
+    --side: #191524;
+    --side-ink: #eeedf4;
+    --side-muted: #a59fbb;
+    --side-well: #2e2841;
+    --card: #1c1a22;
+    --well: #292731;
+    --line: #34313d;
+    --ink: #eeedf1;
+    --muted: #a4a1af;
+    --level: #666372;
+    --sets-1: #5c45a7;
+    --sets-2: #7f66db;
+    --sets-3: #a699ee;
+    --sets-4: #d0ccf7;
+    --action: #735bc8;
+    --action-hover: #7f66db;
+    --accent: #9176f2;
+    --down: #ef6f5a;
+    --other: #1fa98f;
+    --gold: #f2b63c;
+  }
+}
+
+/* The blue one with a light menu. */
+:root[data-colours='daylight'] {
+  --side: #ffffff;
+  --side-ink: #15181c;
+  --side-muted: #5a626d;
+  --side-well: #e4eefb;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-colours='daylight'] {
+    --side: #0c0f13;
+    --side-ink: #eceef1;
+    --side-muted: #9ca4af;
+    --side-well: #1b2a3d;
+  }
+}
