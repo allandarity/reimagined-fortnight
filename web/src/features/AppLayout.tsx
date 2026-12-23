@@ -1,4 +1,4 @@
-import { Link, Outlet } from '@tanstack/react-router'
+import { Link, Outlet, useLocation } from '@tanstack/react-router'
 import {
   CalendarDays,
   ChartNoAxesColumn,
@@ -44,24 +44,34 @@ function Tab({ to, label, icon: Icon, className = '' }: PageLink & { className?:
   )
 }
 
+/** The same plate as the icon of the browser tab, which can't take the colour of the menu. */
+const Logo = () => (
+  <svg aria-hidden viewBox="0 0 32 32" className="size-6 shrink-0">
+    <circle cx={16} cy={16} r={15} fill="var(--logo, #1b64be)" />
+    <circle cx={16} cy={16} r={9.5} fill="none" stroke="var(--logo-ring, #fff)" strokeWidth={2} />
+    <circle cx={16} cy={16} r={3} fill="var(--logo-ring, #fff)" />
+  </svg>
+)
+
 const colours = [
   { value: 'blue', label: 'Blue' },
-  { value: 'daylight', label: 'Daylight' },
-  { value: 'pine', label: 'Pine' },
-  { value: 'plum', label: 'Plum' },
+  { value: 'cobalt', label: 'Cobalt' },
+  { value: 'volt', label: 'Volt' },
+  { value: 'plates', label: 'Plates' },
 ] as const
 
 export function AppLayout() {
   const [scheme, colourSwitch] = useVersion('colours', colours)
   // On the root, as menus and dialogs are drawn outside of the app
+  const page = useLocation().pathname.split('/')[1]
   useLayoutEffect(() => {
-    document.documentElement.dataset.colours = scheme
-  }, [scheme])
+    Object.assign(document.documentElement.dataset, { colours: scheme, page })
+  }, [scheme, page])
   return (
     <div className="max-md:pb-20 md:grid md:min-h-dvh md:grid-cols-[5.5rem_minmax(0,1fr)] lg:grid-cols-[13rem_minmax(0,1fr)]">
       <header className="flex items-center gap-4 bg-side px-4 text-side-ink max-md:h-14 md:sticky md:top-0 md:h-dvh md:flex-col md:items-stretch md:gap-6 md:overflow-y-auto md:p-3">
         <Link to="/" className="flex items-center gap-2 font-bold whitespace-nowrap [font-stretch:112%] md:justify-center md:px-2 md:pt-2 lg:justify-start">
-          <img src="/plate.svg" alt="" className="size-6" />
+          <Logo />
           <span className="md:max-lg:sr-only">Gym Dashboard</span>
         </Link>
         {/* Along the bottom on a phone, where a thumb can reach it between sets */}
