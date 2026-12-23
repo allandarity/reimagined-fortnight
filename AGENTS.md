@@ -62,6 +62,8 @@ Hevy CSV ─> HevyCsvParser ─> ImportWorkouts ─> Postgres (sets as logged)
 | Tips on a page | `web/src/features/Improve.tsx`, the card all pages share |
 | How a page is laid out | [docs/design.md](docs/design.md), then `Cockpit`, `Browse` and `WithRail` in `web/src/components/ui/Cockpit.tsx` |
 | Colours, and the setting for them | `web/src/colours.css` and `web/src/features/Colours.tsx` |
+| A setting | The account menu, `web/src/features/UserMenu.tsx`. In the database when it has to be the same everywhere (photo day), otherwise in the browser (colours) |
+| A reminder | `web/src/features/Reminder.tsx`, and `web/src/lib/skip.ts` for putting one off, which only that browser remembers |
 | Numbers, dates and names as text | `web/src/lib/format.ts` and `dates.ts` |
 
 ### The backend, by topic
@@ -162,6 +164,8 @@ Still open: whether to optimise for size or strength, as the app doesn't know th
 
 - **Move fast and react to feedback.** The owner judges by using the running app.
 - **Every round gets its own branch off `master`.** Merging and pushing are the owner's call.
+- **A commit message says what changed**, not why or how it came about: a short subject such as "Add progress photos", then a
+  bullet per change. No `Co-Authored-By` line.
 - **When a layout could go several ways**, build them behind `useVersion` (`web/src/features/Versions.tsx`), let the owner
   pick, then delete the others.
 - **A new training rule needs a reason**: research, or a pattern in real data. Write it in `docs/research.md` with its limits, and
@@ -189,6 +193,11 @@ npm --prefix web run typecheck
 
 Check whether `make dev` is already running before starting it, as the ports are fixed. It picks up changes to Java and to the
 contract by itself, in about ten seconds. When something doesn't show up, look in `logs/reload.log` for a compile error.
+Stopping it leaves Postgres and Keycloak running. `make down` stops those too, and keeps the data.
+
+**When tests or a browser time out, look at `free -m` before looking for a bug.** With memory and swap full, web tests that take
+thirty seconds didn't finish in a minute. Run them in parts then, one after the other: `npx vitest run --shard=1/2 --maxWorkers=1`
+in `web`, then `2/2`. Don't run the api tests and a browser at the same time.
 
 Tests have their own shorthand: `Shorthand` writes down sets, sessions and whole logs, `GymApiTest` goes through the whole api
 as a new user each time, and `renderPage` with `web/src/test/fixtures.ts` renders a page against a fake server that fails on
@@ -217,6 +226,8 @@ Playwright is not a dependency, so install it outside the repository (`npm i pla
 - **Keycloak only sends people back to port 5173.** To look at a second checkout next to a running `make dev`, start only its web
   app with `WEB_PORT=5174 node node_modules/vite/bin/vite.js` in `web`, and Chromium with
   `--host-resolver-rules=MAP localhost:5173 127.0.0.1:5174`. It uses the api that is already running, unless `API_PORT` says otherwise.
+  A build loads faster and takes less memory: `npx vite build --outDir <dir>`, then
+  `npx vite preview --outDir <dir> --port 5174 --strictPort`.
 - **Fake what the running api doesn't have yet** with `page.route('**/api/v1/…')`, before the first page loads. An answer that came
   earlier, also a 404, is kept.
 - **A git worktree has no `node_modules`.** `cp -r --reflink=auto` from the main checkout is quicker than installing, for
