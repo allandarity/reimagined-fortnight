@@ -14,10 +14,10 @@ import { LiftLink } from '../features/LiftLink'
 import { LiftPanel } from '../features/LiftPanel'
 import { byMuscle, LiftList, LiftsOnAMap, MuscleCard, MuscleList, MuscleTable } from '../features/LiftViews'
 import { NoTraining } from '../features/NoTraining'
-import { formatDay } from '../lib/dates'
+import { formatDay, type Range } from '../lib/dates'
 import { formatEstimate, formatWeight, formatWhole, muscleName, muscles } from '../lib/format'
 import { usePerson } from '../lib/person'
-import { useView, useWide } from '../lib/view'
+import { useWide } from '../lib/view'
 
 const views = [
   { value: 'current', label: 'Current' },
@@ -43,6 +43,10 @@ export interface LiftFilters {
   show?: LiftView
   as?: LiftDisplay
   muscle?: MuscleGroup
+  /** The one beside the list. */
+  lift?: string
+  /** How far back its charts go. */
+  range?: Range
 }
 
 interface Props {
@@ -84,8 +88,8 @@ export function ExercisesPage({ filters, onFilters }: Props) {
           search={search}
           trend={trendOf[show]}
           as={as}
-          muscle={filters.muscle}
-          onMuscle={(muscle) => onFilters({ ...filters, muscle })}
+          filters={filters}
+          onFilters={onFilters}
         />
       )}
     </>
@@ -104,18 +108,18 @@ function StuckLifts({ muscle }: { muscle?: MuscleGroup }) {
   return <Improve title={muscle && `What to improve for ${muscleName(muscle).toLowerCase()}`} tips={liftTips(about)} />
 }
 
-interface CurrentProps {
+interface CurrentProps extends Props {
   search: string
   trend?: Trend
   as: LiftDisplay
-  muscle?: MuscleGroup
-  onMuscle: (muscle?: MuscleGroup) => void
 }
 
-function CurrentLifts({ search, trend, as, muscle, onMuscle }: CurrentProps) {
+function CurrentLifts({ search, trend, as, filters, onFilters }: CurrentProps) {
+  const { muscle, range = '6m' } = filters
+  const onMuscle = (picked?: MuscleGroup) => onFilters({ ...filters, muscle: picked, lift: undefined })
+  const onLift = (id: string) => onFilters({ ...filters, lift: id })
   const { muscles: history } = useImprovements()
   const wide = useWide()
-  const [view, onLift] = useView()
   const lifts = useQuery(listLiftsOptions({ query: { person: usePerson() } }))
   return (
     <QueryView query={lifts}>
@@ -158,7 +162,7 @@ function CurrentLifts({ search, trend, as, muscle, onMuscle }: CurrentProps) {
             </>
           )
         }
-        const lift = shown.find(({ exercise }) => exercise.id === view)
+        const lift = shown.find(({ exercise }) => exercise.id === filters.lift)
         return (
           <Browse
             label="Muscles"
@@ -167,7 +171,12 @@ function CurrentLifts({ search, trend, as, muscle, onMuscle }: CurrentProps) {
             }
           >
             {lift ? (
-              <LiftPanel key={lift.exercise.id} lift={lift} />
+              <LiftPanel
+                key={lift.exercise.id}
+                lift={lift}
+                range={range}
+                onRange={(value) => onFilters({ ...filters, range: value })}
+              />
             ) : (
               <>
                 <StuckLifts muscle={muscle} />

@@ -50,6 +50,8 @@ const exercisesRoute = createRoute({
     ...(isLiftView(search.show) && { show: search.show }),
     ...(isLiftDisplay(search.as) && { as: search.as }),
     ...(isMuscle(search.muscle) && { muscle: search.muscle }),
+    ...(isId(search.lift) && { lift: search.lift }),
+    ...(isRange(search.range) && { range: search.range }),
   }),
   component: function Exercises() {
     const navigate = exercisesRoute.useNavigate()

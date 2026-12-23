@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { SlidersHorizontal } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { errorText } from '../api/errors'
 import type { Exercise, MuscleGroup } from '../api/generated'
@@ -9,8 +10,25 @@ import { Dialog } from '../components/ui/Dialog'
 import { Field, Input, Select } from '../components/ui/Field'
 import { ErrorNotice } from '../components/ui/Notice'
 import { muscleName, muscles } from '../lib/format'
+import { usePerson } from '../lib/person'
 
-export function ExerciseSettings({ exercise, onClose }: { exercise: Exercise; onClose: () => void }) {
+/** Only for your own exercises. */
+export function SettingsButton({ exercise }: { exercise: Exercise }) {
+  const person = usePerson()
+  const [editing, setEditing] = useState(false)
+  if (person) return null
+  return (
+    <>
+      <Button onClick={() => setEditing(true)}>
+        <SlidersHorizontal aria-hidden className="size-4" />
+        Muscles and reps
+      </Button>
+      {editing && <ExerciseSettings exercise={exercise} onClose={() => setEditing(false)} />}
+    </>
+  )
+}
+
+function ExerciseSettings({ exercise, onClose }: { exercise: Exercise; onClose: () => void }) {
   const queryClient = useQueryClient()
   const [primary, setPrimary] = useState(exercise.primaryMuscle)
   const [secondary, setSecondary] = useState(exercise.secondaryMuscles)

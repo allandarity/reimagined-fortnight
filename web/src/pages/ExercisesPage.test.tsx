@@ -9,6 +9,26 @@ const server = {
   'GET /progress/lifts': () => [stuckPress, lifts[1]],
   'GET /progress/muscles?weeks=13': () => muscleHistory,
 }
+const withSquat = {
+  ...server,
+  [`GET /exercises/${squat.id}`]: () => ({
+    exercise: { ...squat, secondaryMuscles: [], customMuscles: false, sessions: 1, workingSets: 1, lastTrained: '2026-12-15', heaviestKg: 100 },
+    status: lifts[1],
+    sessions: [
+      {
+        workoutId: '77777777-7777-4777-8777-777777777777',
+        startedAt: '2026-12-15T10:00:00',
+        volumeKg: 1000,
+        workingSets: 1,
+        reps: 10,
+        e1rmKg: 133,
+        sets: [{ type: 'NORMAL', weightKg: 100, reps: 10 }],
+      },
+    ],
+    records: [],
+    repBests: [],
+  }),
+}
 const page = (filters: LiftFilters = {}, onFilters = vi.fn()) => <ExercisesPage filters={filters} onFilters={onFilters} />
 
 it('says what to try with the lifts that are stuck, each with its own numbers', async () => {
@@ -39,16 +59,25 @@ it('goes from all muscles to one, and keeps the other filters', async () => {
   expect(within(muscles).getByRole('button', { name: 'All muscles' })).toBeVisible()
 })
 
-it('shows the lift you pick beside the list', async () => {
-  renderPage(page(), {
-    ...server,
-    [`GET /exercises/${squat.id}`]: () => ({ exercise: { ...squat, secondaryMuscles: [] }, sessions: [], records: [], repBests: [] }),
-  })
+it('leaves a lift when you pick a muscle', async () => {
+  const onFilters = vi.fn()
+  renderPage(page({ lift: squat.id }, onFilters), withSquat)
+  const muscles = await screen.findByRole('navigation', { name: 'Muscles' })
+  await userEvent.click(within(muscles).getByRole('button', { name: /^Shoulders/ }))
+  expect(onFilters).toHaveBeenCalledWith({ muscle: 'SHOULDERS', lift: undefined })
+})
+
+it('has everything about the lift you pick beside the list', async () => {
+  const onFilters = vi.fn()
+  renderPage(page({ lift: squat.id }, onFilters), withSquat)
   const list = await screen.findByRole('list', { name: 'Lifts for quads' })
-  expect(list).toHaveTextContent('Squat (Barbell)')
   await userEvent.click(within(list).getByRole('button', { name: /^Squat/ }))
-  expect(await screen.findByRole('link', { name: 'Everything about it' })).toHaveAttribute('href', `/exercises/${squat.id}`)
+  expect(onFilters).toHaveBeenCalledWith({ lift: squat.id })
+  expect(screen.getByRole('heading', { name: 'Squat (Barbell)' })).toBeVisible()
   expect(screen.getByText('102.5 kg × 8, 8')).toBeVisible()
+  expect(await screen.findByRole('tab', { name: /^Volume a week/ })).toBeVisible()
+  await userEvent.click(screen.getByRole('tab', { name: /^Sessions/ }))
+  expect(await screen.findByRole('table', { name: 'Sessions, newest first' })).toHaveTextContent('100 kg × 10')
   // The list stays as it was
   expect(screen.getByRole('list', { name: 'Lifts for shoulders' })).toBeVisible()
 })
