@@ -124,6 +124,23 @@ Tests have their own shorthand: `Training` writes down sets and sessions for dom
 as a new user each time, and `renderPage` with `web/src/test/fixtures.ts` renders a page against a fake server that fails on
 requests it doesn't know.
 
+### Looking at it in a browser
+
+Playwright is not a dependency, so install it outside the repository (`npm i playwright`, then
+`npx playwright install chromium-headless-shell`).
+
+- **Use an account of your own**, made with "Create an account" on the first page. Email addresses aren't checked. The other
+  accounts are the owner's.
+- **Sign in once, then move around inside the app**: `history.pushState(null, '', path)` followed by
+  `dispatchEvent(new PopStateEvent('popstate'))`. A reload fetches every module again from the dev server, and a few at the same
+  time take longer than a minute. Moving inside the app does all pages in fifteen seconds.
+- **Tokens are in `sessionStorage`**, which `storageState` of Playwright does not keep.
+- **Keycloak only sends people back to port 5173.** To look at a second checkout next to a running `make dev`, start only its web
+  app with `WEB_PORT=5174 node node_modules/vite/bin/vite.js` in `web`, and Chromium with
+  `--host-resolver-rules=MAP localhost:5173 127.0.0.1:5174`. It uses the api that is already running, unless `API_PORT` says otherwise.
+- **A git worktree has no `node_modules`.** `cp -r --reflink=auto` from the main checkout is quicker than installing, for
+  `web/node_modules` and `web/codegen/node_modules`.
+
 ## What tends to go wrong
 
 - **Java 25 is required**, and the machine's default may be older. `make` picks the one from `.sdkmanrc`, a bare `mvn` doesn't.
