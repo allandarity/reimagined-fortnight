@@ -27,8 +27,9 @@ it('notices a dip over several workouts, not one bad day', () => {
   expect(keys(run([...steady.slice(5), 4, 3, 4, 4, 3]))).toEqual(['dip'])
 })
 
-it('notices when every set goes to the limit', () => {
-  expect(keys(run(steady, () => ({ averageRpe: 9.8 })))).toEqual(['effort'])
+it('notices tens that had a rep left, once that happens often', () => {
+  expect(keys(run(steady, () => ({ allOutTested: 4, allOutSpare: 0 })))).toEqual([])
+  expect(keys(run(steady, () => ({ allOutTested: 4, allOutSpare: 1 })))).toEqual(['effort'])
 })
 
 it('points at the routine that goes clearly worse than the best', () => {

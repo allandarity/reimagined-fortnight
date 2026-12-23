@@ -11,6 +11,7 @@ import {
 } from '../api/generated/@tanstack/react-query.gen'
 import { Button, buttonLook } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
+import { Choice } from '../components/ui/Choice'
 import { Crumbs } from '../components/ui/Crumbs'
 import { ErrorNotice } from '../components/ui/Notice'
 import { PageHeader } from '../components/ui/PageHeader'
@@ -21,6 +22,7 @@ import { Improve, liftTips, useImprovements } from '../features/Improve'
 import { LiftLink } from '../features/LiftLink'
 import { PlanTable } from '../features/PlanTable'
 import { RoutineEditor } from '../features/RoutineEditor'
+import { VolumeChange } from '../features/VolumeAgainst'
 import { WorkoutHistory } from '../features/WorkoutHistory'
 import { formatDay, formatShortDay } from '../lib/dates'
 import { formatDuration, formatVolume, formatWhole } from '../lib/format'
@@ -116,7 +118,16 @@ function Routine({ detail, onGone }: { detail: RoutineDetail; onGone: () => void
               />
               <Stat label="Duration" value={formatDuration(Math.round(mean(recent.map((each) => each.minutes))))} />
               <Stat label="Working sets" value={formatWhole(mean(recent.map((each) => each.workingSets)))} />
-              <Stat label="Volume" value={formatVolume(mean(recent.map((each) => each.volumeKg)))} />
+              <Stat
+                label="Volume"
+                value={formatVolume(mean(recent.map((each) => each.volumeKg)))}
+                context={
+                  <>
+                    last time {formatVolume(recent.at(-1)!.volumeKg)}{' '}
+                    <VolumeChange now={recent.at(-1)!.volumeKg} before={mean(recent.map((each) => each.volumeKg))} />
+                  </>
+                }
+              />
             </StatRow>
           </Card>
           <Section
@@ -148,22 +159,40 @@ function Routine({ detail, onGone }: { detail: RoutineDetail; onGone: () => void
   )
 }
 
+const measures = [
+  { value: 'volume', label: 'Volume' },
+  { value: 'sets', label: 'Sets' },
+] as const
+type Measure = (typeof measures)[number]['value']
+
+/** Volumes differ too much between exercises for one scale, so each row is shaded against its own best. */
+function shade(row: RoutineDetail['attendance'][number], index: number, measure: Measure) {
+  if (measure === 'sets') return row.sets[index]!
+  const share = row.volumesKg[index]! / Math.max(...row.volumesKg)
+  return share >= 0.95 ? 4 : share >= 0.8 ? 3 : 2
+}
+
 const fill = (sets: number) => (sets >= 4 ? 'var(--sets-4)' : sets === 3 ? 'var(--sets-3)' : 'var(--sets-2)')
 const ink = (sets: number) => (sets >= 3 ? 'var(--on-sets-dark)' : '#0b0b0b')
 
 const showLatest = (scroller: HTMLElement | null) => scroller?.scrollTo?.({ left: scroller.scrollWidth })
 
-/** What is always done, what gets skipped and what came or went. */
+/** What is always done, what gets skipped, what came or went, and how much of it. */
 function Attendance({ detail }: { detail: RoutineDetail }) {
+  const [measure, setMeasure] = useState<Measure>('volume')
   const workouts = detail.workouts.slice(-12)
   const times = (row: RoutineDetail['attendance'][number]) => row.sets.filter((sets) => sets > 0).length
   const often = detail.attendance.filter((row) => row.planned || times(row) > 1)
   const once = detail.attendance.filter((row) => !often.includes(row))
   return (
-    <Card title="What you actually did" note="Working sets each time. Exercises outside the plan are in grey.">
+    <Card
+      title="What you actually did"
+      note={`${measure === 'volume' ? 'Volume in kg each time, darkest near the most of that exercise.' : 'Working sets each time.'} Exercises outside the plan are in grey.`}
+      actions={<Choice label="Show" options={measures} value={measure} onChange={setMeasure} />}
+    >
       <div ref={showLatest} className="relative overflow-x-auto">
         <table className="text-sm">
-          <caption className="sr-only">Working sets per exercise and workout</caption>
+          <caption className="sr-only">{measure === 'volume' ? 'Volume' : 'Working sets'} per exercise and workout</caption>
           <thead>
             <tr className="text-muted">
               <th scope="col" className="sticky left-0 bg-card pr-3 text-left font-medium">
@@ -187,13 +216,17 @@ function Attendance({ detail }: { detail: RoutineDetail }) {
                 >
                   <LiftLink exercise={row.exercise} />
                 </th>
-                {row.sets.map((sets, index) => (
+                {(measure === 'volume' ? row.volumesKg : row.sets).map((value, index) => (
                   <td key={index} title={formatDay(workouts[index]!.startedAt)} className="p-0.5">
                     <span
-                      className={`flex h-7 items-center justify-center rounded-xs tabular-nums ${sets ? '' : 'bg-well'}`}
-                      style={sets ? { background: fill(sets), color: ink(sets) } : undefined}
+                      className={`flex h-7 items-center justify-center rounded-xs px-1.5 tabular-nums ${value ? '' : 'bg-well'}`}
+                      style={
+                        value
+                          ? { background: fill(shade(row, index, measure)), color: ink(shade(row, index, measure)) }
+                          : undefined
+                      }
                     >
-                      {sets || <span className="sr-only">none</span>}
+                      {value ? formatWhole(value) : <span className="sr-only">none</span>}
                     </span>
                   </td>
                 ))}

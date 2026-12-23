@@ -8,16 +8,19 @@ import { Card } from '../components/ui/Card'
 import { Pair } from '../components/ui/Section'
 import { Stat, StatRow } from '../components/ui/Stat'
 import {
+  doubtAbout,
   formatDecimal,
   formatDuration,
   formatPercent,
   formatSet,
   formatVolume,
+  formatVolumeChange,
   formatWhole,
   muscleName,
 } from '../lib/format'
 import { Improve, liftTips, useImprovements } from './Improve'
 import { LiftLink } from './LiftLink'
+import { VolumeChange } from './VolumeAgainst'
 
 /** A workout as a whole, before going into its exercises. */
 export function WorkoutOverview({ review }: { review: WorkoutReview }) {
@@ -26,6 +29,7 @@ export function WorkoutOverview({ review }: { review: WorkoutReview }) {
   const open = new Set(exercises.filter(({ nextTarget }) => nextTarget).map(({ exercise }) => exercise.id))
   const { lifts } = useImprovements()
   const tips = liftTips(lifts?.filter((lift) => open.has(lift.exercise.id)) ?? [])
+  const before = review.routineHistory.at(-2)
   const changed = exercises.filter(({ comparison }) => comparison.changePercent != null)
   const lifted = exercises.filter(({ comparison }) => comparison.volumeKg > 0)
   const rated = exercises.flatMap(({ exercise, sets }) =>
@@ -41,7 +45,17 @@ export function WorkoutOverview({ review }: { review: WorkoutReview }) {
             context={summary.records > 0 ? `${summary.records} with a personal record` : undefined}
           />
           <Stat label="Working sets" value={formatWhole(summary.workingSets)} context={`${summary.exercises} exercises`} />
-          <Stat label="Volume" value={formatVolume(summary.volumeKg)} />
+          <Stat
+            label="Volume"
+            value={formatVolume(summary.volumeKg)}
+            context={
+              before && (
+                <>
+                  <VolumeChange now={summary.volumeKg} before={before.volumeKg} /> against the last {before.routine?.name ?? 'time'}
+                </>
+              )
+            }
+          />
           <Stat
             label="Duration"
             value={formatDuration(summary.minutes)}
@@ -70,6 +84,7 @@ export function WorkoutOverview({ review }: { review: WorkoutReview }) {
               label: <LiftLink exercise={exercise} />,
               value: comparison.volumeKg,
               usual: comparison.previousVolumeKg ?? undefined,
+              note: comparison.previousVolumeKg ? formatVolumeChange(comparison.volumeKg - comparison.previousVolumeKg) : '',
             }))}
             format={formatVolume}
             valueLabel="This workout"
@@ -86,13 +101,18 @@ export function WorkoutOverview({ review }: { review: WorkoutReview }) {
         {rated.length > 2 && (
           <ChartCard
             title="Effort through the workout"
-            note="The RPE of every set in the order you did them. 10 is nothing left."
+            note={`The RPE of every set in the order you did them. ${
+              summary.allOutSpare > 0
+                ? `${summary.allOutSpare} of ${summary.allOutTested} tens were matched by the next set, so they had a rep left.`
+                : '10 is nothing left.'
+            }`}
             rows={rated}
             rowKey={(_, index) => String(index)}
             columns={[
               { header: 'Exercise', cell: ({ exercise }) => exercise.name },
               { header: 'Set', cell: ({ set }) => formatSet(set) },
               { header: 'RPE', numeric: true, cell: ({ set }) => set.rpe },
+              { header: 'Checked', cell: ({ set }) => doubtAbout(set) },
             ]}
           >
             <Lines

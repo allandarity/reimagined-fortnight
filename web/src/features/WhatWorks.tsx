@@ -3,9 +3,10 @@ import type { WorkoutSummary } from '../api/generated'
 import { Card } from '../components/ui/Card'
 import { Table } from '../components/ui/Table'
 import { addDays, weekStart } from '../lib/dates'
-import { formatDecimal, formatDuration, formatWhole } from '../lib/format'
-import { mean, median } from '../lib/stats'
+import { formatDecimal, formatDuration, formatVolume, formatWhole } from '../lib/format'
+import { mean, median, sum } from '../lib/stats'
 import type { Tip } from './Improve'
+import { VolumeAgainst } from './VolumeAgainst'
 
 const RECENT = 10
 const CURRENT_DAYS = 42
@@ -14,14 +15,16 @@ const HABIT_WEEKS = 8
 const CLEAR_DIFFERENCE = 15
 
 const LATEST = 5
-const ALWAYS_ALL_OUT_RPE = 9.5
+const SETS_TO_TELL = 10
+/** A few happen to everyone. */
+const OFTEN_SPARE = 25
 
 const day = (workout: WorkoutSummary) => workout.startedAt.slice(0, 10)
 
 /** How often lifts beat the time before, over all of these workouts. */
 export function beaten(workouts: WorkoutSummary[]) {
-  const compared = workouts.reduce((sum, workout) => sum + workout.liftsCompared, 0)
-  return compared === 0 ? null : (workouts.reduce((sum, workout) => sum + workout.liftsImproved, 0) / compared) * 100
+  const compared = sum(workouts.map((workout) => workout.liftsCompared))
+  return compared === 0 ? null : (sum(workouts.map((workout) => workout.liftsImproved)) / compared) * 100
 }
 
 /** Each routine in use with its last ten workouts, best going first. */
@@ -55,12 +58,14 @@ export function workoutTips(all: WorkoutSummary[]): Tip[] {
       why: `${formatWhole(latest)}% of the lifts in the last ${LATEST} beat the time before, against ${formatWhole(before)}% in the ${RECENT} before those. Another gym or a bad night explains one of them. If it goes on, take an easier week.`,
     })
   }
-  const rated = all.slice(-RECENT).flatMap((workout) => workout.averageRpe ?? [])
-  if (rated.length > 0 && mean(rated) >= ALWAYS_ALL_OUT_RPE) {
+  const recent = all.slice(-RECENT)
+  const tested = sum(recent.map((workout) => workout.allOutTested))
+  const spare = sum(recent.map((workout) => workout.allOutSpare))
+  if (tested >= SETS_TO_TELL && (spare / tested) * 100 >= OFTEN_SPARE) {
     tips.push({
       key: 'effort',
-      title: 'Leave a rep in the tank more often',
-      why: `Your sets average RPE ${formatDecimal(mean(rated))} and 10 is nothing left. Stopping a rep or two short builds about as much strength, and leaves more for the sets after it.`,
+      title: `${spare} of your last ${tested} tens weren't tens`,
+      why: `That many sets at RPE 10 were matched by the next set, so they had a rep left. Go for it on the first set. Each workout marks which ones.`,
     })
   }
   const inUse = routinesInUse(all)
@@ -94,7 +99,7 @@ export function workoutTips(all: WorkoutSummary[]): Tip[] {
 
 export function RoutineResults({ inUse }: { inUse: InUse[] }) {
   return (
-    <Card title="Which workouts go well" note={`The last ${RECENT} times of each routine in use.`}>
+    <Card title="Which workouts go well" note={`Averages over the last ${RECENT} times of each routine in use, and the last time against that.`}>
       <Table
         caption="Routines by result"
         rows={inUse}
@@ -119,6 +124,18 @@ export function RoutineResults({ inUse }: { inUse: InUse[] }) {
                   <span className="w-10 text-right tabular-nums">{formatWhole(each.beaten)}%</span>
                 </span>
               ),
+          },
+          {
+            header: 'Volume',
+            numeric: true,
+            cell: ({ workouts }) => formatVolume(mean(workouts.map((each) => each.volumeKg))),
+          },
+          {
+            header: 'Volume last time',
+            numeric: true,
+            cell: ({ workouts }) => (
+              <VolumeAgainst now={workouts.at(-1)!.volumeKg} before={mean(workouts.map((each) => each.volumeKg))} />
+            ),
           },
           { header: 'Sets', numeric: true, cell: ({ workouts }) => formatWhole(mean(workouts.map((each) => each.workingSets))) },
           {

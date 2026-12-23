@@ -39,7 +39,7 @@ public final class TrainingLog {
     private static final int TYPICAL_WEEKS = 4;
     private static final int CURRENT_WEEKS = 6;
     private static final int HISTORY_WORKOUTS = 12;
-    private static final int RECENT_WEEKS = 4;
+    private static final int RECENT_WEEKS = LiftVolume.WEEKS;
     private static final int HABIT_WEEKS = 8;
     private static final int SESSIONS_FOR_ADVICE = 6;
     /** As many sessions without a best before a lift that holds counts as stuck. */
@@ -149,13 +149,13 @@ public final class TrainingLog {
         List<Session> recent = Routine.last(lift.sessions(), SESSIONS_FOR_ADVICE);
         List<Long> gaps = IntStream.range(1, recent.size())
                 .mapToObj(i -> ChronoUnit.DAYS.between(recent.get(i - 1).date(), recent.get(i).date())).toList();
-        Set<UUID> workoutIds = recent.stream().map(Session::workoutId).collect(Collectors.toSet());
-        List<Integer> positions = workouts.stream().filter(stored -> workoutIds.contains(stored.id()))
-                .map(stored -> stored.workout().exerciseNames().indexOf(lift.exercise().name()) + 1).toList();
         MuscleGroup muscle = lift.exercise().muscles().primary();
-        return LiftAdvice.pick((int) Math.round(Median.of(gaps)), (int) Math.round(Median.of(positions)),
-                Session.averageRpe(recent.stream().flatMap(session -> session.sets().stream())),
-                muscle, setsPerMuscle(recentWorkouts()).getOrDefault(muscle, 0.0) / RECENT_WEEKS, target.range());
+        return LiftAdvice.pick((int) Math.round(Median.of(gaps)), SpareReps.Count.of(recent), volume(lift),
+                LiftAdvice.RepDrop.in(recent), muscle, setsPerMuscle(recentWorkouts()).getOrDefault(muscle, 0.0) / RECENT_WEEKS, target.range());
+    }
+
+    public LiftVolume volume(Lift lift) {
+        return LiftVolume.of(lift.sessions(), Routine.dayOf(workouts.getFirst()), Routine.dayOf(workouts.getLast()));
     }
 
     /** The last four weeks up to the last workout. Unlike calendar weeks they are never half full. */
@@ -206,7 +206,11 @@ public final class TrainingLog {
                 .max(Comparator.naturalOrder()).orElseThrow();
         int usual = workoutsPerWeek();
         int before = Math.max(0, usual - workoutsByWeek.getOrDefault(current, List.of()).size());
-        return WeekPlanner.plan(current.next(), inTurn(), before, usual, workoutsPerWeekday());
+        Set<Exercise> held = currentLifts().stream().filter(lift -> {
+            LiftAdvice advice = advice(lift);
+            return advice != null && advice.action() == LiftAdvice.Action.HOLD_VOLUME;
+        }).map(Lift::exercise).collect(Collectors.toSet());
+        return WeekPlanner.plan(current.next(), inTurn(), before, usual, workoutsPerWeekday(), held);
     }
 
     /** The median of the last weeks before the one that may still be going. */
@@ -229,9 +233,12 @@ public final class TrainingLog {
     private RoutineReport report(Routine routine) {
         boolean current = routine.lastDone() == null
                 || routine.lastDone().isAfter(Routine.dayOf(workouts.getLast()).minusWeeks(CURRENT_WEEKS));
-        return new RoutineReport(routine, current, routine.plan().stream()
-                .map(planned -> new RoutineReport.PlannedLift(exercises.get(planned.exercise()), planned.sets(),
-                        routine.timesDone(planned.exercise()), lifts.get(planned.exercise()))).toList());
+        return new RoutineReport(routine, current, routine.plan().stream().map(planned -> {
+            Lift lift = lifts.get(planned.exercise());
+            return new RoutineReport.PlannedLift(exercises.get(planned.exercise()), planned.sets(),
+                    routine.timesDone(planned.exercise()), lift, lift == null ? null : volume(lift));
+        }).toList(), routine.recentWorkouts().stream()
+                .map(stored -> workingSets(List.of(stored)).stream().mapToDouble(LoggedSet::volumeKg).sum()).toList());
     }
 
     public Optional<RoutineReport.Detail> routineDetail(UUID id) {
@@ -245,7 +252,8 @@ public final class TrainingLog {
         Set<String> planned = routine.plan().stream().map(Routine.Planned::exercise).collect(Collectors.toSet());
         return recent.stream().flatMap(workout -> workout.exerciseNames().stream()).distinct()
                 .map(name -> new RoutineReport.Attendance(exercises.get(name), planned.contains(name),
-                        recent.stream().map(workout -> workout.workingSets(name)).toList()))
+                        recent.stream().map(workout -> workout.workingSets(name)).toList(),
+                        recent.stream().map(workout -> workout.volumeKg(name)).toList()))
                 .sorted(Comparator.comparing((RoutineReport.Attendance row) ->
                         row.sets().stream().filter(sets -> sets > 0).count()).reversed()).toList();
     }
@@ -266,8 +274,8 @@ public final class TrainingLog {
     }
 
     private List<ReviewedExercise> reviewedExercises(StoredWorkout stored) {
-        return liftsIn(stored).map(lift -> new ReviewedExercise(lift.exercise(),
-                sessionIn(stored, lift), lift.compareWithPrevious(stored.id()), lift.recordsIn(stored.id()),
+        return liftsIn(stored).map(lift -> new ReviewedExercise(lift.exercise(), sessionIn(stored, lift),
+                lift.checkedSets(sessionIn(stored, lift)), lift.compareWithPrevious(stored.id()), lift.recordsIn(stored.id()),
                 lift.targetAfter(stored.id()))).toList();
     }
 
@@ -292,7 +300,7 @@ public final class TrainingLog {
                 (int) trained.stream().filter(lift -> !lift.recordsIn(stored.id()).isEmpty()).count(),
                 comparisons.size(), (int) comparisons.stream().filter(Comparison::isImprovement).count(),
                 Session.averageRpe(sessions.stream().flatMap(session -> session.sets().stream())),
-                routineByWorkout.get(stored.id()));
+                SpareReps.Count.of(sessions), routineByWorkout.get(stored.id()));
     }
 
     public Optional<Week> lastWeek() {

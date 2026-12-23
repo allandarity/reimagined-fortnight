@@ -6,6 +6,8 @@ export interface Column<T> {
   cell: (row: T) => ReactNode
   /** Numbers line up on the right. */
   numeric?: boolean
+  /** Left out on a phone. */
+  wide?: boolean
 }
 
 interface Props<T> {
@@ -55,4 +57,5 @@ export function Table<T>({ caption, columns, rows, rowKey, shortened = Infinity 
   )
 }
 
-const align = (column: { numeric?: boolean }) => (column.numeric ? 'text-right tabular-nums whitespace-nowrap' : '')
+const align = ({ numeric, wide }: { numeric?: boolean; wide?: boolean }) =>
+  `${numeric ? 'text-right tabular-nums whitespace-nowrap' : ''} ${wide ? 'max-sm:hidden' : ''}`

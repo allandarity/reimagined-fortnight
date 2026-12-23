@@ -282,6 +282,18 @@ export type LoggedSet = {
     distanceKm?: number | null;
     durationSeconds?: number | null;
     rpe?: number | null;
+    /**
+     * For sets logged at RPE 10: at least how many reps were left, going by the sets at the same weight after it. A next
+     * set with as many reps means there was one left, as it was done tired. Missing when no later set can tell.
+     *
+     */
+    spareReps?: number | null;
+    /**
+     * For the best set of a session, when it was logged at RPE 10 and stayed two reps or more below what the three
+     * sessions before pointed to.
+     *
+     */
+    expectedReps?: number | null;
 };
 
 export type RepRange = {
@@ -352,19 +364,46 @@ export type LiftStatus = {
      * Estimated 1RM of up to the last 12 sessions, oldest first
      */
     recent: Array<number>;
+    volume: LiftVolume;
     nextTarget?: NextTarget;
     advice?: LiftAdvice;
 };
 
 /**
+ * Weight times reps of one lift. The numbers a week are averages over four weeks.
+ */
+export type LiftVolume = {
+    /**
+     * A week, over the last four weeks of the log
+     */
+    recentKg: number;
+    recentSets: number;
+    recentReps: number;
+    /**
+     * A week, over the four weeks before those. Missing when the log doesn't go back that far.
+     */
+    beforeKg?: number | null;
+    beforeSets?: number | null;
+    beforeReps?: number | null;
+    /**
+     * Missing when there was no volume before
+     */
+    changePercent?: number | null;
+    lastSessionKg: number;
+    sessionBeforeKg?: number | null;
+};
+
+/**
  * TRAIN_MORE_OFTEN - it is done less than about once a week.
+ * PUSH_FIRST_SET - sets logged at RPE 10 often had a rep left, as the next set matched them.
+ * RESTORE_VOLUME - it gets clearly less volume than in the four weeks before.
+ * HOLD_VOLUME - it gets clearly more volume than before and strength hasn't followed yet.
  * ADD_SETS - its main muscle gets fewer sets a week than the target.
- * DO_EARLIER - it comes late in the workout, when most of the energy is gone.
- * LEAVE_A_REP - nearly every set goes to the limit, which tires more than it adds strength.
+ * REST_LONGER - the second set has far fewer reps than the first at the same weight.
  * CHANGE_REPS - nothing stands out, so try another rep range for a few weeks.
  *
  */
-export type LiftAction = 'TRAIN_MORE_OFTEN' | 'ADD_SETS' | 'DO_EARLIER' | 'LEAVE_A_REP' | 'CHANGE_REPS';
+export type LiftAction = 'TRAIN_MORE_OFTEN' | 'PUSH_FIRST_SET' | 'RESTORE_VOLUME' | 'HOLD_VOLUME' | 'ADD_SETS' | 'REST_LONGER' | 'CHANGE_REPS';
 
 /**
  * What to try with a lift that is slipping, or that is holding without a best in six sessions. The first action that
@@ -375,15 +414,20 @@ export type LiftAdvice = {
     action: LiftAction;
     daysBetween: number;
     /**
-     * Where in the workout it usually comes, counting from 1
+     * Sets at RPE 10 in the last six sessions that a later set can be held against
      */
-    position: number;
+    allOutTested: number;
+    /**
+     * How many of those had a rep left
+     */
+    allOutSpare: number;
+    firstSetReps?: number | null;
+    secondSetReps?: number | null;
     /**
      * Sets a week for its main muscle
      */
     muscleSets: number;
     otherReps: RepRange;
-    averageRpe?: number | null;
 };
 
 export type Exercise = {
@@ -463,6 +507,14 @@ export type WorkoutSummary = {
     records: number;
     liftsCompared: number;
     liftsImproved: number;
+    /**
+     * Sets at RPE 10 that a later set can be held against
+     */
+    allOutTested: number;
+    /**
+     * How many of those had a rep left
+     */
+    allOutSpare: number;
     averageRpe?: number | null;
     routine?: RoutineRef;
     /**
@@ -521,6 +573,10 @@ export type Routine = {
      * The median of the last few times, missing before the second time
      */
     daysBetween?: number | null;
+    /**
+     * Volume of the last six times, oldest first
+     */
+    volumesKg: Array<number>;
     exercises: Array<PlannedExercise>;
 };
 
@@ -534,6 +590,7 @@ export type PlannedExercise = {
     timesPossible?: number;
     trend?: Trend;
     changePercent?: number | null;
+    volume?: LiftVolume;
     nextTarget?: NextTarget;
 };
 
@@ -549,6 +606,9 @@ export type WeekPlan = {
     start: string;
     end: string;
     setTarget: SetTarget;
+    /**
+     * A routine that comes back within the week is the same each time
+     */
     workouts: Array<PlannedWorkout>;
     muscles: Array<PlannedMuscle>;
 };
@@ -602,6 +662,10 @@ export type Attendance = {
      * Working sets in each of the last 12 workouts, in the same order
      */
     sets: Array<number>;
+    /**
+     * Volume in each of those workouts
+     */
+    volumesKg: Array<number>;
 };
 
 export type PlannedSets = {

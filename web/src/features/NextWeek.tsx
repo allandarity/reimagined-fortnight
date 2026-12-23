@@ -1,66 +1,38 @@
-import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
 import type { SuggestedExercise, WeekPlan } from '../api/generated'
-import { getNextWeekOptions } from '../api/generated/@tanstack/react-query.gen'
 import { UsualBars } from '../components/charts/UsualBars'
 import { Card } from '../components/ui/Card'
-import { QueryView } from '../components/ui/QueryView'
 import { Pair, Section } from '../components/ui/Section'
 import { formatWeek, formatWeekday } from '../lib/dates'
-import { addsWeight, formatDecimal, formatTarget, muscleName } from '../lib/format'
-import { usePerson } from '../lib/person'
-import { Improve, shortAdvice, type Tip, useImprovements } from './Improve'
-import { LiftLink } from './LiftLink'
-
-/** Next week as it could be: the usual routines, with the sets where they are needed. */
-export function NextWeek() {
-  const plan = useQuery(getNextWeekOptions({ query: { person: usePerson() } }))
-  return <QueryView query={plan}>{(week) => week.workouts.length > 0 && <Plan plan={week} />}</QueryView>
-}
+import { formatDecimal, muscleName } from '../lib/format'
+import { sum } from '../lib/stats'
+import { Improve, type Tip } from './Improve'
 
 const difference = ({ sets, usualSets }: SuggestedExercise) => sets - usualSets
 
-function Plan({ plan }: { plan: WeekPlan }) {
-  const { lifts = [] } = useImprovements()
+/** Which routine on which day, and what the changes in the cards do for each muscle. */
+export function NextWeek({ plan }: { plan: WeekPlan }) {
   // A link to here arrives before the plan does, so the browser found nothing to scroll to
   const section = useRef<HTMLDivElement>(null)
   const wanted = useLocation().hash === 'next-week'
   useEffect(() => {
     if (wanted) section.current?.scrollIntoView()
   }, [wanted])
-  const advice = new Map(lifts.map((lift) => [lift.exercise.id, shortAdvice(lift)]))
-  const heavier = new Set(
-    plan.workouts.flatMap(({ exercises }) =>
-      exercises.filter(({ nextTarget }) => nextTarget && addsWeight(nextTarget.reason)).map(({ exercise }) => exercise.id),
-    ),
-  ).size
   return (
     <div id="next-week" ref={section} className="scroll-mt-4">
       <Section
         title={`Next week, ${formatWeek(plan.start, plan.end)}`}
-        note={`A suggestion: your usual number of workouts on your usual days, your routines in turn. Weights and reps are for your heaviest sets. ${
-          heavier > 0 ? `${heavier} ${heavier === 1 ? 'exercise goes' : 'exercises go'} up in weight.` : ''
-        }`}
+        note="A suggestion: your usual number of workouts on your usual days, your routines in turn."
       >
-        <ol aria-label="Next week" className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <ol aria-label="Next week" className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
           {plan.workouts.map(({ date, routine, exercises }) => (
-            <li key={date} className="flex">
-              <Card
-                className="w-full"
-                title={
-                  <Link to="/routines/$id" params={{ id: routine.id }} className="hover:underline">
-                    {routine.name}
-                  </Link>
-                }
-                note={formatWeekday(date)}
-              >
-                <ol className="flex flex-col text-sm">
-                  {exercises.map((planned) => (
-                    <Line key={planned.exercise.id} planned={planned} advice={advice.get(planned.exercise.id)} />
-                  ))}
-                </ol>
-              </Card>
+            <li key={date} className="flex flex-col rounded-lg border border-line bg-card px-4 py-3 text-sm">
+              <span className="text-muted">{formatWeekday(date)}</span>
+              <Link to="/routines/$id" params={{ id: routine.id }} className="text-base font-semibold hover:underline">
+                {routine.name}
+              </Link>
+              <span className="text-muted">{sum(exercises.map(({ sets }) => sets))} sets</span>
             </li>
           ))}
         </ol>
@@ -85,32 +57,6 @@ function Plan({ plan }: { plan: WeekPlan }) {
         </Pair>
       </Section>
     </div>
-  )
-}
-
-function Line({ planned, advice }: { planned: SuggestedExercise; advice?: string }) {
-  const { exercise, sets, nextTarget } = planned
-  const change = difference(planned)
-  return (
-    <li className="flex flex-col border-b border-line py-2 last:border-0">
-      <span className="flex justify-between gap-3">
-        <span className="min-w-0">
-          <span className="text-muted tabular-nums">{sets} ×</span> <LiftLink exercise={exercise} />
-          {change !== 0 && (
-            <strong className="ml-2 rounded bg-accent/15 px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap">
-              {change > 0 ? `+${change}` : `−${-change}`} set
-            </strong>
-          )}
-        </span>
-        {nextTarget && (
-          <span className="shrink-0 text-right tabular-nums">
-            {formatTarget(nextTarget)}
-            {addsWeight(nextTarget.reason) && <span className="block text-muted">more weight</span>}
-          </span>
-        )}
-      </span>
-      {advice && <span className="text-muted">{advice}</span>}
-    </li>
   )
 }
 

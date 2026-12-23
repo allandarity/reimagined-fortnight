@@ -4,7 +4,7 @@ import { isDay, isRange, isWeekCount, type Range, type WeekCount } from './lib/d
 import { BodyWeightPage } from './pages/BodyWeightPage'
 import { ComparePage } from './pages/ComparePage'
 import { ExercisePage } from './pages/ExercisePage'
-import { ExercisesPage, isLiftView, type LiftView } from './pages/ExercisesPage'
+import { ExercisesPage, isLiftDisplay, isLiftView, isMuscle, type LiftFilters } from './pages/ExercisesPage'
 import { FriendsPage } from './pages/FriendsPage'
 import { InvitePage } from './pages/InvitePage'
 import { MusclesPage } from './pages/MusclesPage'
@@ -42,11 +42,19 @@ const weekRoute = createRoute({
 const exercisesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/exercises',
-  validateSearch: (search: Search): { show?: LiftView } => (isLiftView(search.show) ? { show: search.show } : {}),
+  validateSearch: (search: Search): LiftFilters => ({
+    ...(isLiftView(search.show) && { show: search.show }),
+    ...(isLiftDisplay(search.as) && { as: search.as }),
+    ...(isMuscle(search.muscle) && { muscle: search.muscle }),
+  }),
   component: function Exercises() {
     const navigate = exercisesRoute.useNavigate()
-    const { show = 'current' } = exercisesRoute.useSearch()
-    return <ExercisesPage view={show} onView={(view) => navigate({ search: { show: view }, replace: true })} />
+    return (
+      <ExercisesPage
+        filters={exercisesRoute.useSearch()}
+        onFilters={(search) => navigate({ search, replace: true, resetScroll: false })}
+      />
+    )
   },
 })
 

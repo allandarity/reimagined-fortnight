@@ -9,10 +9,12 @@ public record WorkoutReview(Summary summary, List<ReviewedExercise> exercises, M
 
     /**
      * @param records how many lifts set a record, not how many records there were
+     * @param allOut the sets logged at RPE 10
      * @param routine null when it isn't part of one
      */
     public record Summary(StoredWorkout stored, int exercises, int workingSets, double volumeKg, int records,
-                          int liftsCompared, int liftsImproved, Double averageRpe, Routine routine) {
+                          int liftsCompared, int liftsImproved, Double averageRpe, SpareReps.Count allOut,
+                          Routine routine) {
 
         public boolean isRoutineMatched() {
             return routine != null && routine.matched().contains(stored.id());
@@ -24,7 +26,7 @@ public record WorkoutReview(Summary summary, List<ReviewedExercise> exercises, M
     }
 
     /** @param nextTarget null when there is nothing to build on, or the exercise was trained again since */
-    public record ReviewedExercise(Exercise exercise, Session session, Comparison comparison,
-                                   List<PersonalRecord> records, NextTarget nextTarget) {
+    public record ReviewedExercise(Exercise exercise, Session session, List<Lift.CheckedSet> sets,
+                                   Comparison comparison, List<PersonalRecord> records, NextTarget nextTarget) {
     }
 }

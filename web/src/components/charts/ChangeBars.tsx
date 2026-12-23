@@ -20,7 +20,7 @@ export function ChangeBars({ changes }: { changes: Change[] }) {
         return (
           <li
             key={change.key}
-            className="grid grid-cols-[minmax(0,1fr)_5rem_4rem] items-center gap-3 rounded py-1 text-sm hover:bg-well sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_4rem]"
+            className="grid grid-cols-[minmax(0,1fr)_4.5rem_5rem] items-center gap-3 rounded py-1 text-sm hover:bg-well sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_5rem]"
           >
             <span className="truncate">{change.label}</span>
             <span aria-hidden className="relative h-3.5">

@@ -19,6 +19,11 @@ final class OneRepMax {
         return reps == 1 ? weightKg : weightKg * (1 + reps / 30.0);
     }
 
+    /** How many full reps someone with this one rep max should get, as far as the formula can be trusted. */
+    static int repsWith(double oneRepMaxKg, double weightKg) {
+        return (int) Math.min(MAX_REPS, Math.floor(30 * (oneRepMaxKg / weightKg - 1) + 1e-9));
+    }
+
     /** How many reps another weight takes to get at least the same estimate, which can be zero or less. */
     static int matchingReps(LoggedSet set, double otherWeightKg) {
         double estimate = estimate(set.weightKg(), Math.min(set.reps(), MAX_REPS));

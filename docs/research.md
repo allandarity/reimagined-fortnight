@@ -11,11 +11,14 @@ themselves are in `backend/src/main/java/gym/domain`.
 | What do I do next session? | A weight and reps per lift, those ready for more weight first | Week, Routines, after an upload |
 | Is this lift going anywhere? | Dots per session with a median line, and one word: climbing, holding, slipping | Exercises |
 | Am I doing enough for each muscle? | A spider web of sets per muscle with the 10–20 band, then week by week for one muscle | Muscles, Week |
-| Why is this lift stuck? | One thing to try, with the number it is based on | Exercises, and wherever the lift shows up |
+| Why is this lift stuck? | One thing to try, with the number it is based on | Exercises, Routines, and wherever the lift shows up |
 | What should next week look like? | The usual routines on the usual days, with sets moved to where they are needed | Routines |
 | Which workouts go well? | Share of lifts that beat last time, per routine | Workouts |
 | At which reps do I have room? | Heaviest weight for 1–12 reps, last 90 days against all time | Exercise |
 | Did I do better than last time, set by set? | This time next to the time before, per set | Workout |
+| How much did I lift, and what changed? | Volume against the time before and the four weeks before, split into sets, reps and weight | Exercises, Routines, Workout, Week |
+| Could that set have been better? | Sets at RPE 10 held against the sets after them | Workout, each exercise |
+| Is more work paying off? | A map of strength against volume | Exercises |
 | Whose turn is it, and what is in it? | The routine done longest ago, with a target per exercise | Week, Routines |
 | How do I compare with a friend? | Both on one scale, and progress since the start of the period | Friends |
 | Is my weight really changing? | Weigh-ins as dots behind a smoothed line, plus kg per week | Weight |
@@ -77,18 +80,57 @@ applies, because changing everything at once teaches nothing:
 
 1. **Train it more often**, when it comes back after 11 days or more. More often a week clearly helps strength ([Pelland et al.
    2026][pelland]).
-2. **Add a set**, when its main muscle gets under 10 a week. See above.
-3. **Do it earlier**, when it usually comes fifth or later. Strength grows most in what is done first, muscle size does not care
-   ([Nunes et al. 2021][nunes], 11 studies). In the export this was built with, the first five exercises beat last time 54% of the
-   time, and later ones 48%.
-4. **Leave a rep in the tank**, when sets average RPE 9.5 or more. How close a set gets to failure matters little for strength.
-   It does matter for muscle growth ([Robinson et al. 2024][robinson]), so the advice is to save it for the last set.
-5. **Other reps for a few weeks**, when nothing stands out. That is a guess, and the page says so.
+2. **One more rep on the first set**, when half or more of its sets at RPE 10 had a rep left. See below.
+3. **Get the volume back**, when it gets at least 15% less than in the four weeks before.
+4. **Don't add more sets yet**, when it gets at least 15% more and is stuck anyway. That is a judgement, not a finding: strength
+   can take longer than four weeks to follow, and piling on more hides whether it did.
+5. **Add a set**, when its main muscle gets under 10 a week. See above.
+6. **Rest longer**, when the second set has a quarter fewer reps than the first at the same weight. Three minutes keep more reps
+   than one, and gave more strength and growth in trained men ([Schoenfeld et al. 2016][rest], 21 people). For muscle size other
+   studies found less of a difference.
+7. **Other reps for a few weeks**, when effort, rest and volume all look fine. That is a guess, and the page says so.
 
-What it leaves out is on purpose. Rest days, weekday and length of the workout made no clear difference in that export.
+Two earlier tips are gone. "Do it earlier in the workout" was true for strength but no help, as something has to come last. "Leave
+a rep in the tank" believed the logged RPE, which turned out to be the wrong question.
+
+What it leaves out is on purpose. Rest days, weekday and length of the workout made no clear difference in the export this was
+built with.
+
+## Was that RPE 10 really a 10?
+
+The next set is done tired. So whoever gets as many reps in it, at the same weight, had at least one left in the set before. The
+app marks such a set as "more like 9", or lower when the next set had even more reps. When no later set at that weight exists,
+like for the last one, it says nothing.
+
+Tested on one person's export:
+
+- 596 sets at RPE 10 were followed by a set at the same weight, and 36% were matched or beaten. It depends on the lift: 58% for leg
+  extensions, 6% for chest flies.
+- If those tens had something left, the next session should show it. It does: after a first set at RPE 10 that the second set
+  matched, the next estimated 1RM was 2.5% higher (median of 150 sessions) and up 67% of the time. After an unmatched ten it was
+  level (273 sessions) and up 45% of the time.
+
+A very long rest can also make a real ten repeatable, and exports don't say how long someone rested. So it is a strong hint and no
+proof.
+
+The best set of a session at RPE 10 also gets a note when it stays two reps or more below what the three sessions before pointed
+to. That can be an off day as well as a set that stopped early, and the page names both.
+
+## Volume
+
+Volume is weight times reps over all working sets. Per lift it is compared over the last four weeks and the four before, as one
+session more or less in a week would drown everything else. It never gets a colour for good or bad: heavier sets of fewer reps are
+less volume and still progress. That is why it stands next to strength, on the map of all lifts and on each exercise, where the
+change is split into sets, reps per set and weight.
+
+It can't be compared between exercises. A leg press moves more kilos than a curl whatever the effort, so totals over a whole
+workout mostly show which exercises were in it.
+
+## Next week
 
 **Next week** has the median number of workouts of the last eight weeks, on the days trained most, with the routines in turn. Muscles
-under 10 sets get one set more per exercise, at most two per workout and a tenth in total. Muscles above 20 give some up. Forearms,
+under 10 sets get one set more per exercise, at most two per routine and a tenth in total. Muscles above 20 give some up. A routine
+that comes back within the week is the same each time, so it has to be set up once. Lifts that just got more volume get no more. Forearms,
 lower back, adductors and abductors have no target, as they work along in most exercises.
 
 **Body weight** gets a warning when it drops by more than 1% or rises by more than 0.5% a week. The evidence is thin: one small study
@@ -147,8 +189,7 @@ through the last 28 days.
 [pelland]: https://doi.org/10.1007/s40279-025-02344-w
 [schoenfeld]: https://doi.org/10.1080/02640414.2016.1210197
 [remmert]: https://doi.org/10.1007/s40279-026-02590-6
-[nunes]: https://pubmed.ncbi.nlm.nih.gov/32077380/
-[robinson]: https://rke.abertay.ac.uk/en/publications/exploring-the-dose-response-relationship-between-estimated-resist/
+[rest]: https://pubmed.ncbi.nlm.nih.gov/26605807/
 [garthe]: https://pubmed.ncbi.nlm.nih.gov/21896944/
 [iraki]: https://pubmed.ncbi.nlm.nih.gov/31247944/
 [hackers]: https://www.fourmilab.ch/hackdiet/

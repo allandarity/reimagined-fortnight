@@ -1,9 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import type { Exercise, LiftStatus, Trend } from '../api/generated'
+import type { Exercise, MuscleGroup, Trend } from '../api/generated'
 import { listExercisesOptions, listLiftsOptions } from '../api/generated/@tanstack/react-query.gen'
-import { Sparkline } from '../components/charts/Sparkline'
-import { TrendBadge } from '../components/ui/Badges'
 import { Card } from '../components/ui/Card'
 import { Choice } from '../components/ui/Choice'
 import { Input } from '../components/ui/Field'
@@ -12,11 +10,10 @@ import { QueryView } from '../components/ui/QueryView'
 import { Table } from '../components/ui/Table'
 import { Improve, liftTips, useImprovements } from '../features/Improve'
 import { LiftLink } from '../features/LiftLink'
-import { LiftsByMuscle, LiftsOnAMap } from '../features/LiftViews'
+import { byMuscle, LiftsByMuscle, LiftsOnAMap, MuscleList } from '../features/LiftViews'
 import { NoTraining } from '../features/NoTraining'
-import { useVersion } from '../features/Versions'
 import { formatDay } from '../lib/dates'
-import { addsWeight, formatEstimate, formatTarget, formatWeight, formatWhole, muscleName } from '../lib/format'
+import { formatEstimate, formatWeight, formatWhole, muscleName, muscles } from '../lib/format'
 import { usePerson } from '../lib/person'
 
 const views = [
@@ -31,30 +28,44 @@ export const isLiftView = (value: unknown): value is LiftView => views.some((vie
 
 const trendOf: Partial<Record<LiftView, Trend>> = { climbing: 'CLIMBING', holding: 'HOLDING', slipping: 'SLIPPING' }
 
-const versions = [
-  { value: 'cards', label: 'Cards' },
-  { value: 'muscles', label: 'By muscle' },
+const displays = [
+  { value: 'list', label: 'List' },
   { value: 'map', label: 'Map' },
 ] as const
-type Version = (typeof versions)[number]['value']
+export type LiftDisplay = (typeof displays)[number]['value']
+export const isLiftDisplay = (value: unknown): value is LiftDisplay => displays.some((display) => display.value === value)
+export const isMuscle = (value: unknown): value is MuscleGroup => muscles.some((muscle) => muscle === value)
 
-export function ExercisesPage({ view, onView }: { view: LiftView; onView: (view: LiftView) => void }) {
+export interface LiftFilters {
+  show?: LiftView
+  as?: LiftDisplay
+  muscle?: MuscleGroup
+}
+
+interface Props {
+  filters: LiftFilters
+  onFilters: (filters: LiftFilters) => void
+}
+
+export function ExercisesPage({ filters, onFilters }: Props) {
   const [search, setSearch] = useState('')
-  const [version, versionSwitch] = useVersion('exercises', versions)
+  const { show = 'current', as = 'list' } = filters
   return (
     <>
-      {view !== 'all' && versionSwitch}
       <PageHeader
         title="Exercises"
         note={
-          view === 'all'
+          show === 'all'
             ? 'Everything you have ever logged.'
-            : 'Trained in the last six weeks. The trend compares your last three sessions with the three before.'
+            : 'Trained in the last six weeks. Strength compares your last three sessions with the three before, volume your last four weeks with the four before.'
         }
       />
-      {view !== 'all' && <StuckLifts />}
+      {show !== 'all' && <StuckLifts muscle={filters.muscle} />}
       <div className="flex flex-wrap items-center gap-3">
-        <Choice label="Show" options={views} value={view} onChange={onView} />
+        {show !== 'all' && (
+          <Choice label="Show as" options={displays} value={as} onChange={(value) => onFilters({ ...filters, as: value })} />
+        )}
+        <Choice label="Show" options={views} value={show} onChange={(value) => onFilters({ ...filters, show: value })} />
         <Input
           type="search"
           aria-label="Search exercises or muscles"
@@ -64,7 +75,17 @@ export function ExercisesPage({ view, onView }: { view: LiftView; onView: (view:
           className="w-full sm:w-64"
         />
       </div>
-      {view === 'all' ? <AllExercises search={search} /> : <CurrentLifts search={search} trend={trendOf[view]} version={version} />}
+      {show === 'all' ? (
+        <AllExercises search={search} />
+      ) : (
+        <CurrentLifts
+          search={search}
+          trend={trendOf[show]}
+          as={as}
+          muscle={filters.muscle}
+          onMuscle={(muscle) => onFilters({ ...filters, muscle })}
+        />
+      )}
     </>
   )
 }
@@ -74,61 +95,49 @@ function matches(search: string, exercise: { name: string; primaryMuscle: Exerci
   return search.toLowerCase().split(/\s+/).every((word) => text.includes(word))
 }
 
-function StuckLifts() {
+function StuckLifts({ muscle }: { muscle?: MuscleGroup }) {
   const { lifts } = useImprovements()
-  return lifts && lifts.length > 0 && <Improve tips={liftTips(lifts)} />
+  if (!lifts || lifts.length === 0) return null
+  const about = muscle ? lifts.filter((lift) => lift.exercise.primaryMuscle === muscle) : lifts
+  return <Improve title={muscle && `What to improve for ${muscleName(muscle).toLowerCase()}`} tips={liftTips(about)} />
 }
 
-function CurrentLifts({ search, trend, version }: { search: string; trend?: Trend; version: Version }) {
-  const { muscles } = useImprovements()
+interface CurrentProps {
+  search: string
+  trend?: Trend
+  as: LiftDisplay
+  muscle?: MuscleGroup
+  onMuscle: (muscle?: MuscleGroup) => void
+}
+
+function CurrentLifts({ search, trend, as, muscle, onMuscle }: CurrentProps) {
+  const { muscles: history } = useImprovements()
   const lifts = useQuery(listLiftsOptions({ query: { person: usePerson() } }))
   return (
     <QueryView query={lifts}>
       {(all) => {
         if (all.length === 0) return <NoTraining />
-        const shown = all.filter((lift) => (!trend || lift.trend === trend) && matches(search, lift.exercise))
-        if (shown.length === 0) return <p className="text-muted">No lifts match.</p>
-        if (version === 'map') return <LiftsOnAMap lifts={shown} />
-        if (version === 'muscles') return muscles && <LiftsByMuscle lifts={shown} history={muscles} />
+        if (!history) return null
+        const shown = all.filter(
+          (lift) =>
+            (!trend || lift.trend === trend) &&
+            (!muscle || lift.exercise.primaryMuscle === muscle) &&
+            matches(search, lift.exercise),
+        )
         return (
-          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {shown.map((lift) => (
-              <li key={lift.exercise.id} className="flex">
-                <LiftCard lift={lift} />
-              </li>
-            ))}
-          </ul>
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
+            <MuscleList groups={byMuscle(all, history)} history={history} picked={muscle} onPick={onMuscle} />
+            {shown.length === 0 ? (
+              <p className="text-muted">No lifts match.</p>
+            ) : as === 'map' ? (
+              <LiftsOnAMap lifts={shown} />
+            ) : (
+              <LiftsByMuscle groups={byMuscle(shown, history)} history={history} />
+            )}
+          </div>
         )
       }}
     </QueryView>
-  )
-}
-
-function LiftCard({ lift }: { lift: LiftStatus }) {
-  const target = lift.nextTarget
-  return (
-    <Card title={<LiftLink exercise={lift.exercise} />} note={muscleName(lift.exercise.primaryMuscle)} className="w-full">
-      <div className="mt-auto flex items-end justify-between gap-3">
-        <div>
-          <p className="text-2xl font-semibold">
-            {lift.currentE1rmKg == null ? '–' : formatEstimate(lift.currentE1rmKg)}
-          </p>
-          <p className="text-sm text-muted">estimated 1RM</p>
-        </div>
-        <Sparkline values={lift.recent} />
-      </div>
-      <TrendBadge trend={lift.trend} changePercent={lift.changePercent} />
-      <p className="border-t border-line pt-3 text-sm">
-        {target ? (
-          <>
-            <span className="text-muted">{addsWeight(target.reason) ? 'Go heavier: ' : 'Next: '}</span>
-            <strong className="font-semibold">{formatTarget(target)}</strong>
-          </>
-        ) : (
-          <span className="text-muted">No weighted sets last time.</span>
-        )}
-      </p>
-    </Card>
   )
 }
 

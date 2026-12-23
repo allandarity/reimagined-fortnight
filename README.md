@@ -43,12 +43,11 @@ those boundaries.
 In the web app, `pages` get everything from the address as props, `features` are parts that know about training, and
 `components` know nothing about either. `make storybook` shows the components by themselves.
 
-**Trying two versions of a page.** `useVersion` in `web/src/features/Versions.tsx` puts a "Try" switch on a page and remembers
-the choice in that browser. Running now: Exercises (cards, by muscle or a map). Once one wins, delete the others and the
-call.
+**Trying two versions of a page.** `useVersion` in `web/src/features/Versions.tsx` puts a switch on a page and remembers
+the choice in that browser. Nothing is on trial right now. Once a version wins, delete the others and the call.
 
 **What to improve.** Every page answers that question in the same card, `web/src/features/Improve.tsx`. The rules behind it are in
-`LiftAdvice` (why a lift is stuck) and `WeekPlanner` (next week). [docs/research.md](docs/research.md) says what they are based on.
+`LiftAdvice` (why a lift is stuck), `SpareReps` (whether an RPE 10 was one) and `WeekPlanner` (next week). [docs/research.md](docs/research.md) says what they are based on.
 
 ## Good to know
 

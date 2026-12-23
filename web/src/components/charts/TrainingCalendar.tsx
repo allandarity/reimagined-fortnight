@@ -24,7 +24,7 @@ interface Props {
   link: (day: string, look: { className: string; style: { background: string } }) => ReactNode
 }
 
-const showLastWeeks = (scroller: HTMLElement | null) => scroller?.scrollTo({ left: scroller.scrollWidth })
+const showLastWeeks = (scroller: HTMLElement | null) => scroller?.scrollTo?.({ left: scroller.scrollWidth })
 
 /** A square per day and a column per week: gaps and streaks stand out without reading a number. */
 export function TrainingCalendar({ until, weeks, days, steps: from = [30, 20, 10], link }: Props) {

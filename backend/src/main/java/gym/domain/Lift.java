@@ -32,6 +32,8 @@ public record Lift(Exercise exercise, List<Session> sessions, List<PersonalRecor
     private static final double NOISE_PERCENT = 2.5;
     private static final int RECENT_SESSIONS = 12;
     private static final int RECENT_DAYS = 90;
+    /** One rep fewer happens to everyone. */
+    private static final int CLEARLY_FEWER_REPS = 2;
 
     public Lift(Exercise exercise, List<Session> sessions) {
         this(exercise, sessions, PersonalRecord.in(sessions));
@@ -48,6 +50,35 @@ public record Lift(Exercise exercise, List<Session> sessions, List<PersonalRecor
     public Double heaviestKg() {
         return sessions.stream().flatMap(Session::weightedSets).map(LoggedSet::weightKg)
                 .max(Comparator.naturalOrder()).orElse(null);
+    }
+
+    /**
+     * A set with what the numbers say about it.
+     *
+     * @param spareReps at least how many reps a set logged at RPE 10 had left, null when nothing can tell
+     * @param expectedReps what the sessions before pointed to, only when the best set stayed clearly below that
+     */
+    public record CheckedSet(LoggedSet set, Integer spareReps, Integer expectedReps) {
+    }
+
+    public List<CheckedSet> checkedSets(Session session) {
+        List<LoggedSet> sets = session.sets();
+        LoggedSet best = sets.stream().filter(set -> set.e1rmKg() != null)
+                .max(Comparator.comparing(LoggedSet::e1rmKg)).orElse(null);
+        return IntStream.range(0, sets.size()).mapToObj(index -> new CheckedSet(sets.get(index),
+                SpareReps.in(sets, index), sets.get(index) == best ? expectedReps(session, best) : null)).toList();
+    }
+
+    /** Only for an all-out set, because staying below what is possible is no surprise otherwise. */
+    private Integer expectedReps(Session session, LoggedSet best) {
+        List<Double> before = last(sessions.stream()
+                .filter(earlier -> earlier.startedAt().isBefore(session.startedAt()) && earlier.e1rmKg() != null)
+                .toList(), SESSIONS_PER_SIDE).stream().map(Session::e1rmKg).toList();
+        if (best.rpe() == null || best.rpe() < 10 || before.size() < SESSIONS_PER_SIDE) {
+            return null;
+        }
+        int expected = OneRepMax.repsWith(Median.of(before), best.weightKg());
+        return expected - best.reps() >= CLEARLY_FEWER_REPS ? expected : null;
     }
 
     public NextTarget nextTarget() {

@@ -1,9 +1,12 @@
 package gym.domain;
 
 import static gym.domain.Training.MONDAY;
+import static gym.domain.Training.dropSet;
 import static gym.domain.Training.entry;
 import static gym.domain.Training.log;
+import static gym.domain.Training.session;
 import static gym.domain.Training.set;
+import static gym.domain.Training.warmUp;
 import static gym.domain.Training.workout;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
@@ -52,14 +55,80 @@ class ImprovementTest {
 
     @Test
     void picksTheFirstReasonThatAppliesToAStuckLift() {
-        Workout.Entry[] late = Stream.concat(
-                IntStream.range(0, 4).mapToObj(i -> entry("Exercise " + i, sets(1, 20, 8))),
-                Stream.of(entry(BENCH, sets(6, 60, 8)))).toArray(Workout.Entry[]::new);
+        LoggedSet[] fading = {set(60, 12, 9), set(60, 8, 9), set(60, 7, 9), set(60, 7, 9), set(60, 6, 9)};
         assertThat(adviceFor(everyDays(12, entry(BENCH, sets(3, 60, 8))), BENCH)).isEqualTo(Action.TRAIN_MORE_OFTEN);
+        assertThat(adviceFor(everyDays(7, entry(BENCH, sets(3, 60, 10))), BENCH)).isEqualTo(Action.PUSH_FIRST_SET);
         assertThat(adviceFor(everyDays(7, entry(BENCH, sets(3, 60, 8))), BENCH)).isEqualTo(Action.ADD_SETS);
-        assertThat(adviceFor(everyDays(3, late), BENCH)).isEqualTo(Action.DO_EARLIER);
-        assertThat(adviceFor(everyDays(3, entry(BENCH, sets(6, 60, 10))), BENCH)).isEqualTo(Action.LEAVE_A_REP);
+        assertThat(adviceFor(everyDays(3, entry(BENCH, fading)), BENCH)).isEqualTo(Action.REST_LONGER);
         assertThat(adviceFor(everyDays(3, entry(BENCH, sets(6, 60, 8))), BENCH)).isEqualTo(Action.CHANGE_REPS);
+    }
+
+    @Test
+    void aLiftThatLostVolumeGetsItBackFirst() {
+        TrainingLog log = log(IntStream.range(0, 16).mapToObj(i -> workout("Push", MONDAY.plusDays(i * 4L),
+                entry(BENCH, sets(i < 8 ? 8 : 6, 60, 8)))).toArray(StoredWorkout[]::new));
+        LiftAdvice advice = log.advice(log.lifts().getFirst());
+        assertThat(advice.action()).isEqualTo(Action.RESTORE_VOLUME);
+        // Seven sessions of six sets against seven, of which the first ones had eight
+        assertThat(advice.volume().recent()).isEqualTo(new LiftVolume.Block(6300, 10.5, 105));
+        assertThat(advice.volume().changePercent()).isNegative();
+    }
+
+    @Test
+    void aLiftThatJustGotMoreVolumeGetsTimeBeforeItGetsMore() {
+        TrainingLog log = log(IntStream.range(0, 16).mapToObj(i -> workout("Push", MONDAY.plusDays(i * 4L),
+                entry(BENCH, sets(i < 8 ? 3 : 5, 60, 8)))).toArray(StoredWorkout[]::new));
+        assertThat(adviceFor(log, BENCH)).isEqualTo(Action.HOLD_VOLUME);
+    }
+
+    @Test
+    void thePlanAddsNoSetsToALiftThatShouldNotGetMore() {
+        // From one set to two a week is far below ten, but it already doubled
+        TrainingLog log = log(IntStream.range(0, 10).mapToObj(i -> workout("Push", MONDAY.plusWeeks(i),
+                entry(BENCH, sets(i < 6 ? 1 : 2, 60, 8)))).toArray(StoredWorkout[]::new));
+        assertThat(adviceFor(log, BENCH)).isEqualTo(Action.HOLD_VOLUME);
+        assertThat(lifts(log.planWeekAfter(MONDAY.plusWeeks(9)))).allMatch(lift -> lift.sets() == lift.usualSets());
+    }
+
+    private static List<Integer> spare(LoggedSet... sets) {
+        return IntStream.range(0, sets.length).mapToObj(index -> SpareReps.in(List.of(sets), index)).toList();
+    }
+
+    @Test
+    void aTenThatTheNextSetMatchesHadARepLeft() {
+        assertThat(spare(set(60, 8, 10), set(60, 8, 10))).containsExactly(1, null);
+        assertThat(spare(set(60, 8, 10), set(60, 9, 10), set(60, 7, 10))).containsExactly(2, 0, null);
+        assertThat(spare(set(60, 8, 10), set(60, 6, 10))).containsExactly(0, null);
+    }
+
+    @Test
+    void saysNothingAboutSetsThatCannotBeCompared() {
+        assertThat(spare(set(60, 8, 9), set(60, 8, 9))).containsOnlyNulls();
+        assertThat(spare(set(60, 8, 10), set(50, 12, 10))).containsOnlyNulls();
+        assertThat(spare(set(60, 8, 10), set(70, 4, 10))).containsOnlyNulls();
+        assertThat(spare(set(60, 8, 10), set(70, 8, 10))).containsExactly(1, null);
+        assertThat(spare(set(60, 8, 10), dropSet(60, 8))).containsOnlyNulls();
+        assertThat(spare(warmUp(60, 8), set(60, 8))).containsOnlyNulls();
+    }
+
+    @Test
+    void noticesAnAllOutSetFarBelowTheSessionsBefore() {
+        Session[] sessions = Stream.concat(
+                IntStream.range(0, 3).mapToObj(i -> session(MONDAY.plusDays(i), set(60, 10, 9))),
+                Stream.of(session(MONDAY.plusDays(4), set(60, 7, 10), set(60, 5, 10)))).toArray(Session[]::new);
+        Lift lift = Training.lift(sessions);
+        assertThat(lift.checkedSets(sessions[3])).extracting(Lift.CheckedSet::expectedReps).containsExactly(10, null);
+        assertThat(lift.checkedSets(sessions[2])).extracting(Lift.CheckedSet::expectedReps).containsOnlyNulls();
+    }
+
+    @Test
+    void aRoutineThatComesBackInTheWeekIsPlannedOnce() {
+        TrainingLog log = log(IntStream.range(0, 12).mapToObj(i -> workout("Full body", MONDAY.plusDays(i * 7L / 2),
+                entry(BENCH, sets(6, 60, 8)), entry(CALVES, sets(3, 40, 8)))).toArray(StoredWorkout[]::new));
+        WeekPlan plan = log.planWeekAfter(MONDAY.plusDays(39));
+        assertThat(plan.workouts()).hasSize(2);
+        assertThat(plan.workouts().get(0).lifts()).isEqualTo(plan.workouts().get(1).lifts());
+        assertThat(plan.muscles()).contains(new PlannedMuscle(MuscleGroup.CALVES, 8, 6));
     }
 
     @Test

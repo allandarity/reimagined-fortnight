@@ -5,7 +5,7 @@ import { Fragment, type ReactNode } from 'react'
 import type { LiftAction, LiftStatus, MuscleHistoryRow, SetTarget } from '../api/generated'
 import { getMuscleHistoryOptions, listLiftsOptions } from '../api/generated/@tanstack/react-query.gen'
 import { Card } from '../components/ui/Card'
-import { formatDecimal, muscleName } from '../lib/format'
+import { formatDecimal, formatVolume, formatWeight, muscleName } from '../lib/format'
 import { usePerson } from '../lib/person'
 import { LiftLink } from './LiftLink'
 
@@ -15,6 +15,8 @@ export interface Tip {
   title: ReactNode
   /** What makes us say so. */
   why: ReactNode
+  /** What it is about, each with its own numbers. */
+  items?: { key: string; label: ReactNode; value: ReactNode }[]
 }
 
 /** The question every page answers. It looks the same everywhere, so it is easy to find. */
@@ -32,11 +34,21 @@ export function Improve({ tips, title = 'What to improve', actions }: { tips: Ti
       {tips.length === 0 ? (
         <p className="text-sm text-muted">Nothing stands out. Keep adding a rep or a little weight each time.</p>
       ) : (
-        <ul aria-label={title} className="grid grid-cols-1 gap-x-8 gap-y-4 text-sm md:grid-cols-2">
+        <ul aria-label={title} className="-mb-4 gap-x-8 text-sm md:columns-2">
           {tips.map((tip) => (
-            <li key={tip.key} className="flex flex-col gap-0.5">
+            <li key={tip.key} className="flex break-inside-avoid flex-col gap-0.5 pb-4">
               <span className="font-semibold">{tip.title}</span>
               <span className="text-muted">{tip.why}</span>
+              {tip.items && (
+                <ul className="mt-1 flex flex-col">
+                  {tip.items.map((item) => (
+                    <li key={item.key} className="flex justify-between gap-3 border-t border-line py-1">
+                      <span className="min-w-0">{item.label}</span>
+                      <span className="shrink-0 text-right text-muted tabular-nums">{item.value}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </li>
           ))}
         </ul>
@@ -55,48 +67,73 @@ export function useImprovements() {
 
 interface Advice {
   title: string
-  short: (lift: LiftStatus) => string
   why: (one: boolean) => string
+  /** The numbers of one lift. */
+  facts: (lift: LiftStatus) => string
+  /** Lifts one after the other, for what matters less. */
+  inLine?: boolean
+  /** Title and numbers in one line, for next to the lift. */
+  short: (lift: LiftStatus) => string
 }
 
+const spare = ({ advice }: LiftStatus) => `${advice!.allOutSpare} of ${advice!.allOutTested} sets`
+const volumes = ({ volume }: LiftStatus) => `${formatVolume(volume.beforeKg ?? 0)} → ${formatVolume(volume.recentKg)} a week`
+/** With a weight to start at, as reps alone are no use at the rack. */
+function otherReps({ advice, currentE1rmKg }: LiftStatus) {
+  const { min, max } = advice!.otherReps
+  const weight = currentE1rmKg && Math.round(currentE1rmKg / (1 + (min + max) / 2 / 30) / 2.5) * 2.5
+  return `sets of ${min}–${max}${weight ? ` at about ${formatWeight(weight)}` : ''}`
+}
+
+/** In the order they are shown, what is free to try first. */
 const actions: Record<LiftAction, Advice> = {
-  DO_EARLIER: {
-    title: 'Do earlier in the workout',
-    short: ({ advice }) => `Do it earlier, it usually comes ${ordinal(advice!.position)}`,
-    why: (one) =>
-      `${one ? 'It is stuck and comes' : 'They are stuck and come'} late, when you are tired. Strength grows most in what you do first.`,
+  PUSH_FIRST_SET: {
+    title: "These 10s weren't 10s",
+    why: () => 'The next set matched them, so there was a rep left. Go for one more rep on the first set.',
+    facts: spare,
+    short: (lift) => `One more rep on set 1: ${spare(lift)} at RPE 10 had one left`,
   },
-  LEAVE_A_REP: {
-    title: 'Leave one rep in the tank',
-    short: ({ advice }) => `Leave a rep in the tank, your sets average RPE ${formatDecimal(advice!.averageRpe ?? 10)}`,
-    why: (one) =>
-      `${one ? 'It is' : 'They are'} stuck while nearly every set goes to the limit. For strength that adds little and it tires a lot. Save it for the last set.`,
+  RESTORE_VOLUME: {
+    title: 'Get the volume back',
+    why: (one) => `${one ? 'It' : 'They'} stopped going up while doing less than in the four weeks before.`,
+    facts: volumes,
+    short: (lift) => `Get the volume back: ${volumes(lift)}`,
+  },
+  HOLD_VOLUME: {
+    title: "Don't add more sets yet",
+    why: (one) => `The volume went up and strength hasn't followed. Keep ${one ? 'it' : 'them'} here for a few weeks first.`,
+    facts: volumes,
+    short: (lift) => `Don't add more sets yet: ${volumes(lift)}`,
   },
   ADD_SETS: {
     title: 'Add a set',
-    short: ({ advice, exercise }) =>
-      `Add a set, ${muscleName(exercise.primaryMuscle).toLowerCase()} get only ${formatDecimal(advice!.muscleSets)} a week`,
     why: (one) => `${one ? 'It is stuck and its' : 'They are stuck and their'} main muscle gets few sets a week.`,
+    facts: ({ advice, exercise }) => `${muscleName(exercise.primaryMuscle)} ${formatDecimal(advice!.muscleSets)} sets a week`,
+    short: ({ advice, exercise }) =>
+      `Add a set: ${muscleName(exercise.primaryMuscle).toLowerCase()} get only ${formatDecimal(advice!.muscleSets)} a week`,
+  },
+  REST_LONGER: {
+    title: 'Rest longer between sets',
+    why: () => 'The second set loses a quarter of the reps or more. Another minute of rest keeps more of them, and the volume.',
+    facts: ({ advice }) => `${advice!.firstSetReps} reps, then ${advice!.secondSetReps}`,
+    short: ({ advice }) => `Rest longer: ${advice!.firstSetReps} reps in set 1, then ${advice!.secondSetReps}`,
   },
   CHANGE_REPS: {
     title: 'Try other reps for a few weeks',
-    short: ({ advice }) => `Try sets of ${advice!.otherReps.min}–${advice!.otherReps.max} for a few weeks`,
-    why: (one) => `${one ? 'It is' : 'They are'} stuck without a clear reason, so a change is worth a try.`,
+    why: (one) => `${one ? 'It is' : 'They are'} stuck, and effort, rest and volume all look fine.`,
+    facts: otherReps,
+    short: (lift) => `Or try ${otherReps(lift)} for a few weeks`,
   },
   TRAIN_MORE_OFTEN: {
     title: 'Do weekly, or ignore the trend',
-    short: ({ advice }) => `Do it weekly, now it is about every ${advice!.daysBetween} days`,
     why: (one) =>
       `You do ${one ? 'it' : 'them'} too seldom to build on last time. If ${one ? 'it only stands' : 'they only stand'} in when a machine is taken, that is fine.`,
+    facts: ({ advice }) => `every ${advice!.daysBetween} days`,
+    inLine: true,
+    short: ({ advice }) => `Do it weekly, now it is about every ${advice!.daysBetween} days`,
   },
 }
-/** What pays off soonest comes first. */
 const order = Object.keys(actions) as LiftAction[]
-
-function ordinal(position: number) {
-  const suffix = { one: 'st', two: 'nd', few: 'rd', other: 'th', zero: 'th', many: 'th' }
-  return `${position}${suffix[new Intl.PluralRules('en-GB', { type: 'ordinal' }).select(position)]}`
-}
 
 export const shortAdvice = (lift: LiftStatus) => lift.advice && actions[lift.advice.action].short(lift)
 
@@ -109,18 +146,30 @@ export function liftTips(lifts: LiftStatus[]): Tip[] {
     return [
       {
         key: action,
-        title: (
-          <>
-            {actions[action].title}:{' '}
-            {stuck.map(({ exercise }, index) => (
-              <Fragment key={exercise.id}>
-                {index > 0 && ', '}
-                <LiftLink exercise={exercise} className="underline decoration-line underline-offset-4" />
-              </Fragment>
-            ))}
-          </>
-        ),
+        title: actions[action].title,
         why: actions[action].why(stuck.length === 1),
+        ...(actions[action].inLine
+          ? {
+              why: (
+                <>
+                  {actions[action].why(stuck.length === 1)}{' '}
+                  {stuck.map((lift, index) => (
+                    <Fragment key={lift.exercise.id}>
+                      {index > 0 && ', '}
+                      <LiftLink exercise={lift.exercise} className="text-ink" /> ({actions[action].facts(lift)})
+                    </Fragment>
+                  ))}
+                  .
+                </>
+              ),
+            }
+          : {
+              items: stuck.map((lift) => ({
+                key: lift.exercise.id,
+                label: <LiftLink exercise={lift.exercise} />,
+                value: actions[action].facts(lift),
+              })),
+            }),
       },
     ]
   })

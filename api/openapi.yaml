@@ -1003,6 +1003,18 @@ components:
           type: number
           format: double
           nullable: true
+        spareReps:
+          type: integer
+          nullable: true
+          description: |
+            For sets logged at RPE 10: at least how many reps were left, going by the sets at the same weight after it. A next
+            set with as many reps means there was one left, as it was done tired. Missing when no later set can tell.
+        expectedReps:
+          type: integer
+          nullable: true
+          description: |
+            For the best set of a session, when it was logged at RPE 10 and stayed two reps or more below what the three
+            sessions before pointed to.
 
     RepRange:
       type: object
@@ -1071,7 +1083,7 @@ components:
 
     LiftStatus:
       type: object
-      required: [exercise, sessions, lastTrained, trend, sessionsSinceBest, recent]
+      required: [exercise, sessions, lastTrained, trend, sessionsSinceBest, recent, volume]
       properties:
         exercise:
           $ref: '#/components/schemas/ExerciseRef'
@@ -1107,45 +1119,95 @@ components:
           items:
             type: number
             format: double
+        volume:
+          $ref: '#/components/schemas/LiftVolume'
         nextTarget:
           $ref: '#/components/schemas/NextTarget'
         advice:
           $ref: '#/components/schemas/LiftAdvice'
 
+    LiftVolume:
+      type: object
+      description: Weight times reps of one lift. The numbers a week are averages over four weeks.
+      required: [recentKg, recentSets, recentReps, lastSessionKg]
+      properties:
+        recentKg:
+          type: number
+          format: double
+          description: A week, over the last four weeks of the log
+        recentSets:
+          type: number
+          format: double
+        recentReps:
+          type: number
+          format: double
+        beforeKg:
+          type: number
+          format: double
+          nullable: true
+          description: A week, over the four weeks before those. Missing when the log doesn't go back that far.
+        beforeSets:
+          type: number
+          format: double
+          nullable: true
+        beforeReps:
+          type: number
+          format: double
+          nullable: true
+        changePercent:
+          type: number
+          format: double
+          nullable: true
+          description: Missing when there was no volume before
+        lastSessionKg:
+          type: number
+          format: double
+        sessionBeforeKg:
+          type: number
+          format: double
+          nullable: true
+
     LiftAction:
       type: string
       description: |
         TRAIN_MORE_OFTEN - it is done less than about once a week.
+        PUSH_FIRST_SET - sets logged at RPE 10 often had a rep left, as the next set matched them.
+        RESTORE_VOLUME - it gets clearly less volume than in the four weeks before.
+        HOLD_VOLUME - it gets clearly more volume than before and strength hasn't followed yet.
         ADD_SETS - its main muscle gets fewer sets a week than the target.
-        DO_EARLIER - it comes late in the workout, when most of the energy is gone.
-        LEAVE_A_REP - nearly every set goes to the limit, which tires more than it adds strength.
+        REST_LONGER - the second set has far fewer reps than the first at the same weight.
         CHANGE_REPS - nothing stands out, so try another rep range for a few weeks.
-      enum: [TRAIN_MORE_OFTEN, ADD_SETS, DO_EARLIER, LEAVE_A_REP, CHANGE_REPS]
+      enum: [TRAIN_MORE_OFTEN, PUSH_FIRST_SET, RESTORE_VOLUME, HOLD_VOLUME, ADD_SETS, REST_LONGER, CHANGE_REPS]
 
     LiftAdvice:
       type: object
       description: |
         What to try with a lift that is slipping, or that is holding without a best in six sessions. The first action that
         applies, with the facts it was picked by. Missing for lifts that do fine.
-      required: [action, daysBetween, position, muscleSets, otherReps]
+      required: [action, daysBetween, allOutTested, allOutSpare, muscleSets, otherReps]
       properties:
         action:
           $ref: '#/components/schemas/LiftAction'
         daysBetween:
           type: integer
-        position:
+        allOutTested:
           type: integer
-          description: Where in the workout it usually comes, counting from 1
+          description: Sets at RPE 10 in the last six sessions that a later set can be held against
+        allOutSpare:
+          type: integer
+          description: How many of those had a rep left
+        firstSetReps:
+          type: integer
+          nullable: true
+        secondSetReps:
+          type: integer
+          nullable: true
         muscleSets:
           type: number
           format: double
           description: Sets a week for its main muscle
         otherReps:
           $ref: '#/components/schemas/RepRange'
-        averageRpe:
-          type: number
-          format: double
-          nullable: true
 
     Exercise:
       type: object
@@ -1277,7 +1339,7 @@ components:
     WorkoutSummary:
       type: object
       required:
-        [id, title, startedAt, minutes, exercises, workingSets, volumeKg, records, liftsCompared, liftsImproved]
+        [id, title, startedAt, minutes, exercises, workingSets, volumeKg, records, liftsCompared, liftsImproved, allOutTested, allOutSpare]
       properties:
         id:
           type: string
@@ -1303,6 +1365,12 @@ components:
           type: integer
         liftsImproved:
           type: integer
+        allOutTested:
+          type: integer
+          description: Sets at RPE 10 that a later set can be held against
+        allOutSpare:
+          type: integer
+          description: How many of those had a rep left
         averageRpe:
           type: number
           format: double
@@ -1372,7 +1440,7 @@ components:
 
     Routine:
       type: object
-      required: [id, name, saved, learnable, current, sessions, exercises]
+      required: [id, name, saved, learnable, current, sessions, volumesKg, exercises]
       properties:
         id:
           type: string
@@ -1398,6 +1466,12 @@ components:
           type: integer
           nullable: true
           description: The median of the last few times, missing before the second time
+        volumesKg:
+          type: array
+          description: Volume of the last six times, oldest first
+          items:
+            type: number
+            format: double
         exercises:
           type: array
           items:
@@ -1422,6 +1496,8 @@ components:
           type: number
           format: double
           nullable: true
+        volume:
+          $ref: '#/components/schemas/LiftVolume'
         nextTarget:
           $ref: '#/components/schemas/NextTarget'
 
@@ -1453,6 +1529,7 @@ components:
           $ref: '#/components/schemas/SetTarget'
         workouts:
           type: array
+          description: A routine that comes back within the week is the same each time
           items:
             $ref: '#/components/schemas/PlannedWorkout'
         muscles:
@@ -1525,7 +1602,7 @@ components:
 
     Attendance:
       type: object
-      required: [exercise, planned, sets]
+      required: [exercise, planned, sets, volumesKg]
       properties:
         exercise:
           $ref: '#/components/schemas/ExerciseRef'
@@ -1536,6 +1613,12 @@ components:
           description: Working sets in each of the last 12 workouts, in the same order
           items:
             type: integer
+        volumesKg:
+          type: array
+          description: Volume in each of those workouts
+          items:
+            type: number
+            format: double
 
     PlannedSets:
       type: object

@@ -12,6 +12,7 @@ const oneDecimal = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 })
 const twoDecimals = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 })
 const compact = new Intl.NumberFormat('en-GB', { notation: 'compact', maximumFractionDigits: 1 })
 const percent = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1, signDisplay: 'exceptZero' })
+const signedWhole = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0, signDisplay: 'exceptZero' })
 const signedKg = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2, signDisplay: 'exceptZero' })
 
 export const formatWhole = (value: number) => whole.format(value)
@@ -26,6 +27,8 @@ export const formatWeight = (kg: number) => `${twoDecimals.format(kg)}\u00a0kg`
 /** An estimate, where they don't. */
 export const formatEstimate = (kg: number) => `${oneDecimal.format(kg)} kg`
 export const formatVolume = (kg: number) => `${whole.format(kg)} kg`
+export const formatVolumeChange = (kg: number) => `${signedWhole.format(kg)} kg`
+export const formatSetChange = (sets: number) => signedWhole.format(sets)
 export const formatWeightChange = (kg: number) => `${signedKg.format(kg)} kg`
 
 export function formatDuration(minutes: number) {
@@ -57,6 +60,12 @@ export function formatSets(sets: LoggedSet[]) {
     else groups.push({ weight: set.weightKg, reps: [set.reps] })
   }
   return groups.map((group) => `${formatWeight(group.weight)}\u00a0×\u00a0${group.reps.join(',\u00a0')}`).join(' · ')
+}
+
+/** What the numbers say about a set logged at RPE 10, if anything. */
+export function doubtAbout({ spareReps, expectedReps }: LoggedSet) {
+  if (spareReps) return `more like ${10 - Math.min(spareReps, 5)}`
+  return expectedReps ? `${expectedReps} reps looked possible` : null
 }
 
 export const formatTarget = (target: NextTarget) => `${formatWeight(target.weightKg)}\u00a0×\u00a0${target.reps.join(',\u00a0')}`

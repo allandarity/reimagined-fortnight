@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useState } from 'react'
 import type { LiftComparison, WeekReport } from '../api/generated'
 import { getWeekOptions } from '../api/generated/@tanstack/react-query.gen'
 import { ChangeBars } from '../components/charts/ChangeBars'
@@ -8,6 +9,7 @@ import { Key } from '../components/charts/parts'
 import { RecordBadge } from '../components/ui/Badges'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
+import { Choice } from '../components/ui/Choice'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
 import { Pair, Section } from '../components/ui/Section'
@@ -20,8 +22,9 @@ import { SetBuckets, SetsPerDay, WeekPace, WeekTrends } from '../features/WeekCh
 import { WeekPicker } from '../features/WeekPicker'
 import { WeekStrip } from '../features/WeekStrip'
 import { addDays, formatShortDay, formatWeek, toDay } from '../lib/dates'
-import { describeRecord, formatDecimal, formatPercent, formatVolume, formatWhole } from '../lib/format'
+import { describeRecord, formatDecimal, formatPercent, formatVolume, formatVolumeChange, formatWhole } from '../lib/format'
 import { usePerson } from '../lib/person'
+import { changePercent } from '../lib/stats'
 
 interface Props {
   /** Left out, it is the last week with a workout. */
@@ -194,12 +197,55 @@ function Headline({ report }: { report: WeekReport }) {
   )
 }
 
+const measures = [
+  { value: 'strength', label: 'Strength' },
+  { value: 'volume', label: 'Volume' },
+] as const
+type Measure = (typeof measures)[number]['value']
+
+const notes: Record<Measure, string> = {
+  strength: 'Change in estimated 1RM against the last week you trained the lift.',
+  volume: 'Weight times reps against the last week you trained the lift.',
+}
+
 function LiftChanges({ lifts }: { lifts: LiftComparison[] }) {
-  const measured = lifts.filter((lift) => lift.comparison.changePercent != null)
-  const others = lifts.filter((lift) => lift.comparison.changePercent == null)
+  const [measure, setMeasure] = useState<Measure>('strength')
   if (lifts.length === 0) return <Card title="Lift by lift">No lifts this week.</Card>
   return (
-    <Card title="Lift by lift" note="Change in estimated 1RM against the last week you trained the lift.">
+    <Card
+      title="Lift by lift"
+      note={notes[measure]}
+      actions={<Choice label="Compare" options={measures} value={measure} onChange={setMeasure} />}
+    >
+      {measure === 'strength' ? <StrengthChanges lifts={lifts} /> : <VolumeChanges lifts={lifts} />}
+    </Card>
+  )
+}
+
+function VolumeChanges({ lifts }: { lifts: LiftComparison[] }) {
+  const changes = lifts
+    .flatMap(({ exercise, comparison: { volumeKg, previousVolumeKg } }) => {
+      const percent = changePercent(volumeKg, previousVolumeKg)
+      return percent == null ? [] : [{ exercise, percent, kg: volumeKg - previousVolumeKg! }]
+    })
+    .sort((a, b) => b.kg - a.kg)
+  return (
+    <ChangeBars
+      changes={changes.map(({ exercise, percent, kg }) => ({
+        key: exercise.id,
+        label: <LiftLink exercise={exercise} />,
+        percent,
+        value: formatVolumeChange(kg),
+      }))}
+    />
+  )
+}
+
+function StrengthChanges({ lifts }: { lifts: LiftComparison[] }) {
+  const measured = lifts.filter((lift) => lift.comparison.changePercent != null)
+  const others = lifts.filter((lift) => lift.comparison.changePercent == null)
+  return (
+    <>
       <ChangeBars
         changes={measured.map(({ exercise, comparison }) => ({
           key: exercise.id,
@@ -218,7 +264,7 @@ function LiftChanges({ lifts }: { lifts: LiftComparison[] }) {
           ))}
         </ul>
       )}
-    </Card>
+    </>
   )
 }
 

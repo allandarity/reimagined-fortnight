@@ -22,6 +22,11 @@ public record Workout(String title, String description, LocalDateTime startedAt,
         return entries.stream().map(Entry::exerciseName).distinct().toList();
     }
 
+    double volumeKg(String exercise) {
+        return entries.stream().filter(entry -> entry.exerciseName().equals(exercise))
+                .flatMap(entry -> entry.sets().stream()).mapToDouble(LoggedSet::volumeKg).sum();
+    }
+
     int workingSets(String exercise) {
         return (int) entries.stream().filter(entry -> entry.exerciseName().equals(exercise))
                 .flatMap(entry -> entry.sets().stream()).filter(LoggedSet::isWorking).count();

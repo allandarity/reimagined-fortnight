@@ -10,6 +10,7 @@ import gym.domain.ImportRecord;
 import gym.domain.Invite;
 import gym.domain.Lift;
 import gym.domain.LiftAdvice;
+import gym.domain.LiftVolume;
 import gym.domain.LoggedSet;
 import gym.domain.MuscleGroup;
 import gym.domain.NextTarget;
@@ -114,7 +115,7 @@ final class Dtos {
         Lift.Progress progress = lift.progress();
         return new LiftStatusDto(exerciseRef(lift.exercise()), lift.sessions().size(), lift.lastTrained(),
                 TrendDto.fromValue(progress.trend().name()), progress.sessionsSinceBest(),
-                progress.recentE1rmKg().stream().map(Dtos::rounded).toList())
+                progress.recentE1rmKg().stream().map(Dtos::rounded).toList(), volume(log.volume(lift)))
                 .changePercent(rounded(progress.changePercent()))
                 .currentE1rmKg(rounded(progress.currentE1rmKg()))
                 .bestE1rmKg(rounded(progress.bestE1rmKg()))
@@ -125,8 +126,23 @@ final class Dtos {
 
     private static LiftAdviceDto advice(LiftAdvice advice) {
         return advice == null ? null : new LiftAdviceDto(LiftActionDto.fromValue(advice.action().name()),
-                advice.daysBetween(), advice.position(), rounded(advice.muscleSets()), repRange(advice.otherReps()))
-                .averageRpe(rounded(advice.averageRpe()));
+                advice.daysBetween(), advice.allOut().tested(), advice.allOut().spare(), rounded(advice.muscleSets()),
+                repRange(advice.otherReps()))
+                .firstSetReps(advice.drop() == null ? null : advice.drop().firstSet())
+                .secondSetReps(advice.drop() == null ? null : advice.drop().secondSet());
+    }
+
+    private static LiftVolumeDto volume(LiftVolume volume) {
+        if (volume == null) {
+            return null;
+        }
+        LiftVolumeDto dto = new LiftVolumeDto(rounded(volume.recent().volumeKg()), rounded(volume.recent().sets()),
+                rounded(volume.recent().reps()), rounded(volume.lastSessionKg()))
+                .sessionBeforeKg(rounded(volume.sessionBeforeKg()))
+                .changePercent(rounded(volume.changePercent()));
+        LiftVolume.Block before = volume.before();
+        return before == null ? dto : dto.beforeKg(rounded(before.volumeKg())).beforeSets(rounded(before.sets()))
+                .beforeReps(rounded(before.reps()));
     }
 
     static ExerciseDto exercise(Lift lift) {
@@ -143,15 +159,15 @@ final class Dtos {
         return new ExerciseDetailDto()
                 .exercise(exercise(lift))
                 .status(lift.heaviestKg() == null ? null : liftStatus(log, lift))
-                .sessions(lift.sessions().stream().map(Dtos::session).toList())
+                .sessions(lift.sessions().stream().map(session -> session(lift, session)).toList())
                 .repBests(lift.repBests().stream().map(best -> new RepBestDto(best.reps(), rounded(best.weightKg()),
                         best.date()).recentWeightKg(rounded(best.recentWeightKg()))).toList())
                 .records(lift.records().reversed().stream().map(record -> record(lift.exercise(), record)).toList());
     }
 
-    private static ExerciseSessionDto session(Session session) {
+    private static ExerciseSessionDto session(Lift lift, Session session) {
         return new ExerciseSessionDto(session.workoutId(), session.startedAt(), rounded(session.volumeKg()),
-                session.workingSets().size(), session.reps(), sets(session.sets()))
+                session.workingSets().size(), session.reps(), checked(lift.checkedSets(session)))
                 .e1rmKg(rounded(session.e1rmKg()))
                 .topSet(set(session.topSet()))
                 .averageRpe(rounded(session.averageRpe()))
@@ -162,7 +178,7 @@ final class Dtos {
         return new WorkoutSummaryDto(summary.stored().id(), summary.stored().workout().title(),
                 summary.stored().workout().startedAt(), (int) summary.minutes(), summary.exercises(),
                 summary.workingSets(), rounded(summary.volumeKg()), summary.records(), summary.liftsCompared(),
-                summary.liftsImproved())
+                summary.liftsImproved(), summary.allOut().tested(), summary.allOut().spare())
                 .averageRpe(rounded(summary.averageRpe()))
                 .routine(routineRef(summary.routine()))
                 .routineMatched(summary.isRoutineMatched());
@@ -184,6 +200,7 @@ final class Dtos {
                 .sessions(routine.workouts().size())
                 .lastDone(routine.lastDone())
                 .daysBetween(routine.daysBetween())
+                .volumesKg(report.volumesKg().stream().map(Dtos::rounded).toList())
                 .exercises(report.plan().stream().map(planned -> plannedExercise(planned, possible)).toList());
     }
 
@@ -197,6 +214,7 @@ final class Dtos {
         Lift.Progress progress = planned.lift().progress();
         return dto.trend(TrendDto.fromValue(progress.trend().name()))
                 .changePercent(rounded(progress.changePercent()))
+                .volume(volume(planned.volume()))
                 .nextTarget(nextTarget(planned.lift().nextTarget()));
     }
 
@@ -205,7 +223,7 @@ final class Dtos {
                 .routine(routine(detail.report()))
                 .workouts(detail.workouts().stream().map(Dtos::workoutSummary).toList())
                 .attendance(detail.attendance().stream().map(row -> new AttendanceDto(exerciseRef(row.exercise()),
-                        row.planned(), row.sets())).toList());
+                        row.planned(), row.sets(), row.volumesKg().stream().map(Dtos::rounded).toList())).toList());
     }
 
     static WeekPlanDto weekPlan(WeekPlan plan) {
@@ -236,7 +254,7 @@ final class Dtos {
                 .exercises(review.exercises().stream().map(reviewed -> new ReviewedExerciseDto()
                         .exercise(exerciseRef(reviewed.exercise()))
                         .notes(reviewed.session().notes())
-                        .sets(sets(reviewed.session().sets()))
+                        .sets(checked(reviewed.sets()))
                         .comparison(comparison(reviewed.comparison()))
                         .records(reviewed.records().stream().map(record -> record(reviewed.exercise(), record)).toList())
                         .nextTarget(nextTarget(reviewed.nextTarget()))).toList())
@@ -287,6 +305,11 @@ final class Dtos {
 
     private static List<LoggedSetDto> sets(List<LoggedSet> sets) {
         return sets.stream().map(Dtos::set).toList();
+    }
+
+    private static List<LoggedSetDto> checked(List<Lift.CheckedSet> sets) {
+        return sets.stream().map(checked -> set(checked.set()).spareReps(checked.spareReps())
+                .expectedReps(checked.expectedReps())).toList();
     }
 
     private static LoggedSetDto set(LoggedSet set) {

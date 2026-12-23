@@ -1,5 +1,6 @@
 import type {
   LiftStatus,
+  LiftVolume,
   MuscleHistory,
   RoutineOverview,
   WeekPlan,
@@ -40,6 +41,8 @@ export const workout: WorkoutSummary = {
   records: 0,
   liftsCompared: 1,
   liftsImproved: 1,
+  allOutTested: 0,
+  allOutSpare: 0,
 }
 
 export const weekReport: WeekReport = {
@@ -82,6 +85,18 @@ export const weekReport: WeekReport = {
 
 const set = (weightKg: number, reps: number) => ({ type: 'NORMAL', weightKg, reps }) as const
 
+const volume: LiftVolume = {
+  recentKg: 1200,
+  recentSets: 3,
+  recentReps: 24,
+  beforeKg: 1000,
+  beforeSets: 2.5,
+  beforeReps: 20,
+  changePercent: 20,
+  lastSessionKg: 1250,
+  sessionBeforeKg: 1000,
+}
+
 export const lifts: LiftStatus[] = [
   {
     exercise: press,
@@ -94,6 +109,7 @@ export const lifts: LiftStatus[] = [
     bestE1rmDate: '2026-05-01',
     sessionsSinceBest: 20,
     recent: [70, 72, 71],
+    volume,
     nextTarget: {
       reason: 'BUILD_REPS',
       weightKg: 50,
@@ -116,6 +132,7 @@ export const lifts: LiftStatus[] = [
     bestE1rmDate: '2026-12-16',
     sessionsSinceBest: 0,
     recent: [140, 145, 157],
+    volume,
     nextTarget: {
       reason: 'TOP_OF_RANGE',
       weightKg: 102.5,
@@ -169,14 +186,15 @@ export const routines: RoutineOverview = {
       sessions: 19,
       lastDone: '2026-12-10',
       daysBetween: 7,
-      exercises: [{ exercise: squat, sets: 3, timesDone: 6, timesPossible: 6, nextTarget: lifts[1]!.nextTarget }],
+      volumesKg: [10000, 12000],
+      exercises: [{ exercise: squat, sets: 3, timesDone: 6, timesPossible: 6, volume, nextTarget: lifts[1]!.nextTarget }],
     },
   ],
 }
 
 export const stuckPress: LiftStatus = {
   ...lifts[0]!,
-  advice: { action: 'DO_EARLIER', daysBetween: 4, position: 7, muscleSets: 12, otherReps: { min: 5, max: 8 } },
+  advice: { action: 'PUSH_FIRST_SET', daysBetween: 4, allOutTested: 5, allOutSpare: 3, muscleSets: 12, otherReps: { min: 5, max: 8 } },
 }
 
 export const muscleHistory: MuscleHistory = {

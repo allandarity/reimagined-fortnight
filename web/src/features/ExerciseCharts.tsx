@@ -7,13 +7,16 @@ import { Columns } from '../components/charts/Columns'
 import { Lines } from '../components/charts/Lines'
 import { LoadReps, loadRepsLegend } from '../components/charts/LoadReps'
 import { Legend, rpeDomain } from '../components/charts/parts'
+import { RepBests, repBestsLegend } from '../components/charts/RepBests'
 import { TrainingCalendar } from '../components/charts/TrainingCalendar'
 import { Card } from '../components/ui/Card'
 import { Pair, Section } from '../components/ui/Section'
-import { addDays, formatDay, formatShortDay, formatWeekday, parseDay, weekStart } from '../lib/dates'
+import { addDays, formatDay, formatShortDay, formatWeekday, parseDay } from '../lib/dates'
 import { formatDecimal, formatSet, formatSets, formatWeight, formatWhole } from '../lib/format'
 import { usePerson } from '../lib/person'
 import { estimateOneRepMax, mean } from '../lib/stats'
+import { AllOutCheck } from './AllOutCheck'
+import { trainedWeeks } from './trainedWeeks'
 
 const day = (session: ExerciseSession) => session.startedAt.slice(0, 10)
 const time = (session: ExerciseSession) => parseDay(session.startedAt).getTime()
@@ -79,6 +82,25 @@ export function LoadSection({ detail, sessions }: Props) {
         >
           <LoadReps sets={sets} bestE1rmKg={detail.exercise.bestE1rmKg} />
         </ChartCard>
+        <ChartCard
+          title="Heaviest weight for each number of reps"
+          note="Where the lines part, you have lifted more before than you have lately."
+          legend={<Legend items={repBestsLegend} />}
+          rows={detail.repBests}
+          rowKey={(best) => String(best.reps)}
+          columns={[
+            { header: 'Reps', cell: (best) => best.reps },
+            {
+              header: 'Last 90 days',
+              numeric: true,
+              cell: (best) => (best.recentWeightKg == null ? '–' : formatWeight(best.recentWeightKg)),
+            },
+            { header: 'All time', numeric: true, cell: (best) => formatWeight(best.weightKg) },
+            { header: 'On', numeric: true, cell: (best) => formatDay(best.date) },
+          ]}
+        >
+          <RepBests bests={detail.repBests} />
+        </ChartCard>
         <RelativeStrength sessions={sessions} />
       </Pair>
     </Section>
@@ -131,13 +153,13 @@ function count<T>(values: T[]) {
 }
 
 export function WorkSection({ sessions }: Props) {
-  const weeks = weeklySets(sessions)
+  const weeks = trainedWeeks(sessions)
   const reps = count(sessions.flatMap(working).flatMap((set) => (set.reps ? [set.reps] : [])))
   const mostReps = Math.max(0, ...reps.keys())
   const repRows = Array.from({ length: mostReps }, (_, index) => ({ reps: index + 1, sets: reps.get(index + 1) ?? 0 }))
   const perWeek = mean(weeks.map((week) => week.sets))
   return (
-    <Section title="Work done">
+    <Section title="Sets and reps">
       <Pair>
         <ChartCard
           title="Sets per week"
@@ -194,22 +216,6 @@ export function WorkSection({ sessions }: Props) {
   )
 }
 
-/** Weeks without the exercise count too, or a gap would look like steady training. */
-function weeklySets(sessions: ExerciseSession[]) {
-  if (sessions.length === 0) return []
-  const sets = new Map<string, number>()
-  for (const session of sessions) {
-    const start = weekStart(day(session))
-    sets.set(start, (sets.get(start) ?? 0) + session.workingSets)
-  }
-  const last = weekStart(day(sessions.at(-1)!))
-  const weeks: { start: string; sets: number }[] = []
-  for (let start = weekStart(day(sessions[0]!)); start <= last; start = addDays(start, 7)) {
-    weeks.push({ start, sets: sets.get(start) ?? 0 })
-  }
-  return weeks
-}
-
 const MOST_SETS = 8
 
 /** How much of the best set of the day is left by the first set, the second and so on. */
@@ -225,63 +231,66 @@ function strengthKept(sessions: ExerciseSession[]) {
   }).filter((row) => row.sessions >= 3)
 }
 
-export function EffortSection({ sessions }: Props) {
+export function EffortSection({ detail, sessions }: Props) {
   const rated = sessions.filter((session) => session.averageRpe != null)
   const kept = strengthKept(sessions)
   if (rated.length < 2 && kept.length < 2) return null
   return (
     <Section title="Effort">
       <Pair>
-        {kept.length > 1 && (
-          <ChartCard
-            title="How your strength holds up"
-            note="Each set's estimated 1RM as a share of your best set that day. A steep drop means short rests or a hard first set."
-            rows={kept}
-            rowKey={(row) => String(row.set)}
-            columns={[
-              { header: 'Set', cell: (row) => row.set },
-              { header: 'Share of the best', numeric: true, cell: (row) => `${formatWhole(row.percent)}%` },
-              { header: 'Sessions', numeric: true, cell: (row) => row.sessions },
-            ]}
-          >
-            <Columns
-              valueLabel="of the best set"
-              format={(value) => `${formatWhole(value)}%`}
-              points={kept.map((row) => ({
-                key: String(row.set),
-                label: `Set ${row.set}`,
-                title: `Set ${row.set}`,
-                value: row.percent,
-                details: [{ label: 'sessions', value: row.sessions }],
-              }))}
-            />
-          </ChartCard>
-        )}
-        {rated.length > 1 && (
-          <ChartCard
-            title="Average RPE"
-            note="The same weight at a lower RPE is progress too."
-            rows={rated.toReversed()}
-            rowKey={(session) => session.workoutId}
-            columns={[
-              { header: 'Date', cell: (session) => formatDay(session.startedAt) },
-              { header: 'Sets', cell: (session) => formatSets(session.sets) },
-              { header: 'RPE', numeric: true, cell: (session) => formatDecimal(session.averageRpe!) },
-            ]}
-          >
-            <Lines
-              dots={rated.length < 40}
-              domain={rpeDomain(rated.map((session) => session.averageRpe!))}
-              series={[{ key: 'rpe', label: 'average', color: accent }]}
-              format={(value) => `RPE ${formatDecimal(value)}`}
-              points={rated.map((session) => ({
-                x: time(session),
-                title: `${formatDay(session.startedAt)}, ${formatSets(session.sets)}`,
-                values: { rpe: session.averageRpe! },
-              }))}
-            />
-          </ChartCard>
-        )}
+        <AllOutCheck sessions={sessions} exercise={detail.exercise.id} />
+        <div className="flex min-w-0 flex-col gap-6">
+          {kept.length > 1 && (
+            <ChartCard
+              title="How your strength holds up"
+              note="Each set's estimated 1RM as a share of your best set that day. A steep drop means short rests or a hard first set."
+              rows={kept}
+              rowKey={(row) => String(row.set)}
+              columns={[
+                { header: 'Set', cell: (row) => row.set },
+                { header: 'Share of the best', numeric: true, cell: (row) => `${formatWhole(row.percent)}%` },
+                { header: 'Sessions', numeric: true, cell: (row) => row.sessions },
+              ]}
+            >
+              <Columns
+                valueLabel="of the best set"
+                format={(value) => `${formatWhole(value)}%`}
+                points={kept.map((row) => ({
+                  key: String(row.set),
+                  label: `Set ${row.set}`,
+                  title: `Set ${row.set}`,
+                  value: row.percent,
+                  details: [{ label: 'sessions', value: row.sessions }],
+                }))}
+              />
+            </ChartCard>
+          )}
+          {rated.length > 1 && (
+            <ChartCard
+              title="Average RPE"
+              note="The same weight at a lower RPE is progress too."
+              rows={rated.toReversed()}
+              rowKey={(session) => session.workoutId}
+              columns={[
+                { header: 'Date', cell: (session) => formatDay(session.startedAt) },
+                { header: 'Sets', cell: (session) => formatSets(session.sets) },
+                { header: 'RPE', numeric: true, cell: (session) => formatDecimal(session.averageRpe!) },
+              ]}
+            >
+              <Lines
+                dots={rated.length < 40}
+                domain={rpeDomain(rated.map((session) => session.averageRpe!))}
+                series={[{ key: 'rpe', label: 'average', color: accent }]}
+                format={(value) => `RPE ${formatDecimal(value)}`}
+                points={rated.map((session) => ({
+                  x: time(session),
+                  title: `${formatDay(session.startedAt)}, ${formatSets(session.sets)}`,
+                  values: { rpe: session.averageRpe! },
+                }))}
+              />
+            </ChartCard>
+          )}
+        </div>
       </Pair>
     </Section>
   )

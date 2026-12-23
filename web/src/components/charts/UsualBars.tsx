@@ -7,6 +7,8 @@ export interface UsualRow {
   value: number
   /** Gets a tick to hold the bar against. */
   usual?: number
+  /** Under the number, such as the difference with usual. */
+  note?: ReactNode
 }
 
 interface Props {
@@ -24,11 +26,11 @@ export function UsualBars({ rows, format, valueLabel, usualLabel, target }: Prop
   const position = (value: number) => `${(value / scale) * 100}%`
   return (
     <div className="flex flex-col gap-3">
-      <ul className="flex flex-col">
+      <ul className="grid grid-cols-[minmax(0,7rem)_minmax(2rem,1fr)_auto] gap-x-3 sm:grid-cols-[minmax(0,11rem)_minmax(2rem,1fr)_auto]">
         {rows.map((row) => (
           <li
             key={row.key}
-            className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto] items-center gap-3 rounded text-sm hover:bg-well sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto]"
+            className="col-span-full grid grid-cols-subgrid items-center rounded text-sm hover:bg-well"
           >
             <span className="truncate">{row.label}</span>
             <span aria-hidden className="relative h-8">
@@ -49,7 +51,10 @@ export function UsualBars({ rows, format, valueLabel, usualLabel, target }: Prop
                 />
               )}
             </span>
-            <span className="min-w-10 text-right font-medium tabular-nums">{format(row.value)}</span>
+            <span className="min-w-10 py-0.5 text-right font-medium tabular-nums">
+              {format(row.value)}
+              {row.note && <span className="block text-xs font-normal text-muted">{row.note}</span>}
+            </span>
             {row.usual != null && <span className="sr-only">usually {format(row.usual)}</span>}
           </li>
         ))}

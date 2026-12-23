@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { ArrowDown } from 'lucide-react'
 import { useState } from 'react'
 import type { MuscleGroup, MuscleHistory, MuscleHistoryRow } from '../api/generated'
-import { getMuscleHistoryOptions } from '../api/generated/@tanstack/react-query.gen'
+import { getMuscleHistoryOptions, listLiftsOptions } from '../api/generated/@tanstack/react-query.gen'
 import { ChartCard } from '../components/charts/ChartCard'
 import { Columns } from '../components/charts/Columns'
 import { Legend } from '../components/charts/parts'
@@ -18,6 +18,7 @@ import { Table } from '../components/ui/Table'
 import { Improve, isPlenty, isShort, muscleTips, NextWeekLink } from '../features/Improve'
 import { LiftLink } from '../features/LiftLink'
 import { NoTraining } from '../features/NoTraining'
+import { VolumeAgainst } from '../features/VolumeAgainst'
 import { formatShortDay, type WeekCount, weekCounts } from '../lib/dates'
 import { formatDecimal, muscleName } from '../lib/format'
 import { usePerson } from '../lib/person'
@@ -138,6 +139,8 @@ function Muscle({ row, history }: { row: MuscleHistoryRow; history: MuscleHistor
   const name = muscleName(row.muscle)
   const { min } = history.setTarget
   const climbing = row.exercises.filter((each) => each.trend === 'CLIMBING').length
+  const lifts = useQuery(listLiftsOptions({ query: { person: usePerson() } })).data ?? []
+  const volumes = new Map(lifts.map(({ exercise, volume }) => [exercise.id, volume]))
   const known = row.exercises.filter((each) => each.trend !== 'NEW').length
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -190,6 +193,14 @@ function Muscle({ row, history }: { row: MuscleHistoryRow; history: MuscleHistor
             columns={[
               { header: 'Exercise', cell: ({ exercise }) => <LiftLink exercise={exercise} className="font-medium" /> },
               { header: 'Sets a week', numeric: true, cell: ({ sets }) => formatDecimal(sets) },
+              {
+                header: 'Volume a week',
+                numeric: true,
+                cell: ({ exercise }) => {
+                  const volume = volumes.get(exercise.id)
+                  return volume ? <VolumeAgainst now={volume.recentKg} before={volume.beforeKg} /> : '–'
+                },
+              },
               {
                 header: 'Trend',
                 cell: ({ trend, changePercent }) => <TrendBadge trend={trend} changePercent={changePercent} />,

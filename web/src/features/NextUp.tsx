@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import type { LiftStatus } from '../api/generated'
-import { listLiftsOptions, listRoutinesOptions } from '../api/generated/@tanstack/react-query.gen'
+import { getNextWeekOptions, listLiftsOptions, listRoutinesOptions } from '../api/generated/@tanstack/react-query.gen'
 import { TrendBadge } from '../components/ui/Badges'
 import { Card } from '../components/ui/Card'
 import { QueryView } from '../components/ui/QueryView'
@@ -11,10 +11,13 @@ import { addsWeight, formatSets, formatTarget } from '../lib/format'
 import { usePerson } from '../lib/person'
 import { LiftLink } from './LiftLink'
 import { PlanTable } from './PlanTable'
+import { setChanges } from './RoutineCards'
 
 /** The routine whose turn it is, or all lifts for whoever has no routines. */
-export function NextUp({ linkToAll = true }: { linkToAll?: boolean }) {
-  const routines = useQuery(listRoutinesOptions({ query: { person: usePerson() } }))
+export function NextUp() {
+  const person = usePerson()
+  const routines = useQuery(listRoutinesOptions({ query: { person } }))
+  const plan = useQuery(getNextWeekOptions({ query: { person } })).data
   return (
     <QueryView query={routines}>
       {({ nextId, routines: all }) => {
@@ -38,14 +41,12 @@ export function NextUp({ linkToAll = true }: { linkToAll?: boolean }) {
               .filter(Boolean)
               .join(' ')}
             actions={
-              linkToAll && (
-                <Link to="/routines" className="text-sm font-medium hover:underline">
-                  All routines
-                </Link>
-              )
+              <Link to="/routines" className="text-sm font-medium hover:underline">
+                All routines
+              </Link>
             }
           >
-            <PlanTable exercises={next.exercises} />
+            <PlanTable exercises={next.exercises} changes={setChanges(plan, next.id)} />
           </Card>
         )
       }}
