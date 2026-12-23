@@ -1,0 +1,65 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Scale } from 'lucide-react'
+import { type FormEvent, useState } from 'react'
+import { errorText } from '../api/errors'
+import {
+  getBodyWeightsOptions,
+  getPhotosQueryKey,
+  recordBodyWeightMutation,
+} from '../api/generated/@tanstack/react-query.gen'
+import { Button } from '../components/ui/Button'
+import { Input } from '../components/ui/Field'
+import { ErrorNotice } from '../components/ui/Notice'
+import { addDays, formatShortDay, toDay } from '../lib/dates'
+import { formatWeight } from '../lib/format'
+import { usePerson } from '../lib/person'
+import { skipUntil, useSkipped } from '../lib/skip'
+import { Reminder } from './Reminder'
+
+/** Call it after a weigh-in changed. Photos show the weight of their day. */
+export function useWeightsChanged() {
+  const queryClient = useQueryClient()
+  return () =>
+    Promise.all(
+      [getBodyWeightsOptions().queryKey, getPhotosQueryKey()].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+    )
+}
+
+/** Asks for the weight of today until it is in. Whoever never weighed in isn't reminded to start. */
+export function WeightDue() {
+  const person = usePerson()
+  const last = useQuery({ ...getBodyWeightsOptions(), enabled: !person }).data?.entries.at(-1)
+  const skipped = useSkipped('weight')
+  const today = toDay(new Date())
+  const [weight, setWeight] = useState('')
+  const save = useMutation({ ...recordBodyWeightMutation(), onSuccess: useWeightsChanged() })
+  if (person || skipped || !last || last.date >= today) return null
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    save.mutate({ path: { date: today }, body: { weightKg: Number(weight) } })
+  }
+  return (
+    <Reminder icon={Scale} title="No weight yet today." note={`The last was ${formatWeight(last.weightKg)} on ${formatShortDay(last.date)}.`}>
+      <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
+        <Input
+          type="number"
+          inputMode="decimal"
+          aria-label="Weight in kg"
+          required
+          min={20}
+          max={400}
+          step={0.05}
+          value={weight}
+          placeholder="kg"
+          onChange={(event) => setWeight(event.target.value)}
+          className="w-22"
+        />
+        <Button type="submit" look="primary" disabled={save.isPending}>
+          Save
+        </Button>
+        <Button onClick={() => skipUntil('weight', addDays(today, 1))}>Not today</Button>
+      </form>
+      {save.isError && <ErrorNotice>{errorText(save.error)}</ErrorNotice>}
+    </Reminder>
+  )
+}

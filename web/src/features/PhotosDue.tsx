@@ -1,34 +1,22 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Camera } from 'lucide-react'
-import { useSyncExternalStore } from 'react'
+import type { Weekday } from '../api/generated'
 import { getPhotosOptions } from '../api/generated/@tanstack/react-query.gen'
 import { Button, buttonLook } from '../components/ui/Button'
-import { addDays, daysBetween, formatShortDay, toDay } from '../lib/dates'
+import { addDays, daysBetween, formatShortDay, nextWeekday, toDay } from '../lib/dates'
 import { usePerson } from '../lib/person'
+import { skipUntil, useSkipped } from '../lib/skip'
+import { Reminder } from './Reminder'
 
-const SKIPPED = 'photos-skipped-until'
-const DAYS_SKIPPED = 7
-
-function skip() {
-  localStorage.setItem(SKIPPED, addDays(toDay(new Date()), DAYS_SKIPPED))
-  // Browsers only tell the other tabs
-  window.dispatchEvent(new StorageEvent('storage', { key: SKIPPED }))
-}
-
-function onSkip(changed: () => void) {
-  window.addEventListener('storage', changed)
-  return () => window.removeEventListener('storage', changed)
-}
-
-/** The day of the last photos when it is time for new ones. Whoever never took any isn't reminded to start. */
-export function usePhotosDue(): string | undefined {
+/** The day of the last photos, once it is time for new ones. Whoever never took any isn't reminded to start. */
+export function usePhotosDue(): { last: string; photoDay?: Weekday } | undefined {
   const person = usePerson()
   const { data } = useQuery({ ...getPhotosOptions(), enabled: !person })
-  const skippedUntil = useSyncExternalStore(onSkip, () => localStorage.getItem(SKIPPED) ?? '')
+  const skipped = useSkipped('photos')
   const today = toDay(new Date())
-  if (person || !data?.dueOn || today < data.dueOn || today < skippedUntil) return undefined
-  return data.photos.at(-1)?.date
+  if (person || !data?.dueOn || today < data.dueOn || skipped) return undefined
+  return { last: data.photos.at(-1)!.date, photoDay: data.photoDay }
 }
 
 export function describeDue(last: string) {
@@ -38,23 +26,18 @@ export function describeDue(last: string) {
 
 /** On the first page, as nobody looks for a reminder. */
 export function PhotosDue() {
-  const last = usePhotosDue()
-  if (!last) return null
+  const due = usePhotosDue()
+  if (!due) return null
+  const today = toDay(new Date())
+  const skip = () => skipUntil('photos', due.photoDay ? nextWeekday(today, due.photoDay) : addDays(today, 7))
   return (
-    <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-3 rounded-xl bg-card px-4 py-3 text-sm sm:px-5">
-      <span aria-hidden className="next-up shrink-0 rounded-lg p-2">
-        <Camera className="size-5" />
-      </span>
-      <p className="min-w-0 flex-1 basis-52">
-        <strong className="font-semibold">Time for new photos.</strong>{' '}
-        <span className="text-muted">{describeDue(last)}</span>
-      </p>
+    <Reminder icon={Camera} title="Time for new photos." note={describeDue(due.last)}>
       <span className="flex gap-2">
         <Button onClick={skip}>Not this week</Button>
         <Link to="/photos" search={{ add: true }} className={buttonLook('primary')}>
           Add photos
         </Link>
       </span>
-    </div>
+    </Reminder>
   )
 }

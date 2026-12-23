@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
-import { toDay } from '../lib/dates'
+import { addDays, toDay, weekStart } from '../lib/dates'
 import { renderPage } from '../test/render'
 import { BodyWeightPage } from './BodyWeightPage'
 
@@ -21,4 +21,15 @@ it('saves a weigh-in for today and shows it', async () => {
   await waitFor(() => expect(screen.getAllByText('81.4 kg').length).toBeGreaterThan(0))
   expect(requests).toContain(`PUT /body-weights/${today}`)
   expect(screen.getByLabelText('Weight in kg')).toHaveValue(null)
+})
+
+it('gives the average of the week next to the week before', async () => {
+  const monday = weekStart(toDay(new Date()))
+  const weights = { [addDays(monday, -14)]: 90, [addDays(monday, -7)]: 83, [addDays(monday, -1)]: 82, [monday]: 82.1 }
+  renderPage(<BodyWeightPage range="3m" onRange={() => {}} />, {
+    'GET /body-weights': () => ({ entries: Object.entries(weights).map(([date, weightKg]) => ({ date, weightKg, trendKg: weightKg })) }),
+    'GET /progress/lifts': () => [],
+  })
+  const average = (await screen.findByText('Weekly average')).parentElement!
+  expect(average).toHaveTextContent('Weekly average82.1 kgthis week, -0.4 kg on the week before')
 })

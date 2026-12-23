@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { Trash2 } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { errorText } from '../api/errors'
@@ -21,9 +21,22 @@ import { QueryView } from '../components/ui/QueryView'
 import { Stat, StatRow } from '../components/ui/Stat'
 import { Table } from '../components/ui/Table'
 import { Improve, type Tip, useImprovements } from '../features/Improve'
-import { formatDay, formatWeekday, parseDay, type Range, ranges, toDay, withinRange } from '../lib/dates'
+import { useWeightsChanged } from '../features/WeightDue'
+import {
+  addDays,
+  formatDay,
+  formatShortDay,
+  formatWeekday,
+  parseDay,
+  type Range,
+  ranges,
+  toDay,
+  weekStart,
+  withinRange,
+} from '../lib/dates'
 import { formatEstimate, formatPercent, formatWeight, formatWeightChange } from '../lib/format'
 import { usePerson } from '../lib/person'
+import { mean } from '../lib/stats'
 
 export function BodyWeightPage({ range, onRange }: { range: Range; onRange: (range: Range) => void }) {
   const person = usePerson()
@@ -46,7 +59,7 @@ export function BodyWeightPage({ range, onRange }: { range: Range; onRange: (ran
 }
 
 function WeighIn() {
-  const queryClient = useQueryClient()
+  const weightsChanged = useWeightsChanged()
   const today = toDay(new Date())
   const [date, setDate] = useState(today)
   const [weight, setWeight] = useState('')
@@ -54,7 +67,7 @@ function WeighIn() {
     ...recordBodyWeightMutation(),
     onSuccess: async () => {
       setWeight('')
-      await queryClient.invalidateQueries({ queryKey: getBodyWeightsOptions().queryKey })
+      await weightsChanged()
     },
   })
   const submit = (event: FormEvent) => {
@@ -100,6 +113,7 @@ function Weights({ series, range, onRange }: { series: BodyWeightSeries; range: 
         <StatRow>
           <Stat label="Trend" value={formatEstimate(last.trendKg)} context="without the daily swings" />
           <Stat label="Last weigh-in" value={formatWeight(last.weightKg)} context={formatDay(last.date)} />
+          <WeeklyAverage entries={series.entries} />
           <Stat
             label="Change per week"
             value={series.weeklyChangeKg == null ? '–' : formatWeightChange(series.weeklyChangeKg)}
@@ -137,6 +151,24 @@ function Weights({ series, range, onRange }: { series: BodyWeightSeries; range: 
   )
 }
 
+/** Of the week of the last weigh-in, next to the week before. A single day swings too much to compare. */
+function WeeklyAverage({ entries }: { entries: BodyWeightEntry[] }) {
+  const start = weekStart(entries.at(-1)!.date)
+  const weightsOf = (monday: string) => entries.filter(({ date }) => weekStart(date) === monday).map(({ weightKg }) => weightKg)
+  const average = mean(weightsOf(start))
+  const before = weightsOf(addDays(start, -7))
+  const week = start === weekStart(toDay(new Date())) ? 'this week' : `week of ${formatShortDay(start)}`
+  // As exact as the average itself
+  const change = Math.round((average - mean(before)) * 10) / 10
+  return (
+    <Stat
+      label="Weekly average"
+      value={formatEstimate(average)}
+      context={before.length ? `${week}, ${formatWeightChange(change)} on the week before` : week}
+    />
+  )
+}
+
 const FAST_LOSS_PERCENT = -1
 const FAST_GAIN_PERCENT = 0.5
 const STEADY_PERCENT = 0.1
@@ -169,10 +201,9 @@ function WeightTips({ series }: { series: BodyWeightSeries }) {
 }
 
 function WeighIns({ entries }: { entries: BodyWeightEntry[] }) {
-  const queryClient = useQueryClient()
   const remove = useMutation({
     ...deleteBodyWeightMutation(),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: getBodyWeightsOptions().queryKey }),
+    onSuccess: useWeightsChanged(),
   })
   return (
     <Card title="Weigh-ins">

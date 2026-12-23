@@ -4,6 +4,7 @@ import gym.domain.PhotoStore;
 import gym.domain.Pose;
 import gym.domain.ProgressPhoto;
 import gym.domain.UserId;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -52,6 +53,24 @@ class JdbcPhotoStore implements PhotoStore {
     @Override
     public boolean delete(UserId user, ProgressPhoto photo) {
         return about(user, photo, "DELETE FROM progress_photo" + THIS_ONE).update() > 0;
+    }
+
+    @Override
+    public Optional<DayOfWeek> day(UserId user) {
+        return jdbc.sql("SELECT weekday FROM photo_day WHERE user_id = :user").param("user", user.value())
+                .query((row, n) -> DayOfWeek.valueOf(row.getString("weekday"))).optional();
+    }
+
+    @Override
+    public void saveDay(UserId user, DayOfWeek day) {
+        if (day == null) {
+            jdbc.sql("DELETE FROM photo_day WHERE user_id = :user").param("user", user.value()).update();
+            return;
+        }
+        jdbc.sql("""
+                INSERT INTO photo_day (user_id, weekday) VALUES (:user, :day)
+                ON CONFLICT (user_id) DO UPDATE SET weekday = excluded.weekday
+                """).param("user", user.value()).param("day", day.name()).update();
     }
 
     private JdbcClient.StatementSpec about(UserId user, ProgressPhoto photo, String sql) {

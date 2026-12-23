@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
-import { addDays, toDay } from '../lib/dates'
+import { addDays, parseDay, toDay, weekdays } from '../lib/dates'
 import { lifts, muscleHistory, press, routines, stuckPress, totals, weekPlan, weekReport } from '../test/fixtures'
 import { renderPage } from '../test/render'
 import { WeekPage } from './WeekPage'
@@ -15,6 +15,7 @@ const server = {
   'GET /routines/next-week': () => weekPlan,
   'GET /workouts': () => weekReport.workouts,
   'GET /photos': () => ({ photos: [], dueOn: null }),
+  'GET /body-weights': () => ({ entries: [] }),
 }
 
 it('leads with how many lifts beat last time', async () => {
@@ -109,6 +110,46 @@ it('does not remind of photos before they are due', async () => {
   await waitFor(() => expect(requests).toContain('GET /photos'))
   expect(await screen.findByText('1 of 2')).toBeVisible()
   expect(screen.queryByText('Time for new photos.')).not.toBeInTheDocument()
+})
+
+it('leaves photos until the next photo day when they are skipped', async () => {
+  const today = toDay(new Date())
+  const { value: photoDay } = weekdays[(parseDay(today).getDay() + 2) % 7]!
+  renderPage(<WeekPage onWeek={() => {}} />, {
+    ...server,
+    'GET /photos': () => ({ photos: [{ date: addDays(today, -9), pose: 'FRONT' }], dueOn: addDays(today, -4), photoDay }),
+  })
+  await userEvent.click(await screen.findByRole('button', { name: 'Not this week' }))
+  expect(localStorage.getItem('photos-skipped-until')).toBe(addDays(today, 3))
+})
+
+it('asks for the weight of today until it is in', async () => {
+  const today = toDay(new Date())
+  const entries = [{ date: addDays(today, -1), weightKg: 82, trendKg: 82 }]
+  const { requests } = renderPage(<WeekPage onWeek={() => {}} />, {
+    ...server,
+    'GET /body-weights': () => ({ entries }),
+    [`PUT /body-weights/${today}`]: async (request) => {
+      const { weightKg } = (await request.json()) as { weightKg: number }
+      entries.push({ date: today, weightKg, trendKg: weightKg })
+    },
+  })
+  expect(await screen.findByText('No weight yet today.')).toBeVisible()
+  await userEvent.type(screen.getByLabelText('Weight in kg'), '81.6')
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(screen.queryByText('No weight yet today.')).not.toBeInTheDocument())
+  expect(requests).toContain(`PUT /body-weights/${today}`)
+})
+
+it('asks again tomorrow when you leave your weight for today', async () => {
+  const today = toDay(new Date())
+  renderPage(<WeekPage onWeek={() => {}} />, {
+    ...server,
+    'GET /body-weights': () => ({ entries: [{ date: addDays(today, -3), weightKg: 82, trendKg: 82 }] }),
+  })
+  await userEvent.click(await screen.findByRole('button', { name: 'Not today' }))
+  expect(screen.queryByText('No weight yet today.')).not.toBeInTheDocument()
+  expect(localStorage.getItem('weight-skipped-until')).toBe(addDays(today, 1))
 })
 
 it('says what to improve, muscles first and with the exercise to do it with', async () => {

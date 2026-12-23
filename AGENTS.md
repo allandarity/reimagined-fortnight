@@ -73,7 +73,8 @@ Hevy CSV ─> HevyCsvParser ─> ImportWorkouts ─> Postgres (sets as logged)
 | Spare reps | A set at RPE 10 had a rep left if a later set at that weight or more had as many reps | `SpareReps` |
 | Sets per muscle | Main muscle counts 1, assisting ones ½. 10–20 a week is the target | `WeekReport`, `MuscleGroup` |
 | Routine | A name used 3 times. Default Hevy names are matched by their exercises | `Routines` |
-| Photos due | A week after the last ones. No reminder before the first | `PhotoDiary` |
+| Photos due | A week after the last ones, or the photo day closest to that. No reminder before the first | `PhotoDiary` |
+| Weight due | Every day without a weigh-in. No reminder before the first | `WeightDue` in the web app |
 | Next week | Usual days, routines in turn, a few sets moved to muscles that get too few | `WeekPlanner` |
 
 - "Recent" counts back from the last workout in the log, not from today. Old exports have to work as well.
@@ -94,6 +95,8 @@ Don't bring these back or undo them without asking:
 - **A workout shows one exercise at a time**, starting with the whole workout.
 - **Exercises are listed by muscle**, with a List/Map switch. The card layout is gone.
 - **Muscles are a spider web chart**, not coloured cells.
+- **Reminders are on the Week page**, for photos and for the weight of today, and can be put off. The photo day is kept with the
+  account, as the reminder has to come on the same day everywhere.
 - **No tips on the Photos page.** People go there to look.
 - **The menu says it in words when photos are due.** A dot was tried and nobody could tell what it meant.
 - **The colours are Volt or Plates**, as people choose in the account menu. Blue, green and violet tints of one dark design were

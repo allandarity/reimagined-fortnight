@@ -508,6 +508,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/PhotoDiary'
 
+  /photos/day:
+    put:
+      operationId: setPhotoDay
+      tags: [photos]
+      summary: Pick the day of the week for new photos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhotoDay'
+      responses:
+        '204':
+          description: Saved
+        '400':
+          $ref: '#/components/responses/Problem'
+
   /photos/{date}/{pose}:
     parameters:
       - name: date
@@ -1861,3 +1878,16 @@ components:
           format: date
           nullable: true
           description: From this day on it is time for new photos. Missing before the first ones.
+        photoDay:
+          $ref: '#/components/schemas/Weekday'
+
+    PhotoDay:
+      type: object
+      description: Without a day, new photos are due a week after the last ones, whichever day that is
+      properties:
+        day:
+          $ref: '#/components/schemas/Weekday'
+
+    Weekday:
+      type: string
+      enum: [MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY]

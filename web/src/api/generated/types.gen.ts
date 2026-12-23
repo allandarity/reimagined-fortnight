@@ -751,7 +751,17 @@ export type PhotoDiary = {
      * From this day on it is time for new photos. Missing before the first ones.
      */
     dueOn?: string | null;
+    photoDay?: Weekday;
 };
+
+/**
+ * Without a day, new photos are due a week after the last ones, whichever day that is
+ */
+export type PhotoDay = {
+    day?: Weekday;
+};
+
+export type Weekday = 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
 
 export type Id = string;
 
@@ -1479,6 +1489,31 @@ export type GetPhotosResponses = {
 };
 
 export type GetPhotosResponse = GetPhotosResponses[keyof GetPhotosResponses];
+
+export type SetPhotoDayData = {
+    body: PhotoDay;
+    path?: never;
+    query?: never;
+    url: '/photos/day';
+};
+
+export type SetPhotoDayErrors = {
+    /**
+     * What went wrong, in words that can be shown to people
+     */
+    400: Problem;
+};
+
+export type SetPhotoDayError = SetPhotoDayErrors[keyof SetPhotoDayErrors];
+
+export type SetPhotoDayResponses = {
+    /**
+     * Saved
+     */
+    204: void;
+};
+
+export type SetPhotoDayResponse = SetPhotoDayResponses[keyof SetPhotoDayResponses];
 
 export type DeletePhotoData = {
     body?: never;

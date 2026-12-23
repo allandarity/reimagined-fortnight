@@ -8,6 +8,7 @@ import gym.domain.PhotoStore;
 import gym.domain.PhotoStore.Images;
 import gym.domain.ProgressPhoto;
 import gym.domain.UserId;
+import java.time.DayOfWeek;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,7 +29,13 @@ public class KeepPhotos {
 
     @Transactional(readOnly = true)
     public PhotoDiary diaryOf(UserId user) {
-        return PhotoDiary.of(photos.all(user), weights.all(user));
+        return PhotoDiary.of(photos.all(user), weights.all(user), photos.day(user).orElse(null));
+    }
+
+    /** @param day null when any day will do */
+    @Transactional
+    public void setDay(UserId user, DayOfWeek day) {
+        photos.saveDay(user, day);
     }
 
     @Transactional

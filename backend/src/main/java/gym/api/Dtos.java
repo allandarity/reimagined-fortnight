@@ -274,7 +274,8 @@ final class Dtos {
     static PhotoDiaryDto photoDiary(PhotoDiary diary) {
         return new PhotoDiaryDto(diary.entries().stream().map(entry -> new ProgressPhotoDto(entry.photo().takenOn(),
                 PoseDto.fromValue(entry.photo().pose().name())).weightKg(rounded(entry.weightKg()))
-                .weekWeightKg(rounded(entry.weekWeightKg()))).toList()).dueOn(diary.dueOn());
+                .weekWeightKg(rounded(entry.weekWeightKg()))).toList()).dueOn(diary.dueOn())
+                .photoDay(diary.photoDay() == null ? null : WeekdayDto.valueOf(diary.photoDay().name()));
     }
 
     private static ExerciseRefDto exerciseRef(Exercise exercise) {

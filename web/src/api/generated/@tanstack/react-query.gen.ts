@@ -3,8 +3,8 @@
 import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { acceptInvite, createInvite, createRoutine, deleteBodyWeight, deletePhoto, deleteRoutine, deleteWorkout, getBodyWeights, getExercise, getInvite, getMuscleHistory, getNextWeek, getPhoto, getPhotos, getRoutine, getWeek, getWorkout, importWorkouts, listExercises, listFriends, listImports, listInvites, listLifts, listRoutines, listWeeks, listWorkouts, type Options, recordBodyWeight, removeFriend, revokeInvite, savePhoto, updateExerciseSettings, updateRoutine } from '../sdk.gen';
-import type { AcceptInviteData, AcceptInviteError, AcceptInviteResponse, CreateInviteData, CreateInviteResponse, CreateRoutineData, CreateRoutineError, CreateRoutineResponse, DeleteBodyWeightData, DeleteBodyWeightError, DeleteBodyWeightResponse, DeletePhotoData, DeletePhotoError, DeletePhotoResponse, DeleteRoutineData, DeleteRoutineError, DeleteRoutineResponse, DeleteWorkoutData, DeleteWorkoutError, DeleteWorkoutResponse, GetBodyWeightsData, GetBodyWeightsResponse, GetExerciseData, GetExerciseError, GetExerciseResponse, GetInviteData, GetInviteError, GetInviteResponse, GetMuscleHistoryData, GetMuscleHistoryResponse, GetNextWeekData, GetNextWeekResponse, GetPhotoData, GetPhotoError, GetPhotoResponse, GetPhotosData, GetPhotosResponse, GetRoutineData, GetRoutineError, GetRoutineResponse, GetWeekData, GetWeekResponse, GetWorkoutData, GetWorkoutError, GetWorkoutResponse, ImportWorkoutsData, ImportWorkoutsError, ImportWorkoutsResponse, ListExercisesData, ListExercisesResponse, ListFriendsData, ListFriendsResponse, ListImportsData, ListImportsResponse, ListInvitesData, ListInvitesResponse, ListLiftsData, ListLiftsResponse, ListRoutinesData, ListRoutinesResponse, ListWeeksData, ListWeeksResponse, ListWorkoutsData, ListWorkoutsResponse, RecordBodyWeightData, RecordBodyWeightError, RecordBodyWeightResponse, RemoveFriendData, RemoveFriendError, RemoveFriendResponse, RevokeInviteData, RevokeInviteError, RevokeInviteResponse, SavePhotoData, SavePhotoError, SavePhotoResponse, UpdateExerciseSettingsData, UpdateExerciseSettingsError, UpdateExerciseSettingsResponse, UpdateRoutineData, UpdateRoutineError, UpdateRoutineResponse } from '../types.gen';
+import { acceptInvite, createInvite, createRoutine, deleteBodyWeight, deletePhoto, deleteRoutine, deleteWorkout, getBodyWeights, getExercise, getInvite, getMuscleHistory, getNextWeek, getPhoto, getPhotos, getRoutine, getWeek, getWorkout, importWorkouts, listExercises, listFriends, listImports, listInvites, listLifts, listRoutines, listWeeks, listWorkouts, type Options, recordBodyWeight, removeFriend, revokeInvite, savePhoto, setPhotoDay, updateExerciseSettings, updateRoutine } from '../sdk.gen';
+import type { AcceptInviteData, AcceptInviteError, AcceptInviteResponse, CreateInviteData, CreateInviteResponse, CreateRoutineData, CreateRoutineError, CreateRoutineResponse, DeleteBodyWeightData, DeleteBodyWeightError, DeleteBodyWeightResponse, DeletePhotoData, DeletePhotoError, DeletePhotoResponse, DeleteRoutineData, DeleteRoutineError, DeleteRoutineResponse, DeleteWorkoutData, DeleteWorkoutError, DeleteWorkoutResponse, GetBodyWeightsData, GetBodyWeightsResponse, GetExerciseData, GetExerciseError, GetExerciseResponse, GetInviteData, GetInviteError, GetInviteResponse, GetMuscleHistoryData, GetMuscleHistoryResponse, GetNextWeekData, GetNextWeekResponse, GetPhotoData, GetPhotoError, GetPhotoResponse, GetPhotosData, GetPhotosResponse, GetRoutineData, GetRoutineError, GetRoutineResponse, GetWeekData, GetWeekResponse, GetWorkoutData, GetWorkoutError, GetWorkoutResponse, ImportWorkoutsData, ImportWorkoutsError, ImportWorkoutsResponse, ListExercisesData, ListExercisesResponse, ListFriendsData, ListFriendsResponse, ListImportsData, ListImportsResponse, ListInvitesData, ListInvitesResponse, ListLiftsData, ListLiftsResponse, ListRoutinesData, ListRoutinesResponse, ListWeeksData, ListWeeksResponse, ListWorkoutsData, ListWorkoutsResponse, RecordBodyWeightData, RecordBodyWeightError, RecordBodyWeightResponse, RemoveFriendData, RemoveFriendError, RemoveFriendResponse, RevokeInviteData, RevokeInviteError, RevokeInviteResponse, SavePhotoData, SavePhotoError, SavePhotoResponse, SetPhotoDayData, SetPhotoDayError, SetPhotoDayResponse, UpdateExerciseSettingsData, UpdateExerciseSettingsError, UpdateExerciseSettingsResponse, UpdateRoutineData, UpdateRoutineError, UpdateRoutineResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -630,6 +630,23 @@ export const getPhotosOptions = (options?: Options<GetPhotosData>) => queryOptio
     },
     queryKey: getPhotosQueryKey(options)
 });
+
+/**
+ * Pick the day of the week for new photos
+ */
+export const setPhotoDayMutation = (options?: Partial<Options<SetPhotoDayData>>): UseMutationOptions<SetPhotoDayResponse, SetPhotoDayError, Options<SetPhotoDayData>> => {
+    const mutationOptions: UseMutationOptions<SetPhotoDayResponse, SetPhotoDayError, Options<SetPhotoDayData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await setPhotoDay({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
 
 /**
  * Remove the photo of a day and pose

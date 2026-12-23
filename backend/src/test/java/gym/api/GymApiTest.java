@@ -317,6 +317,25 @@ class GymApiTest {
     }
 
     @Test
+    void remembersTheDayForNewPhotos() throws Exception {
+        // A Wednesday
+        mvc.perform(photo("2026-12-16/FRONT", jpeg(1), jpeg(2))).andExpect(status().isNoContent());
+        mvc.perform(photoDay("{\"day\": \"MONDAY\"}")).andExpect(status().isNoContent());
+        mvc.perform(photoDay("{\"day\": \"SUNDAY\"}")).andExpect(status().isNoContent());
+        mvc.perform(signedIn(get("/api/v1/photos"))).andExpect(jsonPath("$.photoDay").value("SUNDAY"))
+                .andExpect(jsonPath("$.dueOn").value("2026-12-20"));
+
+        mvc.perform(photoDay("{}")).andExpect(status().isNoContent());
+        mvc.perform(signedIn(get("/api/v1/photos"))).andExpect(jsonPath("$.photoDay").isEmpty())
+                .andExpect(jsonPath("$.dueOn").value("2026-12-23"));
+        mvc.perform(photoDay("{\"day\": \"SOMEDAY\"}")).andExpect(status().isBadRequest());
+    }
+
+    private MockHttpServletRequestBuilder photoDay(String body) {
+        return signedIn(put("/api/v1/photos/day")).contentType(MediaType.APPLICATION_JSON).content(body);
+    }
+
+    @Test
     void onlyTakesPhotosAndKeepsThemToTheirOwner() throws Exception {
         mvc.perform(photo("2026-12-16/FRONT", "<script>".getBytes(StandardCharsets.UTF_8), jpeg(2)))
                 .andExpect(status().isBadRequest());

@@ -2,6 +2,7 @@ import { CircleUserRound } from 'lucide-react'
 import { useAuth } from 'react-oidc-context'
 import { accountUrl, signOut } from '../auth'
 import { ColourChoice } from './Colours'
+import { PhotoDay } from './PhotoDay'
 
 export function UserMenu() {
   const profile = useAuth().user?.profile
@@ -20,10 +21,11 @@ export function UserMenu() {
       <div
         id="user-menu"
         popover="auto"
-        className="inset-auto m-0 min-w-52 rounded-lg border border-line bg-card p-1.5 text-sm text-ink shadow-lg [position-anchor:--user-menu] [position-try-fallbacks:flip-block,flip-inline,flip-block_flip-inline] top-[calc(anchor(bottom)+0.5rem)] left-[anchor(left)]"
+        className="inset-auto m-0 min-w-60 rounded-lg border border-line bg-card p-1.5 text-sm text-ink shadow-lg [position-anchor:--user-menu] [position-try-fallbacks:flip-block,flip-inline,flip-block_flip-inline] top-[calc(anchor(bottom)+0.5rem)] left-[anchor(left)]"
       >
         <p className="truncate px-3 py-2 text-muted">{profile?.name ?? profile?.email}</p>
         <ColourChoice />
+        <PhotoDay />
         <a href={accountUrl} className={item}>
           Password and account
         </a>

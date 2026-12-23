@@ -17,9 +17,11 @@ import { LiftLink } from '../features/LiftLink'
 import { NextUp } from '../features/NextUp'
 import { NoTraining } from '../features/NoTraining'
 import { PhotosDue } from '../features/PhotosDue'
+import { Reminders } from '../features/Reminder'
 import { SetBuckets, SetsPerDay, useWeeks, WeekChart, type WeekMeasure, WeekPace, weekShape } from '../features/WeekCharts'
 import { WeekPicker } from '../features/WeekPicker'
 import { WeekStrip } from '../features/WeekStrip'
+import { WeightDue } from '../features/WeightDue'
 import { addDays, formatShortDay, formatWeek, toDay } from '../lib/dates'
 import { describeRecord, formatDecimal, formatPercent, formatVolume, formatVolumeChange, formatWhole } from '../lib/format'
 import { usePerson } from '../lib/person'
@@ -69,7 +71,12 @@ function Week({ report, onWeek }: { report: WeekReport; onWeek: (week: string) =
           </>
         }
       />
-      {isLast && <PhotosDue />}
+      {isLast && (
+        <Reminders>
+          <PhotosDue />
+          <WeightDue />
+        </Reminders>
+      )}
       <WeekStrip start={report.start} workouts={report.workouts} />
       {isLast ? (
         <WithRail

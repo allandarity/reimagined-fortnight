@@ -3,7 +3,7 @@ import { Camera } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { errorText } from '../api/errors'
 import { type Pose, type ProgressPhoto, recordBodyWeight, savePhoto } from '../api/generated'
-import { getBodyWeightsOptions, getPhotoQueryKey, getPhotosQueryKey } from '../api/generated/@tanstack/react-query.gen'
+import { getBodyWeightsOptions, getPhotoQueryKey } from '../api/generated/@tanstack/react-query.gen'
 import { Button } from '../components/ui/Button'
 import { Dialog } from '../components/ui/Dialog'
 import { Field, Input } from '../components/ui/Field'
@@ -12,6 +12,7 @@ import { toDay } from '../lib/dates'
 import { formatWeight } from '../lib/format'
 import { type PhotoFiles, preparePhoto } from '../lib/photos'
 import { PhotoImage, poses } from './PhotoImage'
+import { useWeightsChanged } from './WeightDue'
 
 interface Props {
   photos: ProgressPhoto[]
@@ -24,6 +25,7 @@ type Chosen = Partial<Record<Pose, PhotoFiles & { preview: string }>>
 /** Up to three photos of one day, and what you weighed. */
 export function AddPhotos({ photos, onClose, onSaved }: Props) {
   const queryClient = useQueryClient()
+  const weightsChanged = useWeightsChanged()
   const today = toDay(new Date())
   const [date, setDate] = useState(today)
   const [weight, setWeight] = useState('')
@@ -52,10 +54,7 @@ export function AddPhotos({ photos, onClose, onSaved }: Props) {
     },
     onSuccess: () => onSaved(date, poses.find(({ value }) => chosen[value])!.value),
     // What was saved before something failed is there as well
-    onSettled: () =>
-      Promise.all(
-        [getPhotosQueryKey(), getBodyWeightsOptions().queryKey].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
-      ),
+    onSettled: weightsChanged,
   })
   const submit = (event: FormEvent) => {
     event.preventDefault()

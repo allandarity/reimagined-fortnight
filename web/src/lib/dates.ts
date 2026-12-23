@@ -1,3 +1,5 @@
+import type { Weekday } from '../api/generated'
+
 /** Days travel as "2026-12-21". Parsed by the standard they would be midnight UTC, which is another day in half the world. */
 export function parseDay(day: string) {
   const [year = 0, month = 1, date = 1] = day.slice(0, 10).split('-').map(Number)
@@ -23,6 +25,23 @@ export const daysBetween = (from: string, to: string) =>
 export function weekStart(day: string) {
   const weekday = (parseDay(day).getDay() + 6) % 7
   return addDays(day, -weekday)
+}
+
+export const weekdays = [
+  { value: 'MONDAY', label: 'Monday' },
+  { value: 'TUESDAY', label: 'Tuesday' },
+  { value: 'WEDNESDAY', label: 'Wednesday' },
+  { value: 'THURSDAY', label: 'Thursday' },
+  { value: 'FRIDAY', label: 'Friday' },
+  { value: 'SATURDAY', label: 'Saturday' },
+  { value: 'SUNDAY', label: 'Sunday' },
+] as const satisfies { value: Weekday; label: string }[]
+
+/** The first one after a day, so a week later when it is that weekday itself. */
+export function nextWeekday(day: string, weekday: Weekday) {
+  const monday = weekStart(day)
+  const inThatWeek = addDays(monday, weekdays.findIndex(({ value }) => value === weekday))
+  return inThatWeek > day ? inThatWeek : addDays(inThatWeek, 7)
 }
 
 export const addMonths = (day: string, months: number) => {

@@ -111,7 +111,7 @@ function OwnPhotos({ filters, onFilters }: Props) {
 function WhenDue({ diary: { photos, dueOn } }: { diary: PhotoDiary }) {
   const due = usePhotosDue()
   if (!dueOn || photos.length === 0) return 'Only you can see them.'
-  if (due) return `Time for new ones. ${describeDue(due)}`
+  if (due) return `Time for new ones. ${describeDue(due.last)}`
   return `The next ones are due on ${formatWeekday(dueOn)}. Only you can see them.`
 }
 

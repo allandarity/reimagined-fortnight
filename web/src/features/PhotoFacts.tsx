@@ -32,7 +32,7 @@ const weightChange = (difference: number) => formatWeightChange(Math.round(diffe
 
 const facts: Fact[] = [
   { title: 'Weight that day', of: (photo) => photo.weightKg, format: formatEstimate, change: weightChange },
-  { title: 'Weekly mean', of: (photo) => photo.weekWeightKg, format: formatEstimate, change: weightChange },
+  { title: 'Weekly average', of: (photo) => photo.weekWeightKg, format: formatEstimate, change: weightChange },
   { title: 'Workouts', of: (_, week) => week?.workouts, format: formatWhole },
   { title: 'Sets', of: (_, week) => week?.workingSets, format: formatWhole },
   { title: 'Volume', of: (_, week) => week?.volumeKg, format: formatVolume, change: formatVolumeChange },

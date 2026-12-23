@@ -166,12 +166,17 @@ Body weight goes up and down by a kilo or more with food and water. The line mov
 made popular by [The Hacker's Diet][hackers], adjusted for skipped days. The change per week is a straight line fitted
 through the last 28 days.
 
+The weekly average is the plain mean from Monday to Sunday, of the week of the last weigh-in. It says the same as the line, in a number that
+is easy to check and to compare with the week before.
+
 ## Photos
 
 None of this comes from research. It is how the owner wants it, or a judgement:
 
 - **Once a week**, because everything else here goes by the week. Most weeks look the same as the one before, so the page starts with
   the first photo next to the last.
+- **A fixed day is optional.** Then new ones are due on the photo day closest to a week after the last. So a day early or late
+  doesn't shift the rhythm, and there are always four to ten days in between.
 - **The mean weight of that week** stands next to the weight of the day, for the same reason as the line above.
 - **Which muscles a pose shows** is a short list per side in `PhotoFacts`. For those muscles it says how many sets a week they got
   between the two photos. A muscle that got few is unlikely to look different, whatever the photo seems to show.

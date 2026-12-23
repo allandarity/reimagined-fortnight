@@ -1,6 +1,7 @@
 package gym.api;
 
 import gym.api.generated.PhotosApi;
+import gym.api.generated.model.PhotoDayDto;
 import gym.api.generated.model.PhotoDiaryDto;
 import gym.api.generated.model.PhotoSizeDto;
 import gym.api.generated.model.PoseDto;
@@ -10,6 +11,7 @@ import gym.domain.Pose;
 import gym.domain.ProgressPhoto;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
@@ -54,6 +56,12 @@ class PhotosController implements PhotosApi {
     @Override
     public ResponseEntity<Void> deletePhoto(LocalDate date, PoseDto pose) {
         photos.delete(user.id(), photo(date, pose));
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    public ResponseEntity<Void> setPhotoDay(PhotoDayDto photoDay) {
+        photos.setDay(user.id(), photoDay.getDay() == null ? null : DayOfWeek.valueOf(photoDay.getDay().getValue()));
         return ResponseEntity.noContent().build();
     }
 
