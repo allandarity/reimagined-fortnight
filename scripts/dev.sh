@@ -21,6 +21,8 @@ mkdir -p logs
 pids=()
 trap 'kill "${pids[@]}" 2>/dev/null || true; wait' EXIT
 touch logs/.compiled
+# Maven deletes all classes before it compiles. Without this the api would restart right then, and once more after it
+export SPRING_DEVTOOLS_RESTART_TRIGGERFILE=.compiled
 mvn -q -f backend/pom.xml -Dmaven.test.skip spring-boot:run > logs/api.log 2>&1 &
 pids+=($!)
 (cd web && exec node node_modules/vite/bin/vite.js) > logs/web.log 2>&1 &
@@ -34,7 +36,11 @@ recompile_on_change() {
     touch logs/.compiled
     [[ "$changed" != *openapi.yaml* ]] || npm --prefix web run --silent generate || true
     echo "$(date +%T) recompiling"
-    mvn -q -f backend/pom.xml compile || echo "That didn't compile. The api keeps running as it was."
+    if mvn -q -f backend/pom.xml compile; then
+      touch backend/target/classes/.compiled
+    else
+      echo "That didn't compile. The api keeps running as it was."
+    fi
   done
 }
 recompile_on_change > logs/reload.log 2>&1 &
