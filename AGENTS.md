@@ -200,6 +200,7 @@ Playwright is not a dependency, so install it outside the repository (`npm i pla
 - **Going back to a branch without the newest migration is fine.** Flyway warns that the database is ahead and starts anyway.
 - **After saving something**, invalidate the queries. Nearly everything depends on the whole log, and data counts as fresh for five
   minutes. Photos are the exception: they are kept until they change, so invalidate only the one that did.
+- **A new parameter in an address** has to be in the `validateSearch` of its page in `router.tsx`, or it is dropped.
 - **Never commit** `.env` or an export. `*.csv` is ignored because it is someone's personal training data, except for
   `muscles.csv`. `GymApiTest` has a few made-up rows in the same format.
 
