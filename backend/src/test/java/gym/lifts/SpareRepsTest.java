@@ -38,6 +38,15 @@ class SpareRepsTest {
     }
 
     @Test
+    void countsWhatCouldBeCheckedAndWhatHadMore() {
+        Session matched = session(set(60, 8, 10), set(60, 8, 10));
+        Session fewer = session(set(60, 8, 10), set(60, 6, 10), set(60, 6, 9));
+        assertThat(SpareReps.Count.of(List.of(matched, fewer, session(set(60, 8)))))
+                .isEqualTo(new SpareReps.Count(3, 2));
+        assertThat(SpareReps.Count.of(List.of())).isEqualTo(new SpareReps.Count(0, 0));
+    }
+
+    @Test
     void noticesAnAllOutSetFarBelowTheSessionsBefore() {
         Session[] sessions = Stream.concat(
                 IntStream.range(0, 3).mapToObj(i -> session(MONDAY.plusDays(i), set(60, 10, 9))),

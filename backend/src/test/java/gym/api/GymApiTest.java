@@ -271,6 +271,7 @@ class GymApiTest {
             mvc.perform(get(path).param("person", user).with(friend)).andExpect(status().isNotFound());
         }
         mvc.perform(get("/api/v1/friends").with(friend)).andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(signedIn(delete("/api/v1/friends/{id}", friendId))).andExpect(status().isNotFound());
     }
 
     @Test
@@ -342,6 +343,22 @@ class GymApiTest {
     }
 
     @Test
+    void aRoutineNeedsANameAndEveryExerciseOnce() throws Exception {
+        String line = "{\"exerciseId\": \"%s\", \"sets\": 3}"
+                .formatted(JsonPath.<String>read(imported(FIRST), "$.newExercises[0].id"));
+        String plan = "{\"name\": \"%s\", \"exercises\": [%s]}";
+        for (String refused : List.of(plan.formatted("  ", line), plan.formatted("Push", line + "," + line),
+                plan.formatted("Push", ""))) {
+            mvc.perform(signedIn(post("/api/v1/routines")).contentType(MediaType.APPLICATION_JSON).content(refused))
+                    .andExpect(status().isBadRequest());
+        }
+        mvc.perform(signedIn(get("/api/v1/routines"))).andExpect(jsonPath("$.routines", hasSize(0)));
+        mvc.perform(signedIn(put("/api/v1/routines/{id}", UUID.randomUUID())).contentType(MediaType.APPLICATION_JSON)
+                .content(plan.formatted("Push", line))).andExpect(status().isNotFound());
+        mvc.perform(signedIn(delete("/api/v1/routines/{id}", UUID.randomUUID()))).andExpect(status().isNotFound());
+    }
+
+    @Test
     void exerciseSettingsAreUsedFromThenOn() throws Exception {
         String id = JsonPath.read(imported(FIRST), "$.newExercises[0].id");
         mvc.perform(signedIn(put("/api/v1/exercises/{id}", id)).contentType(MediaType.APPLICATION_JSON).content("""
@@ -375,6 +392,17 @@ class GymApiTest {
             mvc.perform(signedIn(get("/api/v1/routines/next-week").param("today", days[0]))).andExpect(status().isOk())
                     .andExpect(jsonPath("$.start").value(days[1]));
         }
+    }
+
+    @Test
+    void showsTheVolumeNextToWhatItWasBefore() throws Exception {
+        String id = JsonPath.read(imported(FIRST + SECOND.replace("14 Dec", "13 Oct")), "$.newExercises[0].id");
+        mvc.perform(signedIn(get("/api/v1/exercises/{id}", id))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status.volume.recentKg").value(360.0))
+                .andExpect(jsonPath("$.status.volume.beforeKg").value(240.0))
+                .andExpect(jsonPath("$.status.volume.beforeSets").value(0.25))
+                .andExpect(jsonPath("$.status.volume.beforeReps").value(3.0))
+                .andExpect(jsonPath("$.status.volume.changePercent").value(50.0));
     }
 
     @Test

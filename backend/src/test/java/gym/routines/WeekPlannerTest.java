@@ -86,6 +86,23 @@ class WeekPlannerTest {
     }
 
     @Test
+    void addsNoMoreThanTwoSetsToAWorkout() {
+        WeekPlan plan = training(IntStream.range(0, 4).boxed().flatMap(week -> Stream.of(
+                workout("Push", MONDAY.plusWeeks(week), entry(BENCH, sets(15, 60))),
+                workout("Legs", MONDAY.plusWeeks(week).plusDays(3), entry(SQUAT, sets(12, 80)),
+                        entry(CALVES, sets(3, 40)), entry("Lying Leg Curl (Machine)", sets(3, 40)),
+                        entry("Hanging Knee Raise", sets(3, 5))))).toList()).nextWeek(MONDAY.plusWeeks(3));
+        assertThat(lifts(plan)).extracting(lift -> lift.sets() - lift.usualSets()).containsOnly(0, 1)
+                .filteredOn(added -> added == 1).as("of three muscles that fall short").hasSize(2);
+    }
+
+    @Test
+    void addsNothingToAnExerciseThatAlreadyHasFiveSets() {
+        assertThat(lifts(twoRoutines(12, 5).nextWeek(MONDAY.plusWeeks(3))))
+                .filteredOn(lift -> lift.exercise().name().equals(CALVES)).allMatch(lift -> lift.sets() == 5);
+    }
+
+    @Test
     void takesASetAwayWhereAMuscleGetsMoreThanItCanUse() {
         WeekPlan plan = twoRoutines(22, 3).nextWeek(MONDAY.plusWeeks(3));
         assertThat(lifts(plan)).filteredOn(lift -> lift.exercise().name().equals(BENCH))

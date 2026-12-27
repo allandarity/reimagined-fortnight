@@ -10,12 +10,8 @@ public record RepRange(int min, int max) {
 
     public RepRange {
         if (min < 1 || max < min) {
-            throw new InvalidRequestException("The rep range has to start at 1 or more and end above its start.");
+            throw new InvalidRequestException("The rep range has to start at 1 or more, and can't end below its start.");
         }
-    }
-
-    public int nearest(int reps) {
-        return Math.clamp(reps, min, max);
     }
 
     /** The common range that someone is already training in, going by their typical set. */

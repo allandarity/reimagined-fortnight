@@ -77,6 +77,41 @@ class HevyCsvParserTest {
         assertThat(export.workouts().getFirst().entries().getFirst().notes()).isEqualTo("Notes over\ntwo lines");
     }
 
+    @Test
+    void explainsEveryKindOfRowItCannotRead() {
+        String endsFirst = WORKOUT.replace("11:38", "09:00");
+        ParsedExport export = parse(HEADER
+                + WORKOUT + "\"Curl\",,\"\",,\"normal\",20,12,,,\n"
+                + WORKOUT + "\"Curl\",,\"\",1,\"normal\",20,8.5,,,\n"
+                + WORKOUT.replace("21 Dec 2026, 10:15", "yesterday") + "\"Curl\",,\"\",0,\"normal\",20,12,,,\n"
+                + endsFirst.replace("10:15", "10:30") + "\"Curl\",,\"\",0,\"normal\",20,12,,,\n"
+                + WORKOUT + "\"Curl\",,\"\",1,\"" + "x".repeat(50) + "\",20,12,,,\n");
+        assertThat(export.rejectedRows()).extracting(RejectedRow::reason).containsExactly(
+                "set_index is empty",
+                "reps is not a whole number: 8.5",
+                "start_time is not a date like \"21 Dec 2026, 10:15\": yesterday",
+                "the workout ends before it starts",
+                "unknown set_type: " + "x".repeat(40) + "…");
+        assertThat(export.workouts()).isEmpty();
+    }
+
+    @Test
+    void knowsEveryTypeOfSet() {
+        ParsedExport export = parse(HEADER
+                + WORKOUT + "\"Curl\",,\"\",0,\"warmup\",10,12,,,\n"
+                + WORKOUT + "\"Curl\",,\"\",1,\"normal\",20,12,,,\n"
+                + WORKOUT + "\"Curl\",,\"\",2,\"failure\",20,9,,,\n"
+                + WORKOUT + "\"Curl\",,\"\",3,\"dropset\",15,8,,,\n");
+        assertThat(export.workouts().getFirst().entries().getFirst().sets()).extracting(LoggedSet::type)
+                .containsExactly(SetType.WARMUP, SetType.NORMAL, SetType.FAILURE, SetType.DROPSET);
+    }
+
+    @Test
+    void aWorkoutNeedsNoTitle() {
+        ParsedExport export = parse(HEADER + WORKOUT.replace("Push ☀️", "") + "\"Curl\",,\"\",0,\"normal\",20,12,,,\n");
+        assertThat(export.workouts().getFirst().title()).isEqualTo(Workout.UNTITLED);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"-5", "NaN", "1e999999999", "1e-999999999", "99999999"})
     void rejectsImpossibleNumbers(String weight) {
