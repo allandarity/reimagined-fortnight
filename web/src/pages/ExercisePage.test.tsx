@@ -56,6 +56,15 @@ it('adds sessions up per week', async () => {
   expect(screen.getByText('Mean 1,600 kg')).toBeVisible()
 })
 
+it('shows both times on a day it was done twice', async () => {
+  const twice = [session('15', 1000, [all]), { ...session('15', 800, [{ ...all, reps: 8 }]), workoutId: 'evening' }]
+  renderPage(page, { [`GET /exercises/${squat.id}`]: () => ({ ...detail, sessions: twice }) })
+  await userEvent.click(await screen.findByRole('tab', { name: /^Sessions/ }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Calendar' }))
+  const day = screen.getByRole('link', { name: /^Tue, 15 Dec 2026: 100\skg\s×\s10 and 100\skg\s×\s8$/ })
+  expect(day).toHaveAttribute('href', `/workouts/${twice[0]!.workoutId}?exercise=${squat.id}`)
+})
+
 it('says which sets at RPE 10 had more in them', async () => {
   renderPage(page, server)
   await userEvent.click(await screen.findByRole('tab', { name: /^Average RPE/ }))

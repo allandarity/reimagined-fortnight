@@ -1,4 +1,6 @@
 import { createRootRoute, createRoute, createRouter, retainSearchParams } from '@tanstack/react-router'
+import { Button } from './components/ui/Button'
+import { ErrorNotice } from './components/ui/Notice'
 import { AppLayout } from './features/AppLayout'
 import { isDay, isRange, isWeekCount, type Range, type WeekCount } from './lib/dates'
 import { BodyWeightPage } from './pages/BodyWeightPage'
@@ -241,6 +243,12 @@ export const router = createRouter({
     uploadRoute,
   ]),
   scrollRestoration: true,
+  // Without this, a mistake in one page takes the menu down with it
+  defaultErrorComponent: () => (
+    <ErrorNotice action={<Button onClick={() => window.location.reload()}>Load it again</Button>}>
+      Something went wrong on this page. The other pages still work.
+    </ErrorNotice>
+  ),
 })
 
 declare module '@tanstack/react-router' {

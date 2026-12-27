@@ -43,10 +43,7 @@ export function StrengthChart({ detail, sessions }: { detail: ExerciseDetail; se
           valueLabel="This session"
           trendLabel="Best of the last four"
           format={formatEstimate}
-          details={(point) => {
-            const session = points.find((candidate) => candidate.time === point.time)?.session
-            return session ? [{ label: 'sets', value: formatSets(session.sets) }] : []
-          }}
+          details={({ session }) => [{ label: 'sets', value: formatSets(session.sets) }]}
         />
       ) : (
         <p className="text-sm text-muted">No sets of 12 reps or fewer in this period.</p>

@@ -103,7 +103,9 @@ function Learn({ friend }: { friend: Friend }) {
   if (!mine?.data || !theirs?.data || !own?.data || !other?.data) return null
   const { setTarget } = mine.data
   const sets = new Map(theirs.data.rows.map((row) => [row.muscle, row.recentSets]))
-  const climbing = new Map(other.data.filter((lift) => lift.trend === 'CLIMBING').map((lift) => [lift.exercise.name, lift]))
+  const climbing = new Map(
+    other.data.filter((lift) => lift.trend === 'CLIMBING').map((lift) => [lift.exercise.name, lift]),
+  )
   const tips: Tip[] = [
     ...mine.data.rows
       .filter((row) => isShort(row, setTarget))
@@ -134,7 +136,12 @@ const measures = [
   { key: 'workouts', title: 'Workouts', of: (week: WeekTotals) => week.workouts, format: formatDecimal },
   { key: 'sets', title: 'Sets', of: (week: WeekTotals) => week.workingSets, format: formatWhole },
   { key: 'volume', title: 'Volume', of: (week: WeekTotals) => week.volumeKg, format: formatVolume },
-  { key: 'time', title: 'Time', of: (week: WeekTotals) => week.minutes, format: (value: number) => formatDuration(Math.round(value)) },
+  {
+    key: 'time',
+    title: 'Time',
+    of: (week: WeekTotals) => week.minutes,
+    format: (value: number) => formatDuration(Math.round(value)),
+  },
 ]
 
 /** You as the number, your friend as what to hold it against. Weeks before someone started count for nobody. */
@@ -177,45 +184,48 @@ function Numbers({ friend, names, weeks }: PartProps) {
           context: `${friend.name} ${format(mean(sides[1].map(of)))}`,
           content: (
             <>
-          <ChartCard
-            title={`${title} per week`}
-            legend={legendOf(names)}
-            rows={rows.toReversed()}
-            rowKey={(row) => row.start}
-            columns={[
-              { header: 'Week of', cell: (row) => formatShortDay(row.start) },
-              ...names.map((header, side) => ({
-                header,
-                numeric: true,
-                cell: (row: (typeof rows)[number]) => (row.sides[side] ? format(of(row.sides[side])) : '–'),
-              })),
-            ]}
-          >
-            <Lines
-              fromZero
-              series={seriesOf(names)}
-              format={format}
-              points={rows.map((row) => ({
-                x: parseDay(row.start).getTime(),
-                title: `Week of ${formatShortDay(row.start)}`,
-                values: Object.fromEntries(row.sides.map((week, side) => [side, week ? of(week) : null])),
-              }))}
-            />
-          </ChartCard>
+              <ChartCard
+                title={`${title} per week`}
+                legend={legendOf(names)}
+                rows={rows.toReversed()}
+                rowKey={(row) => row.start}
+                columns={[
+                  { header: 'Week of', cell: (row) => formatShortDay(row.start) },
+                  ...names.map((header, side) => ({
+                    header,
+                    numeric: true,
+                    cell: (row: (typeof rows)[number]) => (row.sides[side] ? format(of(row.sides[side])) : '–'),
+                  })),
+                ]}
+              >
+                <Lines
+                  fromZero
+                  series={seriesOf(names)}
+                  format={format}
+                  points={rows.map((row) => ({
+                    x: parseDay(row.start).getTime(),
+                    title: `Week of ${formatShortDay(row.start)}`,
+                    values: Object.fromEntries(row.sides.map((week, side) => [side, week ? of(week) : null])),
+                  }))}
+                />
+              </ChartCard>
               {key === 'sets' && (
-      <Card title="Sets per muscle group" help="Per week, over the whole period. Assisting muscles count for half a set.">
-        <PairBars
-          names={names}
-          format={formatDecimal}
-          rows={muscles
-            .map((muscle) => ({
-              key: muscle,
-              label: muscleName(muscle),
-              values: [perWeek(first, muscle), perWeek(second, muscle)] as [number, number],
-            }))
-            .sort((a, b) => b.values[0] + b.values[1] - a.values[0] - a.values[1])}
-        />
-      </Card>
+                <Card
+                  title="Sets per muscle group"
+                  help="Per week, over the whole period. Assisting muscles count for half a set."
+                >
+                  <PairBars
+                    names={names}
+                    format={formatDecimal}
+                    rows={muscles
+                      .map((muscle) => ({
+                        key: muscle,
+                        label: muscleName(muscle),
+                        values: [perWeek(first, muscle), perWeek(second, muscle)] as [number, number],
+                      }))
+                      .sort((a, b) => b.values[0] + b.values[1] - a.values[0] - a.values[1])}
+                  />
+                </Card>
               )}
             </>
           ),
@@ -274,7 +284,10 @@ function Lifts({ shared, friend, names, weeks }: { shared: SharedLift[] } & Part
       </Field>
       <LiftOverTime key={lift[0].exercise.id} lift={lift} friend={friend} names={names} weeks={weeks} />
       <Pair>
-        <Card title="Estimated 1RM now" help="The ones you both do most first. Free weights compare well, but machines and cables differ from gym to gym.">
+        <Card
+          title="Estimated 1RM now"
+          help="The ones you both do most first. Free weights compare well, but machines and cables differ from gym to gym."
+        >
           <PairBars
             shortened={LIFTS_SHOWN}
             names={names}
@@ -314,7 +327,9 @@ function LiftOverTime({ lift, friend, names, weeks }: { lift: SharedLift } & Par
   const own = useQuery(getExerciseOptions({ path: { id: lift[0].exercise.id }, query: {} }))
   const other = useQuery(getExerciseOptions({ path: { id: lift[1].exercise.id }, query: { person: friend.id } }))
   const all = [own, other].map((query) => (query.data?.sessions ?? []).filter((session) => session.e1rmKg != null))
-  const last = Math.max(...all.map((sessions) => (sessions.length ? parseDay(sessions.at(-1)!.startedAt).getTime() : 0)))
+  const last = Math.max(
+    ...all.map((sessions) => (sessions.length ? parseDay(sessions.at(-1)!.startedAt).getTime() : 0)),
+  )
   const sides = all.map((sessions) =>
     sessions.filter((session) => parseDay(session.startedAt).getTime() > last - Number(weeks) * 7 * DAY),
   )
@@ -344,7 +359,11 @@ function LiftOverTime({ lift, friend, names, weeks }: { lift: SharedLift } & Par
   const name = lift[0].exercise.name
   return (
     <Pair>
-      <ChartCard title={`${name}: estimated 1RM`} legend={legendOf(names)} {...table((session) => formatEstimate(session.e1rmKg!))}>
+      <ChartCard
+        title={`${name}: estimated 1RM`}
+        legend={legendOf(names)}
+        {...table((session) => formatEstimate(session.e1rmKg!))}
+      >
         <Lines series={seriesOf(names)} format={formatEstimate} points={points((session) => session.e1rmKg!)} />
       </ChartCard>
       <ChartCard
@@ -385,19 +404,19 @@ function Bodies({ trends, names, weeks }: { trends: ReturnType<typeof useBodyTre
   const shown = values.filter(({ day }) => parseDay(day).getTime() > last - Number(weeks) * 7 * DAY)
   if (shown.length === 0) return null
   return (
-      <ChartCard
-        title="Body weight"
-        help="Without the daily swings."
-        legend={legendOf(names)}
-        rows={shown.toSorted((a, b) => b.day.localeCompare(a.day))}
-        rowKey={({ day, side }) => `${day} ${side}`}
-        columns={[
-          { header: 'Day', cell: ({ day }) => formatDay(day) },
-          { header: 'Who', cell: ({ side }) => names[side] },
-          { header: 'Trend', numeric: true, cell: ({ value }) => formatEstimate(value) },
-        ]}
-      >
-        <Lines series={seriesOf(names)} format={formatEstimate} points={byTime(shown)} />
-      </ChartCard>
+    <ChartCard
+      title="Body weight"
+      help="Without the daily swings."
+      legend={legendOf(names)}
+      rows={shown.toSorted((a, b) => b.day.localeCompare(a.day))}
+      rowKey={({ day, side }) => `${day} ${side}`}
+      columns={[
+        { header: 'Day', cell: ({ day }) => formatDay(day) },
+        { header: 'Who', cell: ({ side }) => names[side] },
+        { header: 'Trend', numeric: true, cell: ({ value }) => formatEstimate(value) },
+      ]}
+    >
+      <Lines series={seriesOf(names)} format={formatEstimate} points={byTime(shown)} />
+    </ChartCard>
   )
 }

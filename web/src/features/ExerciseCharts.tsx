@@ -15,7 +15,7 @@ import { Pair } from '../components/ui/Section'
 import { addDays, formatDay, formatShortDay, formatWeekday, parseDay } from '../lib/dates'
 import { formatDecimal, formatSet, formatSets, formatWeight, formatWhole } from '../lib/format'
 import { usePerson } from '../lib/person'
-import { estimateOneRepMax, mean } from '../lib/stats'
+import { estimateOneRepMax, mean, sum } from '../lib/stats'
 import { AllOutCheck } from './AllOutCheck'
 import { trainedWeeks } from './trainedWeeks'
 
@@ -193,8 +193,8 @@ function strengthKept(sessions: ExerciseSession[]) {
 }
 
 /** What went in: how many sets, of how many reps. */
-export function WorkSection({ sessions }: Props) {
-  const weeks = trainedWeeks(sessions)
+export function WorkSection({ detail, sessions }: Props) {
+  const weeks = trainedWeeks(detail.sessions, sessions)
   const reps = count(sessions.flatMap(working).flatMap((set) => (set.reps ? [set.reps] : [])))
   const mostReps = Math.max(0, ...reps.keys())
   const repRows = Array.from({ length: mostReps }, (_, index) => ({ reps: index + 1, sets: reps.get(index + 1) ?? 0 }))
@@ -350,21 +350,21 @@ export function EffortSection({ detail, sessions }: Props) {
 }
 
 export function ExerciseCalendar({ detail }: { detail: ExerciseDetail }) {
-  const byDay = new Map(detail.sessions.map((session) => [day(session), session]))
+  const byDay = Map.groupBy(detail.sessions, day)
   return (
     <Card title="When you did it" help="The last year. Pick a day to open that workout.">
       <TrainingCalendar
         until={detail.exercise.lastTrained}
         weeks={53}
         steps={[6, 4, 2]}
-        days={new Map([...byDay].map(([date, session]) => [date, { sets: session.workingSets }]))}
+        days={new Map([...byDay].map(([date, times]) => [date, { sets: sum(times.map((each) => each.workingSets)) }]))}
         link={(date, look) => {
-          const session = byDay.get(date)!
-          const label = `${formatWeekday(date)}: ${formatSets(session.sets)}`
+          const times = byDay.get(date)!
+          const label = `${formatWeekday(date)}: ${times.map((session) => formatSets(session.sets)).join(' and ')}`
           return (
             <Link
               to="/workouts/$id"
-              params={{ id: session.workoutId }}
+              params={{ id: times[0]!.workoutId }}
               search={{ exercise: detail.exercise.id }}
               aria-label={label}
               title={label}
