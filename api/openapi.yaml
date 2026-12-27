@@ -985,6 +985,15 @@ components:
           description: What the recent sets were done with, most sets first
           items:
             $ref: '#/components/schemas/MuscleExercise'
+        lastExercise:
+          $ref: '#/components/schemas/ExerciseRef'
+        lastTrained:
+          type: string
+          format: date
+          nullable: true
+          description: |
+            When `lastExercise` was done, the last one with this as its main muscle. Both are missing when there never
+            was one.
 
     MuscleExercise:
       type: object
@@ -1142,15 +1151,19 @@ components:
     TargetReason:
       type: string
       description: |
-        TOP_OF_RANGE - every set reached the top of the rep range, so the weight goes up.
+        TOP_OF_RANGE - the best set reached the top of the rep range, so the weight goes up.
         FELT_EASY - three or more reps were left in the tank, so the weight goes up.
-        BUILD_REPS - stay at this weight and add a rep until the top of the range is reached.
-        TOO_HEAVY - every set fell well short of the range, so stay at this weight until it is reached.
-      enum: [TOP_OF_RANGE, FELT_EASY, BUILD_REPS, TOO_HEAVY]
+        STUCK - three sessions in a row at this weight were no better than before, so the weight goes up instead.
+        END_OF_STACK - it is time for more weight, but ten sessions or more at the heaviest weight ever used mean
+          that there probably is none. One rep more at the same weight.
+        REP_LEFT - the set after the first had as many reps, so the first one had a rep left. One rep more on that.
+        BUILD_REPS - one rep more at the same weight.
+        TOO_HEAVY - every set fell well short of the range, so the weight goes down.
+      enum: [TOP_OF_RANGE, FELT_EASY, STUCK, END_OF_STACK, REP_LEFT, BUILD_REPS, TOO_HEAVY]
 
     NextTarget:
       type: object
-      required: [reason, weightKg, reps, repRange, customRange, basedOn, skippedLightDay, lastSets]
+      required: [reason, weightKg, reps, repRange, customRange, basedOn, skippedLightDay, lastSets, repsSoFar]
       properties:
         reason:
           $ref: '#/components/schemas/TargetReason'
@@ -1160,8 +1173,8 @@ components:
         reps:
           type: array
           description: |
-            Reps to aim for, one per set. When the weight goes up, as many as it takes to match the last estimated 1RM,
-            within the rep range.
+            Reps to aim for, one per set. At the same weight that is one more on one of the sets, at another weight as
+            many as the last ones are worth.
           items:
             type: integer
         repRange:
@@ -1183,17 +1196,23 @@ components:
           description: The sets of that session that the target builds on
           items:
             $ref: '#/components/schemas/LoggedSet'
+        repsSoFar:
+          type: array
+          description: The best set of each session in a row at the weight of those sets, oldest first
+          items:
+            type: integer
 
     Trend:
       type: string
       description: |
-        The median estimated 1RM of the last three sessions against the three before. Changes within 2.5% count as
-        HOLDING, because that is how much it varies from one session to the next anyway. NEW has fewer than six sessions.
+        The best estimated 1RM of the last four sessions against the best of the four before. Changes within 2.5% count
+        as HOLDING, because that is how much it varies from one session to the next anyway. NEW is too early to tell:
+        fewer than six sessions, in all or since a break of more than six weeks.
       enum: [CLIMBING, HOLDING, SLIPPING, NEW]
 
     LiftStatus:
       type: object
-      required: [exercise, sessions, lastTrained, trend, sessionsSinceBest, recent, volume]
+      required: [exercise, sessions, lastTrained, trend, sessionsSinceBest, recent, volume, allOutTested, allOutSpare]
       properties:
         exercise:
           $ref: '#/components/schemas/ExerciseRef'
@@ -1212,7 +1231,7 @@ components:
           type: number
           format: double
           nullable: true
-          description: The median of the last three sessions
+          description: The best of the last four sessions
         bestE1rmKg:
           type: number
           format: double
@@ -1231,10 +1250,14 @@ components:
             format: double
         volume:
           $ref: '#/components/schemas/LiftVolume'
+        allOutTested:
+          type: integer
+          description: Sets at RPE 10 in the last six sessions that a later set can be held against
+        allOutSpare:
+          type: integer
+          description: How many of those had a rep left
         nextTarget:
           $ref: '#/components/schemas/NextTarget'
-        advice:
-          $ref: '#/components/schemas/LiftAdvice'
 
     LiftVolume:
       type: object
@@ -1276,48 +1299,6 @@ components:
           type: number
           format: double
           nullable: true
-
-    LiftAction:
-      type: string
-      description: |
-        TRAIN_MORE_OFTEN - it is done less than about once a week.
-        PUSH_FIRST_SET - sets logged at RPE 10 often had a rep left, as the next set matched them.
-        RESTORE_VOLUME - it gets clearly less volume than in the four weeks before.
-        HOLD_VOLUME - it gets clearly more volume than before and strength hasn't followed yet.
-        ADD_SETS - its main muscle gets fewer sets a week than the target.
-        REST_LONGER - the second set has far fewer reps than the first at the same weight.
-        CHANGE_REPS - nothing stands out, so try another rep range for a few weeks.
-      enum: [TRAIN_MORE_OFTEN, PUSH_FIRST_SET, RESTORE_VOLUME, HOLD_VOLUME, ADD_SETS, REST_LONGER, CHANGE_REPS]
-
-    LiftAdvice:
-      type: object
-      description: |
-        What to try with a lift that is slipping, or that is holding without a best in six sessions. The first action that
-        applies, with the facts it was picked by. Missing for lifts that do fine.
-      required: [action, daysBetween, allOutTested, allOutSpare, muscleSets, otherReps]
-      properties:
-        action:
-          $ref: '#/components/schemas/LiftAction'
-        daysBetween:
-          type: integer
-        allOutTested:
-          type: integer
-          description: Sets at RPE 10 in the last six sessions that a later set can be held against
-        allOutSpare:
-          type: integer
-          description: How many of those had a rep left
-        firstSetReps:
-          type: integer
-          nullable: true
-        secondSetReps:
-          type: integer
-          nullable: true
-        muscleSets:
-          type: number
-          format: double
-          description: Sets a week for its main muscle
-        otherReps:
-          $ref: '#/components/schemas/RepRange'
 
     Exercise:
       type: object
@@ -1383,6 +1364,11 @@ components:
           type: number
           format: double
           nullable: true
+        currentE1rmKg:
+          type: number
+          format: double
+          nullable: true
+          description: What `currentE1rmKg` of the lift was after this session, for a line that tells the same as the trend
         topSet:
           $ref: '#/components/schemas/LoggedSet'
         volumeKg:

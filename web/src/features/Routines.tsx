@@ -88,7 +88,7 @@ export function RoutinePanel({ routine, nextId, plan }: { routine: Routine; next
       }
       help="What to improve is worked in. Update all of them in Hevy in one go: each target builds on the last time you did the exercise, for your heaviest sets."
       note={[
-        routine.lastDone ? `${plural(routine.sessions, 'time')}, last on ${formatShortDay(routine.lastDone)}` : 'Not done yet',
+        routine.lastDone ? `${plural(routine.sessions, 'time')}, last on ${formatDay(routine.lastDone)}` : 'Not done yet',
         turns.length > 0 && `next week on ${turns.map(({ date }) => formatWeekday(date).split(',')[0]).join(' and ')}`,
         routine.saved && 'your own plan',
       ]

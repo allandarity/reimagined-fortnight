@@ -7,7 +7,7 @@ import { Card } from '../components/ui/Card'
 import { Cockpit } from '../components/ui/Cockpit'
 import { OneOf } from '../components/ui/OneOf'
 import { type Column, Table } from '../components/ui/Table'
-import { formatDay, formatShortDay, type Range, withinRange } from '../lib/dates'
+import { formatDay, type Range, withinRange } from '../lib/dates'
 import {
   describeRecord,
   formatDecimal,
@@ -29,7 +29,7 @@ import { VolumeSection, withBefore } from './VolumeSection'
 function describeBest({ bestE1rmKg, bestE1rmDate, sessionsSinceBest }: LiftStatus) {
   if (bestE1rmKg == null || !bestE1rmDate) return undefined
   if (sessionsSinceBest === 0) return 'your best ever, in your last session'
-  return `best ${formatEstimate(bestE1rmKg)} on ${formatShortDay(bestE1rmDate)}, ${plural(sessionsSinceBest, 'session')} ago`
+  return `best ${formatEstimate(bestE1rmKg)} on ${formatDay(bestE1rmDate)}, ${plural(sessionsSinceBest, 'session')} ago`
 }
 
 const SHAPE = 16
@@ -89,7 +89,7 @@ export function LiftNumbers({ detail, range }: { detail: ExerciseDetail; range: 
           key: 'history',
           label: 'Sessions',
           value: formatWhole(exercise.sessions),
-          context: `last on ${formatShortDay(exercise.lastTrained)}`,
+          context: `last on ${formatDay(exercise.lastTrained)}`,
           content: <History detail={detail} sessions={sessions} />,
         },
       ]}

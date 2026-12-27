@@ -47,7 +47,7 @@ In the web app, `pages` get everything from the address as props, `features` are
 the choice in that browser. Nothing is on trial right now. Once a version wins, delete the others and the call.
 
 **What to improve.** Every page but Photos answers that question in the same card, `web/src/features/Improve.tsx`. The rules behind it are in
-`LiftAdvice` (why a lift is stuck), `SpareReps` (whether an RPE 10 was one) and `WeekPlanner` (next week). [docs/research.md](docs/research.md) says what they are based on.
+`DoubleProgression` (the next target of a lift), `SpareReps` (whether an RPE 10 was one) and `WeekPlanner` (next week). [docs/research.md](docs/research.md) says what they are based on.
 
 ## Good to know
 

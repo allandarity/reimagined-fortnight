@@ -1,8 +1,8 @@
 package gym.routines;
 
-import gym.exercises.Exercise;
 import gym.exercises.MuscleGroup;
 import gym.exercises.Muscles;
+import gym.log.StoredWorkout;
 import gym.log.TrainingLog;
 import gym.muscles.MuscleSets;
 import gym.routines.WeekPlan.PlannedLift;
@@ -18,7 +18,6 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -59,33 +58,36 @@ public final class WeekPlanner {
 
     private final List<RoutineReport> turns = new ArrayList<>();
     private final List<Slot> slots = new ArrayList<>();
-    private final Set<Exercise> held;
 
-    private WeekPlanner(Set<Exercise> held) {
-        this.held = held;
+    private WeekPlanner() {
     }
 
     /**
      * For the week after this one, or after the last one with a workout if that is later.
      *
      * @param routines the ones in use, whose turn it is first
-     * @param held exercises that should not get more sets
      */
-    public static WeekPlan planAfter(LocalDate today, TrainingLog log, List<RoutineReport> routines,
-                                     Set<Exercise> held) {
+    public static WeekPlan planAfter(LocalDate today, TrainingLog log, List<RoutineReport> routines) {
         Week current = Stream.concat(Stream.of(Week.of(today)), log.lastWeek().stream())
                 .max(Comparator.naturalOrder()).orElseThrow();
         if (routines.isEmpty()) {
             return new WeekPlan(current.next(), List.of(), List.of());
         }
         Habits habits = Habits.in(log, routines.size());
-        int stillToCome = Math.max(0, habits.workouts() - log.in(current).size());
-        WeekPlanner planner = new WeekPlanner(held);
-        planner.takeTurns(routines, stillToCome, habits.workouts());
+        List<Integer> days = usualDays(habits.workouts(), habits.perWeekday());
+        WeekPlanner planner = new WeekPlanner();
+        planner.takeTurns(routines, stillToCome(current, today, days, log.in(current)), days.size());
         Map<MuscleGroup, Double> usual = planner.setsPerMuscle();
         planner.trim();
         planner.add();
-        return planner.result(current.next(), usualDays(habits.workouts(), habits.perWeekday()), usual);
+        return planner.result(current.next(), days, usual);
+    }
+
+    /** The workouts this week is short of, as far as there is a usual day left to do them on. */
+    private static int stillToCome(Week week, LocalDate today, List<Integer> usualDays, List<StoredWorkout> done) {
+        long daysLeft = usualDays.stream().map(day -> dayOf(week, day)).filter(day -> !day.isBefore(today))
+                .filter(day -> done.stream().noneMatch(workout -> workout.date().equals(day))).count();
+        return Math.clamp(usualDays.size() - done.size(), 0, (int) daysLeft);
     }
 
     /** @param before how many workouts are still to come before the week starts */
@@ -159,7 +161,6 @@ public final class WeekPlanner {
 
     private Optional<Slot> roomFor(MuscleGroup muscle, long budget) {
         return slots.stream().filter(slot -> slot.isFor(muscle) && slot.isUnchanged())
-                .filter(slot -> !held.contains(slot.planned.exercise()))
                 .filter(slot -> slot.sets < MOST_SETS_PER_EXERCISE)
                 .filter(slot -> timesInWeek(slot) <= budget && addedTo(slot.routine) < MOST_EXTRA_PER_ROUTINE)
                 .min(Comparator.comparingInt(slot -> slot.sets));

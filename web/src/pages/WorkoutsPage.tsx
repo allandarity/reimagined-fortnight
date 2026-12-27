@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { WorkoutSummary } from '../api/generated'
-import { listWeeksOptions, listWorkoutsOptions } from '../api/generated/@tanstack/react-query.gen'
+import { listRoutinesOptions, listWeeksOptions, listWorkoutsOptions } from '../api/generated/@tanstack/react-query.gen'
 import { MiniBars } from '../components/charts/MiniBars'
 import { TrainingCalendar } from '../components/charts/TrainingCalendar'
 import { RecordBadge } from '../components/ui/Badges'
@@ -13,13 +13,13 @@ import { Cockpit } from '../components/ui/Cockpit'
 import { Select } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
-import { Improve } from '../features/Improve'
+import { Improve, useLifts } from '../features/Improve'
 import { NoTraining } from '../features/NoTraining'
 import { WeekChart, type WeekMeasure, weekShape } from '../features/WeekCharts'
 import { workoutName } from '../features/WeekStrip'
 import { formatBeaten, RoutineResults, routinesInUse, workoutTips } from '../features/WhatWorks'
 import { WorkoutChart, workoutShape } from '../features/WorkoutHistory'
-import { addDays, formatShortDay, formatWeek, formatWeekday, weekStart } from '../lib/dates'
+import { addDays, formatDay, formatWeek, formatWeekday, weekStart } from '../lib/dates'
 import { formatDuration, formatVolume, formatWhole, plural } from '../lib/format'
 import { usePerson } from '../lib/person'
 import { mean, sum } from '../lib/stats'
@@ -51,6 +51,8 @@ const steps = [
 function Workouts({ all, routine: picked, onRoutine }: { all: WorkoutSummary[] } & Props) {
   const [step, setStep] = useState<(typeof steps)[number]['value']>('week')
   const weeks = useQuery(listWeeksOptions({ query: { person: usePerson(), weeks: WEEKS_CHARTED } })).data ?? []
+  const lifts = useLifts()
+  const plans = useQuery(listRoutinesOptions({ query: { person: usePerson() } })).data
   const navigate = useNavigate()
   const routines = new Map(all.toReversed().flatMap(({ routine: each }) => (each ? [[each.id, each.name]] : [])))
   // An address can be older than a routine that was renamed or removed
@@ -97,7 +99,7 @@ function Workouts({ all, routine: picked, onRoutine }: { all: WorkoutSummary[] }
           )
         }
       />
-      {!routine && <Improve tips={workoutTips(all)} />}
+      {!routine && lifts && plans && <Improve tips={workoutTips(all, lifts, plans)} />}
       <Cockpit
         label="Your workouts in numbers"
         tiles={[
@@ -105,7 +107,7 @@ function Workouts({ all, routine: picked, onRoutine }: { all: WorkoutSummary[] }
             key: 'list',
             label: 'Workouts',
             value: formatWhole(shown.length),
-            context: `last on ${formatShortDay(shown.at(-1)!.startedAt)}`,
+            context: `last on ${formatDay(shown.at(-1)!.startedAt)}`,
             content: <ByWeek workouts={shown} />,
           },
           {

@@ -33,7 +33,7 @@ it('shows what was added, what was skipped and feedback on the last workout', as
   expect(screen.getByText('Line 7: weight_kg is not a number: heavy')).toBeVisible()
   expect(await screen.findByText('Your last workout, Wed, 16 Dec 2026')).toBeVisible()
   expect(screen.getByText('+2.5% on last time')).toBeVisible()
-  expect(screen.getByText('102.5 kg × 8, 8')).toBeVisible()
+  expect(screen.getByText('102.5 kg × 11, 11')).toBeVisible()
 })
 
 it('repeats what the server says is wrong with a file', async () => {

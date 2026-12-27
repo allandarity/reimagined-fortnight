@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
-import { totals, workout } from '../test/fixtures'
+import { routines, stuckPress, totals, workout } from '../test/fixtures'
 import { renderPage } from '../test/render'
 import { WorkoutsPage } from './WorkoutsPage'
 
@@ -11,6 +11,8 @@ const page = (workouts: unknown[], routine?: string, onRoutine = vi.fn()) =>
   renderPage(<WorkoutsPage routine={routine} onRoutine={onRoutine} />, {
     'GET /workouts': () => workouts,
     'GET /progress/weeks?weeks=26': () => [totals],
+    'GET /progress/lifts': () => [stuckPress],
+    'GET /routines': () => ({ routines: [{ ...routines.routines[0], exercises: [{ ...stuckPress, sets: 3 }] }] }),
   })
 
 it('shows one routine when it is picked', async () => {
@@ -25,6 +27,13 @@ it('shows everything when the address has a routine that is gone', async () => {
   const tiles = await screen.findByRole('tablist', { name: 'Your workouts in numbers' })
   expect(within(tiles).getByRole('tab', { name: /^Workouts\s*2/ })).toBeInTheDocument()
   expect(screen.getByRole('combobox', { name: 'Routine' })).toHaveValue('')
+})
+
+it('says which lifts hold a routine back', async () => {
+  page([lower, workout])
+  expect(await screen.findByRole('list', { name: 'What to improve' })).toHaveTextContent(
+    'Lower B1 lift needs workOverhead Press (Barbell) is down 3.1%. Go for 52.5 kg × 7.',
+  )
 })
 
 it('does not call it 0% when there was nothing to compare', async () => {

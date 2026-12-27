@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { LiftComparison, WeekReport } from '../api/generated'
-import { getWeekOptions } from '../api/generated/@tanstack/react-query.gen'
+import { getMuscleHistoryOptions, getWeekOptions } from '../api/generated/@tanstack/react-query.gen'
 import { ChangeBars } from '../components/charts/ChangeBars'
 import { MiniBars } from '../components/charts/MiniBars'
 import { MuscleBars } from '../components/charts/MuscleBars'
@@ -12,9 +12,10 @@ import { Cockpit, WithRail } from '../components/ui/Cockpit'
 import { OneOf } from '../components/ui/OneOf'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
-import { Improve, liftTips, muscleTips, NextWeekLink, useImprovements } from '../features/Improve'
+import { Improve, liftTips, muscleTips, NextWeekLink, useLifts } from '../features/Improve'
 import { LiftLink } from '../features/LiftLink'
 import { NextUp } from '../features/NextUp'
+import { useNextWeek } from '../features/NextWeek'
 import { NoTraining } from '../features/NoTraining'
 import { PhotosDue } from '../features/PhotosDue'
 import { Reminders } from '../features/Reminder'
@@ -100,11 +101,13 @@ const TIPS_PER_KIND = 2
 
 /** The most useful few. Muscles and Exercises have the rest. */
 function WeekTips() {
-  const { lifts, muscles } = useImprovements()
-  if (!lifts || !muscles) return null
+  const lifts = useLifts()
+  const muscles = useQuery(getMuscleHistoryOptions({ query: { person: usePerson(), weeks: 13 } })).data
+  const plan = useNextWeek()
+  if (!lifts || !muscles || plan.isPending) return null
   const tips = [
-    ...muscleTips(muscles.rows, muscles.setTarget).slice(0, TIPS_PER_KIND),
-    ...liftTips(lifts.filter((lift) => lift.advice?.action !== 'TRAIN_MORE_OFTEN')).slice(0, TIPS_PER_KIND),
+    ...muscleTips(muscles.rows, muscles.setTarget, plan.data).slice(0, TIPS_PER_KIND),
+    ...liftTips(lifts).slice(0, TIPS_PER_KIND),
   ]
   return <Improve tips={tips} actions={<NextWeekLink />} />
 }

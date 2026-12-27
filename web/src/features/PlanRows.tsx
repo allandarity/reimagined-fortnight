@@ -2,8 +2,7 @@ import { ChevronDown } from 'lucide-react'
 import type { PlannedExercise } from '../api/generated'
 import { TrendBadge } from '../components/ui/Badges'
 import { formatShortDay } from '../lib/dates'
-import { addsWeight, formatSetChange, formatSets, formatTarget, formatVolume } from '../lib/format'
-import { shortAdvice, useImprovements } from './Improve'
+import { explainReason, formatSetChange, formatSets, formatTarget, formatVolume, targetHint } from '../lib/format'
 import { LiftLink } from './LiftLink'
 import { VolumeChange } from './VolumeAgainst'
 
@@ -17,32 +16,27 @@ interface Props {
 }
 
 /** A routine as something to take to the gym. A row has what to do and the volume to beat, and opens for the rest. */
-export function PlanRows({ label, exercises, changes, withoutSets }: Props) {
-  const { lifts = [] } = useImprovements()
-  const advice = new Map(lifts.map((lift) => [lift.exercise.id, shortAdvice(lift)]))
-  return (
-    <ol aria-label={label} className="flex min-w-0 flex-col text-sm">
-      {exercises.map((planned) => (
-        <Row
-          key={planned.exercise.id}
-          planned={planned}
-          change={changes?.get(planned.exercise.id) ?? 0}
-          advice={advice.get(planned.exercise.id)}
-          withoutSets={withoutSets}
-        />
-      ))}
-    </ol>
-  )
-}
+export const PlanRows = ({ label, exercises, changes, withoutSets }: Props) => (
+  <ol aria-label={label} className="flex min-w-0 flex-col text-sm">
+    {exercises.map((planned) => (
+      <Row
+        key={planned.exercise.id}
+        planned={planned}
+        change={changes?.get(planned.exercise.id) ?? 0}
+        withoutSets={withoutSets}
+      />
+    ))}
+  </ol>
+)
 
 interface RowProps extends Pick<Props, 'withoutSets'> {
   planned: PlannedExercise
   change: number
-  advice?: string | null
 }
 
-function Row({ planned, change, advice, withoutSets }: RowProps) {
+function Row({ planned, change, withoutSets }: RowProps) {
   const { exercise, sets, nextTarget, volume, trend, changePercent, timesDone, timesPossible } = planned
+  const hint = nextTarget && targetHint(nextTarget.reason)
   return (
     <li className="border-t border-line first:border-0">
       <details className="group">
@@ -51,7 +45,7 @@ function Row({ planned, change, advice, withoutSets }: RowProps) {
             {!withoutSets && <span className="text-muted">{sets + change} × </span>}
             <span className="font-medium">{exercise.name}</span>
             {change !== 0 && <Badge>{`${formatSetChange(change)} set`}</Badge>}
-            {nextTarget && addsWeight(nextTarget.reason) && <Badge>more weight</Badge>}
+            {hint && <Badge>{hint}</Badge>}
           </span>
           <strong className="text-right font-semibold tabular-nums">{nextTarget && formatTarget(nextTarget)}</strong>
           <ChevronDown aria-hidden className="size-4 self-center text-muted group-open:rotate-180" />
@@ -62,7 +56,6 @@ function Row({ planned, change, advice, withoutSets }: RowProps) {
               <VolumeChange now={volume.lastSessionKg} before={volume.sessionBeforeKg} />
             </span>
           )}
-          {advice && <span className="col-span-2">{advice}</span>}
         </summary>
         <dl className="mb-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-well px-3 py-2">
           {nextTarget && (
@@ -74,6 +67,8 @@ function Row({ planned, change, advice, withoutSets }: RowProps) {
                   <span className="text-muted"> on {formatShortDay(nextTarget.basedOn)}, before a light day</span>
                 )}
               </dd>
+              <dt className="text-muted">Why</dt>
+              <dd>{explainReason(nextTarget)}</dd>
             </>
           )}
           {trend && (

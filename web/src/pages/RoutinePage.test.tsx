@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 import type { RoutineDetail } from '../api/generated'
-import { lifts, muscleHistory, routines, squat, stuckPress, workout } from '../test/fixtures'
+import { lifts, routines, squat, stuckPress, workout } from '../test/fixtures'
 import { renderPage } from '../test/render'
 import { RoutinePage } from './RoutinePage'
 
@@ -16,7 +16,6 @@ const page = (answer: RoutineDetail, onGone = vi.fn(), more = {}) =>
   renderPage(<RoutinePage id={routine.id} onGone={onGone} />, {
     [`GET /routines/${routine.id}`]: () => answer,
     'GET /progress/lifts': () => [...lifts, stuckPress],
-    'GET /progress/muscles?weeks=13': () => muscleHistory,
     ...more,
   })
 

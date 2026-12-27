@@ -18,6 +18,7 @@ import gym.api.generated.model.SetBucketDto;
 import gym.api.generated.model.WeekAverageDto;
 import gym.api.generated.model.WeekReportDto;
 import gym.api.generated.model.WeekTotalsDto;
+import gym.lifts.Lift;
 import gym.lifts.Progress;
 import gym.muscles.MuscleHistory;
 import gym.shared.Week;
@@ -81,9 +82,12 @@ final class WeekDtos {
     }
 
     private static MuscleHistoryRowDto muscleRow(MuscleHistory.TrainedMuscle trained) {
-        return new MuscleHistoryRowDto(muscle(trained.muscle()), trained.muscle().hasTarget(), trained.sets(),
-                rounded(trained.recentSets()), trained.exercises().stream().map(WeekDtos::contribution).toList())
+        MuscleHistoryRowDto dto = new MuscleHistoryRowDto(muscle(trained.muscle()), trained.muscle().hasTarget(),
+                trained.sets(), rounded(trained.recentSets()),
+                trained.exercises().stream().map(WeekDtos::contribution).toList())
                 .earlierSets(rounded(trained.earlierSets()));
+        Lift last = trained.lastLift();
+        return last == null ? dto : dto.lastExercise(exerciseRef(last.exercise())).lastTrained(last.lastTrained());
     }
 
     private static MuscleExerciseDto contribution(MuscleHistory.Contribution contribution) {

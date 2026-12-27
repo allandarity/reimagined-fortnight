@@ -17,13 +17,15 @@ import { Pair } from '../components/ui/Section'
 import { Table } from '../components/ui/Table'
 import { Improve, isPlenty, isShort, muscleTips, NextWeekLink } from '../features/Improve'
 import { LiftLink } from '../features/LiftLink'
+import { useNextWeek } from '../features/NextWeek'
 import { NoTraining } from '../features/NoTraining'
 import { VolumeAgainst } from '../features/VolumeAgainst'
 import { formatShortDay, type WeekCount, weekCounts } from '../lib/dates'
-import { formatDecimal, muscleName } from '../lib/format'
+import { formatDecimal, muscleName, plural } from '../lib/format'
 import { usePerson } from '../lib/person'
 
 export function MusclesPage({ weeks, onWeeks }: { weeks: WeekCount; onWeeks: (weeks: WeekCount) => void }) {
+  const plan = useNextWeek()
   const history = useQuery({
     ...getMuscleHistoryOptions({ query: { person: usePerson(), weeks: Number(weeks) } }),
     placeholderData: keepPreviousData,
@@ -33,7 +35,16 @@ export function MusclesPage({ weeks, onWeeks }: { weeks: WeekCount; onWeeks: (we
       <PageHeader title="Muscles" note="Which muscles get enough work, which don't, and what to do about it." />
       <QueryView query={history}>
         {(data) =>
-          data.weeks.length === 0 ? <NoTraining /> : <Muscles history={data} weeks={weeks} onWeeks={onWeeks} />
+          data.weeks.length === 0 ? (
+            <NoTraining />
+          ) : (
+            <>
+              {!plan.isPending && (
+                <Improve tips={muscleTips(data.rows, data.setTarget, plan.data)} actions={<NextWeekLink />} />
+              )}
+              <Muscles history={data} weeks={weeks} onWeeks={onWeeks} />
+            </>
+          )
         }
       </QueryView>
     </>
@@ -54,7 +65,6 @@ function Muscles({ history, weeks, onWeeks }: { history: MuscleHistory } & Param
   const target = `${setTarget.min}–${setTarget.max} sets, enough for most people`
   return (
     <>
-      <Improve tips={muscleTips(rows, setTarget)} actions={<NextWeekLink />} />
       <Choice label="Compare with the last" options={weekCounts} value={weeks} onChange={onWeeks} />
       <Pair>
         <ChartCard
@@ -181,7 +191,8 @@ function Muscle({ row, history }: { row: MuscleHistoryRow; history: MuscleHistor
         note={
           row.exercises.length === 0
             ? 'Nothing in the last four weeks.'
-            : `${climbing} of ${known} lifts are climbing. When sets go up but the lifts don't, more sets are not the answer.`
+            : known > 0 &&
+              `${climbing} of ${plural(known, 'lift')} climbing. When sets go up but the lifts don't, more sets are not the answer.`
         }
       >
         {row.exercises.length > 0 && (

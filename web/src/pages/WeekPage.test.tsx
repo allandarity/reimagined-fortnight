@@ -39,7 +39,7 @@ it('shows what is behind the number you pick', async () => {
 it('puts lifts that are ready for more weight first', async () => {
   renderPage(<WeekPage onWeek={() => {}} />, server)
   const rows = within(await screen.findByRole('list', { name: 'What to aim for next' })).getAllByRole('listitem')
-  expect(rows[0]).toHaveTextContent('Squat (Barbell)more weight102.5 kg × 8, 8')
+  expect(rows[0]).toHaveTextContent('Squat (Barbell)more weight102.5 kg × 11, 11')
   expect(rows[1]).toHaveTextContent('Overhead Press (Barbell)50 kg × 9')
   // Folded away until you open it
   expect(rows[1]).toHaveTextContent('Last time50 kg × 8')
@@ -73,7 +73,7 @@ it('shows the routine whose turn it is', async () => {
   })
   expect(await screen.findByRole('link', { name: 'Lower B' })).toBeVisible()
   const plan = screen.getByRole('list', { name: 'What to do in Lower B' })
-  expect(plan).toHaveTextContent('3 × Squat (Barbell)more weight102.5 kg × 8, 8')
+  expect(plan).toHaveTextContent('3 × Squat (Barbell)more weight102.5 kg × 11, 11')
   // The same sets as on the routines page, so what is in Hevy matches both
   expect(await within(plan).findByText('+1 set')).toBeVisible()
   expect(plan).toHaveTextContent('4 × Overhead Press (Barbell)')
@@ -155,8 +155,9 @@ it('asks again tomorrow when you leave your weight for today', async () => {
 it('says what to improve, muscles first and with the exercise to do it with', async () => {
   renderPage(<WeekPage onWeek={() => {}} />, { ...server, 'GET /progress/lifts': () => [stuckPress, lifts[1]] })
   const tips = within(await screen.findByRole('list', { name: 'What to improve' })).getAllByRole('listitem')
-  expect(tips[0]).toHaveTextContent('More sets for shoulders6 sets a week, where 10 or more grows better. Add a set of Overhead Press (Barbell).')
-  expect(tips[1]).toHaveTextContent('Overhead Press (Barbell)3 of 5 sets')
+  expect(tips[0]).toHaveTextContent('Shoulders+1 set a week')
+  expect(tips[0]).toHaveTextContent('Do 4 sets of Overhead Press (Barbell) in Lower B instead of 3.')
+  expect(tips[1]).toHaveTextContent('Overhead Press (Barbell)52.5 kg × 7')
 })
 
 it('tells new people where to start', async () => {

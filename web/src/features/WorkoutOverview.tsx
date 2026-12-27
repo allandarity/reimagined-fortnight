@@ -19,7 +19,7 @@ import {
   muscleName,
   plural,
 } from '../lib/format'
-import { Improve, liftTips, useImprovements } from './Improve'
+import { Improve, liftTips, useLifts } from './Improve'
 import { LiftLink } from './LiftLink'
 import { VolumeChange } from './VolumeAgainst'
 import { WorkoutChart, type WorkoutMeasure, workoutShape } from './WorkoutHistory'
@@ -27,9 +27,9 @@ import { WorkoutChart, type WorkoutMeasure, workoutShape } from './WorkoutHistor
 /** A workout as a whole, before going into its exercises. */
 export function WorkoutOverview({ review }: { review: WorkoutReview }) {
   const { summary, exercises } = review
-  // Only for lifts not trained since, as advice is about now and not about then
+  // Only for lifts not trained since, as a tip is about now and not about then
   const open = new Set(exercises.filter(({ nextTarget }) => nextTarget).map(({ exercise }) => exercise.id))
-  const { lifts } = useImprovements()
+  const lifts = useLifts()
   const tips = liftTips(lifts?.filter((lift) => open.has(lift.exercise.id)) ?? [])
   const before = review.routineHistory.at(-2)
   const changed = exercises.filter(({ comparison }) => comparison.changePercent != null)

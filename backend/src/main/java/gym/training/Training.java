@@ -5,17 +5,14 @@ import gym.lifts.Lifts;
 import gym.log.StoredWorkout;
 import gym.log.TrainingLog;
 import gym.muscles.MuscleSets;
-import gym.routines.RoutineReport;
 import gym.routines.Routines;
 import gym.routines.SavedRoutine;
 import gym.routines.WeekPlan;
 import gym.routines.WeekPlanner;
-import gym.tips.Tips;
 import gym.weeks.WeekReports;
 import gym.workouts.WorkoutReviews;
 import java.time.LocalDate;
 import java.util.Collection;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -28,7 +25,6 @@ public final class Training {
     private final Collection<SavedRoutine> saved;
     private Lifts lifts;
     private MuscleSets muscles;
-    private Tips tips;
     private Routines routines;
     private WorkoutReviews workouts;
     private WeekReports weeks;
@@ -57,13 +53,6 @@ public final class Training {
         return muscles;
     }
 
-    public Tips tips() {
-        if (tips == null) {
-            tips = new Tips(lifts(), muscles());
-        }
-        return tips;
-    }
-
     public Routines routines() {
         if (routines == null) {
             routines = new Routines(log, lifts(), saved);
@@ -86,7 +75,6 @@ public final class Training {
     }
 
     public WeekPlan nextWeek(LocalDate today) {
-        List<RoutineReport> inTurn = routines().inTurn();
-        return WeekPlanner.planAfter(today, log, inTurn, tips().held());
+        return WeekPlanner.planAfter(today, log, routines().inTurn());
     }
 }

@@ -1,13 +1,15 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
-import { lifts, muscleHistory, squat, stuckPress } from '../test/fixtures'
+import { toDay } from '../lib/dates'
+import { lifts, muscleHistory, squat, stuckPress, weekPlan } from '../test/fixtures'
 import { problem, renderPage } from '../test/render'
 import { ExercisesPage, type LiftFilters } from './ExercisesPage'
 
 const server = {
   'GET /progress/lifts': () => [stuckPress, lifts[1]],
   'GET /progress/muscles?weeks=13': () => muscleHistory,
+  [`GET /routines/next-week?today=${toDay(new Date())}`]: () => weekPlan,
 }
 const withSquat = {
   ...server,
@@ -31,18 +33,26 @@ const withSquat = {
 }
 const page = (filters: LiftFilters = {}, onFilters = vi.fn()) => <ExercisesPage filters={filters} onFilters={onFilters} />
 
-it('says what to try with the lifts that are stuck, each with its own numbers', async () => {
+it('says what to do with each lift that needs it, the ones that slip first', async () => {
   renderPage(page(), server)
-  const tips = await screen.findByRole('list', { name: 'What to improve' })
-  expect(tips).toHaveTextContent("These 10s weren't 10s")
-  expect(within(tips).getAllByRole('link')).toHaveLength(1)
-  expect(tips).toHaveTextContent('Overhead Press (Barbell)3 of 5 sets')
+  const tips = within(await screen.findByRole('list', { name: 'What to improve' })).getAllByRole('listitem')
+  expect(tips[0]).toHaveTextContent('Overhead Press (Barbell)52.5 kg × 7Your best set at 50 kg went 8, 8, 7, 8 reps.')
+  expect(tips[1]).toHaveTextContent('Squat (Barbell)102.5 kg × 11, 11You got 12 reps at 100 kg')
+})
+
+it('starts with the sets when you pick a muscle that gets too few', async () => {
+  renderPage(page({ muscle: 'SHOULDERS' }), server)
+  const tips = within(await screen.findByRole('list', { name: 'What to improve for shoulders' })).getAllByRole('listitem')
+  expect(tips).toHaveLength(2)
+  expect(tips[0]).toHaveTextContent('Shoulders+1 set a week')
+  expect(tips[1]).toHaveTextContent('Overhead Press (Barbell)52.5 kg × 7')
 })
 
 it('shows strength next to volume, per muscle', async () => {
   renderPage(page({ muscle: 'SHOULDERS' }), server)
   const shoulders = await screen.findByRole('table', { name: 'Lifts for shoulders' })
-  expect(shoulders).toHaveTextContent('One more rep on set 1: 3 of 5 sets at RPE 10 had one left')
+  expect(shoulders).toHaveTextContent('Slipping-3.1%72 kg')
+  expect(shoulders).toHaveTextContent('52.5 kg × 7more weight')
   expect(shoulders).toHaveTextContent('1,200 kg+200 kg (+20%)')
   expect(shoulders.closest('section')).toHaveTextContent(
     '6 sets a week, below 10. 0 of 1 climbing. 1,200 kg a week, +200 kg (+20%) against the four weeks before.',
@@ -74,7 +84,7 @@ it('has everything about the lift you pick beside the list', async () => {
   await userEvent.click(within(list).getByRole('button', { name: /^Squat/ }))
   expect(onFilters).toHaveBeenCalledWith({ lift: squat.id })
   expect(screen.getByRole('heading', { name: 'Squat (Barbell)' })).toBeVisible()
-  expect(screen.getByText('102.5 kg × 8, 8')).toBeVisible()
+  expect(screen.getByText('102.5 kg × 11, 11')).toBeVisible()
   expect(await screen.findByRole('tab', { name: /^Volume a week/ })).toBeVisible()
   await userEvent.click(screen.getByRole('tab', { name: /^Sessions/ }))
   expect(await screen.findByRole('table', { name: 'Sessions, newest first' })).toHaveTextContent('100 kg × 10')
@@ -86,7 +96,7 @@ it('can hold the same lifts against each other on a map', async () => {
   renderPage(page({ as: 'map' }), server)
   await userEvent.click(await screen.findByRole('button', { name: 'Table' }))
   expect(screen.getByRole('table', { name: 'Every lift at once' })).toHaveTextContent(
-    'Overhead Press (Barbell)+2.1%+20%1,200 kg',
+    'Overhead Press (Barbell)-3.1%+20%1,200 kg',
   )
 })
 

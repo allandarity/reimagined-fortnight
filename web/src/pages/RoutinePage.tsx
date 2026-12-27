@@ -18,7 +18,7 @@ import { Crumbs } from '../components/ui/Crumbs'
 import { ErrorNotice } from '../components/ui/Notice'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
-import { Improve, liftTips, useImprovements } from '../features/Improve'
+import { Improve, liftTips, useLifts } from '../features/Improve'
 import { LiftLink } from '../features/LiftLink'
 import { PlanRows } from '../features/PlanRows'
 import { RoutineEditor } from '../features/RoutineEditor'
@@ -45,7 +45,7 @@ function Routine({ detail, onGone }: { detail: RoutineDetail; onGone: () => void
   const { routine } = detail
   const recent = detail.workouts.slice(-RECENT)
   const planned = new Set(routine.exercises.map(({ exercise }) => exercise.id))
-  const { lifts } = useImprovements()
+  const lifts = useLifts()
   const save = useMutation({
     ...updateRoutineMutation(),
     onSuccess: async () => {
@@ -184,7 +184,7 @@ function results(detail: RoutineDetail, recent: RoutineDetail['workouts']): Tile
       key: 'done',
       label: 'How often',
       value: routine.daysBetween == null ? '–' : routine.daysBetween === 1 ? 'Every day' : `Every ${routine.daysBetween} days`,
-      context: routine.lastDone && `last on ${formatShortDay(routine.lastDone)}`,
+      context: routine.lastDone && `last on ${formatDay(routine.lastDone)}`,
       content: (
         <>
           <Attendance detail={detail} />

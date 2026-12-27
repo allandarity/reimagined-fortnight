@@ -14,7 +14,7 @@ import { ChartCard } from '../components/charts/ChartCard'
 import { type LinePoint, Lines, type Series } from '../components/charts/Lines'
 import { PairBars, pairColors } from '../components/charts/PairBars'
 import { Legend } from '../components/charts/parts'
-import { TrendBadge } from '../components/ui/Badges'
+import { TrendBadge, trendLabel } from '../components/ui/Badges'
 import { buttonLook } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Choice } from '../components/ui/Choice'
@@ -25,7 +25,7 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
 import { Pair } from '../components/ui/Section'
 import { Table } from '../components/ui/Table'
-import { Improve, type Tip } from '../features/Improve'
+import { Improve, isShort, type Tip } from '../features/Improve'
 import { formatDay, formatShortDay, parseDay, type WeekCount, weekCounts } from '../lib/dates'
 import {
   formatDecimal,
@@ -91,7 +91,6 @@ interface PartProps {
   weeks: WeekCount
 }
 
-const TIPS_SHOWN = 4
 const CLEARLY_MORE = 1.25
 
 /** Where the friend does what you could do more of. */
@@ -107,7 +106,7 @@ function Learn({ friend }: { friend: Friend }) {
   const climbing = new Map(other.data.filter((lift) => lift.trend === 'CLIMBING').map((lift) => [lift.exercise.name, lift]))
   const tips: Tip[] = [
     ...mine.data.rows
-      .filter((row) => row.hasTarget && row.recentSets < setTarget.min)
+      .filter((row) => isShort(row, setTarget))
       .filter((row) => (sets.get(row.muscle) ?? 0) > row.recentSets * CLEARLY_MORE)
       .map((row) => ({
         key: row.muscle,
@@ -115,14 +114,14 @@ function Learn({ friend }: { friend: Friend }) {
         why: `${friend.name} does ${formatDecimal(sets.get(row.muscle)!)} a week and you ${formatDecimal(row.recentSets)}.`,
       })),
     ...own.data
-      .filter((lift) => lift.advice && climbing.has(lift.exercise.name))
+      .filter((lift) => (lift.trend === 'SLIPPING' || lift.trend === 'HOLDING') && climbing.has(lift.exercise.name))
       .map((lift) => ({
         key: lift.exercise.id,
         title: `Ask about ${lift.exercise.name}`,
-        why: `It is climbing for ${friend.name} (${formatPercent(climbing.get(lift.exercise.name)!.changePercent ?? 0)}) and stuck for you.`,
+        why: `It is climbing for ${friend.name} (${formatPercent(climbing.get(lift.exercise.name)!.changePercent ?? 0)}) and ${trendLabel(lift.trend).toLowerCase()} for you (${formatPercent(lift.changePercent ?? 0)}).`,
       })),
   ]
-  return tips.length > 0 && <Improve title={`What to learn from ${friend.name}`} tips={tips.slice(0, TIPS_SHOWN)} />
+  return tips.length > 0 && <Improve title={`What to learn from ${friend.name}`} tips={tips} />
 }
 
 const seriesOf = (names: [string, string]): Series[] =>
@@ -287,7 +286,7 @@ function Lifts({ shared, friend, names, weeks }: { shared: SharedLift[] } & Part
             }))}
           />
         </Card>
-        <Card title="Who is moving" help="The last three sessions against the three before.">
+        <Card title="Who is moving" help="The best of the last four sessions against the best of the four before.">
           <Table
             caption="Trend per lift"
             shortened={LIFTS_SHOWN}

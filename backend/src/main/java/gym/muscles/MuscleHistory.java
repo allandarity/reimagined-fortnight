@@ -21,9 +21,10 @@ public record MuscleHistory(List<Week> weeks, List<TrainedMuscle> muscles) {
      * @param recentSets a week, over the last four weeks up to the last workout
      * @param earlierSets a week, over the part of the period before that, or null when there is none
      * @param exercises what the recent sets were done with, most sets first
+     * @param lastLift the last one with this as its main muscle, or null when there never was one
      */
     public record TrainedMuscle(MuscleGroup muscle, List<Double> sets, double recentSets, Double earlierSets,
-                                List<Contribution> exercises) {
+                                List<Contribution> exercises, Lift lastLift) {
     }
 
     /** @param sets a week for this muscle */
@@ -46,7 +47,12 @@ public record MuscleHistory(List<Week> weeks, List<TrainedMuscle> muscles) {
                         perWeek.stream().map(week -> week.getOrDefault(muscle, 0.0)).toList(),
                         muscles.recently(muscle),
                         weeksEarlier < 1 ? null : earlier.getOrDefault(muscle, 0.0) / weeksEarlier,
-                        contributions(muscle, log.recent(), lifts))).toList());
+                        contributions(muscle, log.recent(), lifts), lastLift(muscle, lifts))).toList());
+    }
+
+    private static Lift lastLift(MuscleGroup muscle, Lifts lifts) {
+        return lifts.all().stream().filter(lift -> lift.exercise().muscles().primary() == muscle)
+                .max(Comparator.comparing(Lift::lastTrained)).orElse(null);
     }
 
     private static List<Contribution> contributions(MuscleGroup muscle, List<StoredWorkout> recent, Lifts lifts) {

@@ -10,6 +10,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import gym.exercises.MuscleGroup;
 import gym.log.LoggedSet;
+import gym.log.StoredWorkout;
 import gym.routines.WeekPlan.PlannedLift;
 import gym.routines.WeekPlan.PlannedMuscle;
 import gym.training.Training;
@@ -30,11 +31,15 @@ class WeekPlannerTest {
     }
 
     /** Push on Mondays and legs on Thursdays, for four weeks. */
-    private static Training twoRoutines(int benchSets, int calfSets) {
-        return training(IntStream.range(0, 4).boxed().flatMap(week -> Stream.of(
+    private static List<StoredWorkout> pushAndLegs(int benchSets, int calfSets) {
+        return IntStream.range(0, 4).boxed().flatMap(week -> Stream.of(
                 workout("Push", MONDAY.plusWeeks(week), entry(BENCH, sets(benchSets, 60))),
                 workout("Legs", MONDAY.plusWeeks(week).plusDays(3), entry(SQUAT, sets(4, 80)),
-                        entry(CALVES, sets(calfSets, 40))))).toList());
+                        entry(CALVES, sets(calfSets, 40))))).toList();
+    }
+
+    private static Training twoRoutines(int benchSets, int calfSets) {
+        return training(pushAndLegs(benchSets, calfSets));
     }
 
     private static List<PlannedLift> lifts(WeekPlan plan) {
@@ -48,6 +53,16 @@ class WeekPlannerTest {
         assertThat(plan.workouts()).extracting(workout -> workout.routine().name()).containsExactly("Push", "Legs");
         assertThat(plan.workouts()).extracting(WeekPlan.PlannedWorkout::date)
                 .containsExactly(MONDAY.plusWeeks(4), MONDAY.plusWeeks(4).plusDays(3));
+    }
+
+    @Test
+    void aWeekThatFellShortIsNotMadeUpForAtTheEnd() {
+        Training withoutLegs = training(pushAndLegs(4, 3).subList(0, 7));
+        // On Thursday legs can still come. After that they are what next week starts with
+        assertThat(withoutLegs.nextWeek(MONDAY.plusWeeks(3).plusDays(3)).workouts())
+                .extracting(workout -> workout.routine().name()).containsExactly("Push", "Legs");
+        assertThat(withoutLegs.nextWeek(MONDAY.plusWeeks(3).plusDays(4)).workouts())
+                .extracting(workout -> workout.routine().name()).containsExactly("Legs", "Push");
     }
 
     @Test

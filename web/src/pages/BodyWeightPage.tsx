@@ -20,7 +20,7 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
 import { Stat, StatRow } from '../components/ui/Stat'
 import { Table } from '../components/ui/Table'
-import { Improve, type Tip, useImprovements } from '../features/Improve'
+import { Improve, type Tip, useLifts } from '../features/Improve'
 import { useWeightsChanged } from '../features/WeightDue'
 import {
   addDays,
@@ -171,7 +171,7 @@ const STEADY_PERCENT = 0.1
 
 /** Whether body weight and strength go together. It can't know the goal, so it says what fits either. */
 function WeightTips({ series }: { series: BodyWeightSeries }) {
-  const { lifts } = useImprovements()
+  const lifts = useLifts()
   if (!lifts) return null
   const { weeklyChangeKg: change } = series
   if (change == null) {

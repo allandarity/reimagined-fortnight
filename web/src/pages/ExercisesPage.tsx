@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import type { Exercise, MuscleGroup, Trend } from '../api/generated'
+import type { Exercise, LiftStatus, MuscleGroup, MuscleHistory, Trend } from '../api/generated'
 import { getMuscleHistoryOptions, listExercisesOptions, listLiftsOptions } from '../api/generated/@tanstack/react-query.gen'
 import { Card } from '../components/ui/Card'
 import { Browse } from '../components/ui/Cockpit'
@@ -9,10 +9,11 @@ import { Input } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
 import { Table } from '../components/ui/Table'
-import { Improve, liftTips, useImprovements } from '../features/Improve'
+import { Improve, liftTips, muscleTips } from '../features/Improve'
 import { LiftLink } from '../features/LiftLink'
 import { LiftPanel } from '../features/LiftPanel'
 import { byMuscle, LiftList, LiftsOnAMap, MuscleCard, MuscleList, MuscleTable } from '../features/LiftViews'
+import { useNextWeek } from '../features/NextWeek'
 import { NoTraining } from '../features/NoTraining'
 import { formatDay, type Range } from '../lib/dates'
 import { formatEstimate, formatWeight, formatWhole, muscleName, muscles, plural } from '../lib/format'
@@ -64,7 +65,7 @@ export function ExercisesPage({ filters, onFilters }: Props) {
         note={
           show === 'all'
             ? 'Everything you have ever logged.'
-            : 'Trained in the last six weeks. Strength compares your last three sessions with the three before, volume your last four weeks with the four before.'
+            : 'Trained in the last six weeks. Strength compares the best of your last four sessions with the best of the four before, volume your last four weeks with the four before.'
         }
       />
       <div className="flex flex-wrap items-center gap-3">
@@ -101,11 +102,21 @@ function matches(search: string, exercise: { name: string; primaryMuscle: Exerci
   return search.toLowerCase().split(/\s+/).every((word) => text.includes(word))
 }
 
-function StuckLifts({ muscle }: { muscle?: MuscleGroup }) {
-  const { lifts } = useImprovements()
-  if (!lifts || lifts.length === 0) return null
-  const about = muscle ? lifts.filter((lift) => lift.exercise.primaryMuscle === muscle) : lifts
-  return <Improve title={muscle && `What to improve for ${muscleName(muscle).toLowerCase()}`} tips={liftTips(about)} />
+function Tips({ lifts, history, muscle }: { lifts: LiftStatus[]; history: MuscleHistory; muscle?: MuscleGroup }) {
+  const plan = useNextWeek()
+  if (!muscle) return <Improve tips={liftTips(lifts)} />
+  if (plan.isPending) return null
+  const [row, about] = [
+    history.rows.filter((each) => each.muscle === muscle),
+    lifts.filter((lift) => lift.exercise.primaryMuscle === muscle),
+  ]
+  return (
+    <Improve
+      key={muscle}
+      title={`What to improve for ${muscleName(muscle).toLowerCase()}`}
+      tips={[...muscleTips(row, history.setTarget, plan.data), ...liftTips(about)]}
+    />
+  )
 }
 
 interface CurrentProps extends Props {
@@ -147,10 +158,11 @@ function CurrentLifts({ search, trend, as, filters, onFilters }: CurrentProps) {
           )
         }
         const ofMuscle = muscle ? groups.filter((group) => group.muscle === muscle) : groups
+        const tips = <Tips lifts={all} history={history} muscle={muscle} />
         if (as === 'map') {
           return (
             <>
-              <StuckLifts muscle={muscle} />
+              {tips}
               {muscleRow}
               <LiftsOnAMap lifts={ofMuscle.flatMap((group) => group.lifts)} />
             </>
@@ -159,7 +171,7 @@ function CurrentLifts({ search, trend, as, filters, onFilters }: CurrentProps) {
         if (!wide) {
           return (
             <>
-              <StuckLifts muscle={muscle} />
+              {tips}
               {muscleRow}
               <Card className="max-sm:px-1">
                 <LiftList groups={ofMuscle} history={history} />
@@ -184,7 +196,7 @@ function CurrentLifts({ search, trend, as, filters, onFilters }: CurrentProps) {
               />
             ) : (
               <>
-                <StuckLifts muscle={muscle} />
+                {tips}
                 {muscle && ofMuscle.length === 0 ? (
                   <p className="text-muted">No lifts match.</p>
                 ) : muscle ? (

@@ -10,8 +10,6 @@ import gym.api.generated.model.ComparisonDto;
 import gym.api.generated.model.ExerciseDetailDto;
 import gym.api.generated.model.ExerciseDto;
 import gym.api.generated.model.ExerciseSessionDto;
-import gym.api.generated.model.LiftActionDto;
-import gym.api.generated.model.LiftAdviceDto;
 import gym.api.generated.model.LiftStatusDto;
 import gym.api.generated.model.LiftVolumeDto;
 import gym.api.generated.model.LoggedSetDto;
@@ -31,8 +29,8 @@ import gym.lifts.NextTarget;
 import gym.lifts.PersonalRecord;
 import gym.lifts.Progress;
 import gym.lifts.Session;
+import gym.lifts.SpareReps;
 import gym.lifts.Trend;
-import gym.tips.LiftAdvice;
 import gym.training.Training;
 import java.util.List;
 
@@ -66,6 +64,7 @@ final class LiftDtos {
         return new ExerciseSessionDto(session.workoutId(), session.startedAt(), rounded(session.volumeKg()),
                 session.workingSets().size(), session.reps(), sets(lift.checkedSets(session)))
                 .e1rmKg(rounded(session.e1rmKg()))
+                .currentE1rmKg(rounded(lift.progressAfter(session).currentE1rmKg()))
                 .topSet(set(session.topSet()))
                 .averageRpe(rounded(session.averageRpe()))
                 .notes(session.notes());
@@ -73,23 +72,16 @@ final class LiftDtos {
 
     static LiftStatusDto liftStatus(Training training, Lift lift) {
         Progress progress = lift.progress();
+        SpareReps.Count allOut = lift.allOutSets();
         return new LiftStatusDto(exerciseRef(lift.exercise()), lift.sessions().size(), lift.lastTrained(),
                 trend(progress.trend()), progress.sessionsSinceBest(),
-                progress.recentE1rmKg().stream().map(Dtos::rounded).toList(), volume(training.lifts().volume(lift)))
+                progress.recentE1rmKg().stream().map(Dtos::rounded).toList(), volume(training.lifts().volume(lift)),
+                allOut.tested(), allOut.spare())
                 .changePercent(rounded(progress.changePercent()))
                 .currentE1rmKg(rounded(progress.currentE1rmKg()))
                 .bestE1rmKg(rounded(progress.bestE1rmKg()))
                 .bestE1rmDate(progress.bestE1rmDate())
-                .nextTarget(nextTarget(lift.nextTarget()))
-                .advice(advice(training.tips().about(lift)));
-    }
-
-    private static LiftAdviceDto advice(LiftAdvice advice) {
-        return advice == null ? null : new LiftAdviceDto(LiftActionDto.fromValue(advice.action().name()),
-                advice.daysBetween(), advice.allOut().tested(), advice.allOut().spare(), rounded(advice.muscleSets()),
-                repRange(advice.otherReps()))
-                .firstSetReps(advice.drop() == null ? null : advice.drop().firstSet())
-                .secondSetReps(advice.drop() == null ? null : advice.drop().secondSet());
+                .nextTarget(nextTarget(lift.nextTarget()));
     }
 
     static TrendDto trend(Trend trend) {
@@ -112,7 +104,8 @@ final class LiftDtos {
     static NextTargetDto nextTarget(NextTarget target) {
         return target == null ? null : new NextTargetDto(TargetReasonDto.fromValue(target.reason().name()),
                 rounded(target.weightKg()), target.reps(), repRange(target.range()), target.customRange(),
-                target.basedOn(), target.skippedLightDay(), target.lastSets().stream().map(Dtos::set).toList());
+                target.basedOn(), target.skippedLightDay(), target.lastSets().stream().map(Dtos::set).toList(),
+                target.repsSoFar());
     }
 
     static ComparisonDto comparison(Comparison comparison) {

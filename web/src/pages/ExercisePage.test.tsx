@@ -30,10 +30,13 @@ const detail: ExerciseDetail = {
   records: [],
 }
 const page = <ExercisePage id={squat.id} range="6m" onRange={() => {}} />
-const server = {
-  [`GET /exercises/${squat.id}`]: () => detail,
-  'GET /body-weight': () => ({ entries: [] }),
-}
+const server = { [`GET /exercises/${squat.id}`]: () => detail }
+
+it('says how long ago the best was, with the year', async () => {
+  const status = { ...lifts[1]!, bestE1rmKg: 140, bestE1rmDate: '2025-11-03', sessionsSinceBest: 23 }
+  renderPage(page, { [`GET /exercises/${squat.id}`]: () => ({ ...detail, status }) })
+  expect(await screen.findByRole('tab', { name: /^Estimated 1RM/ })).toHaveTextContent('best 140 kg on 3 Nov 2025, 23 sessions ago')
+})
 
 it('compares the volume of each session with the one before', async () => {
   renderPage(page, server)

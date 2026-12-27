@@ -40,7 +40,7 @@ Tints of one dark design were tried first and were too much alike. They are not 
 | Page | Tiles or list | Beside it |
 | --- | --- | --- |
 | Week | Lifts up, volume, sets, muscles, effort, records | What to improve, the next routine |
-| Exercise | Estimated 1RM, volume, heaviest set, sets, effort, sessions with records and the calendar | Next target, advice |
+| Exercise | Estimated 1RM, volume, heaviest set, sets, effort, sessions with records and the calendar | Next target |
 | Exercises | Every lift by muscle. Nothing picked shows all muscles, a muscle shows its lifts, a lift shows everything its own page has | |
 | Routines | A list of routines and next week, with the plan of the one you pick | |
 | Routine | The plan, lifts up, volume, sets, duration, how often | What to improve |

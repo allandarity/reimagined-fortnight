@@ -15,7 +15,7 @@ import { setChanges } from './Routines'
 export function NextUp() {
   const person = usePerson()
   const routines = useQuery(listRoutinesOptions({ query: { person } }))
-  const plan = useNextWeek()
+  const plan = useNextWeek().data
   return (
     <QueryView query={routines}>
       {({ nextId, routines: all }) => {

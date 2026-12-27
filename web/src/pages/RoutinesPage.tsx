@@ -15,7 +15,7 @@ import { useView } from '../lib/view'
 export function RoutinesPage() {
   const person = usePerson()
   const routines = useQuery(listRoutinesOptions({ query: { person } }))
-  const plan = useNextWeek()
+  const plan = useNextWeek().data
   const [view, pick] = useView()
   const create = !person && (
     <Link to="/routines/new" className={buttonLook()}>

@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
 import { toDay } from '../lib/dates'
-import { lifts, muscleHistory, press, routines, stuckPress, weekPlan } from '../test/fixtures'
+import { lifts, press, routines, weekPlan } from '../test/fixtures'
 import { renderPage } from '../test/render'
 import { RoutinesPage } from './RoutinesPage'
 
@@ -20,8 +20,6 @@ const server = {
     routines: [upper, { ...lower, exercises: [...lower.exercises, { ...upper.exercises[0]!, sets: 3 }] }],
   }),
   [`GET /routines/next-week?today=${toDay(new Date())}`]: () => weekPlan,
-  'GET /progress/lifts': () => [stuckPress, lifts[1]],
-  'GET /progress/muscles?weeks=13': () => muscleHistory,
 }
 
 it('has every routine to pick, the next one first and open', async () => {
@@ -41,9 +39,10 @@ it('works the changes and the volume to beat into each routine', async () => {
   expect(plan.closest('section')).toHaveTextContent(
     '12,000 kg last time, +2,000 kg (+20%) against the time before. Usually 11,000 kg.',
   )
-  expect(plan).toHaveTextContent('3 × Squat (Barbell)more weight102.5 kg × 8, 8')
+  expect(plan).toHaveTextContent('3 × Squat (Barbell)more weight102.5 kg × 11, 11')
   expect(plan).toHaveTextContent('4 × Overhead Press (Barbell)+1 set50 kg × 91,250 kg last time, +250 kg (+25%)')
-  expect(await within(plan).findByText(/One more rep on set 1/)).toBeVisible()
+  // Folded away until you open it
+  expect(plan).toHaveTextContent('Last time50 kg × 8WhyOne rep more. More weight once you get 12.')
   await userEvent.click(screen.getByRole('button', { name: /^Upper A/ }))
   // Not in next week's plan, so it stays as it is
   expect(await screen.findByRole('list', { name: 'What to do in Upper A' })).toHaveTextContent(
@@ -56,6 +55,6 @@ it('lays out next week and says why sets change', async () => {
   await userEvent.click(await screen.findByRole('button', { name: /^Next week/ }))
   expect(await screen.findByRole('list', { name: 'Next week' })).toHaveTextContent('Tue, 22 Dec 2026Lower B7 sets')
   expect(screen.getByRole('list', { name: 'Why these changes' })).toHaveTextContent(
-    'More sets for shouldersYour routines give 3 a week and this plan 4.',
+    'Shoulders+1 set a weekYour routines have 3 a week, and muscles grow better from 10. Do 4 sets of Overhead Press (Barbell) in Lower B instead of 3. A set or two at a time is easier to recover from.',
   )
 })

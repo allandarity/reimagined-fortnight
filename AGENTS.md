@@ -27,8 +27,8 @@ Hevy CSV ─> HevyCsvParser ─> ImportWorkouts ─> Postgres (sets as logged)
                      api ─> REST, as in api/openapi.yaml ─> generated client ─> web pages
 ```
 
-- **Only what was logged or set by hand is stored.** Estimated 1RM, trends, records, targets, advice and
-  learned routines are worked out on every request, so a changed rule applies to all history at once, without a migration.
+- **Only what was logged or set by hand is stored.** Estimated 1RM, trends, records, targets and learned
+  routines are worked out on every request, so a changed rule applies to all history at once, without a migration.
   `Training` is where to start reading: it leads to every answer.
 - **The contract comes first.** `api/openapi.yaml` generates the Spring interfaces and DTOs during the Maven build, and the
   TypeScript client with its TanStack Query options.
@@ -70,7 +70,6 @@ be read one by one.
 | `weeks` | How a week went, against the four before it |
 | `workouts` | How a workout went, exercise by exercise |
 | `routines` | Routines, learned or set up by hand, and the plan for next week |
-| `tips` | What to try with a lift that is stuck |
 | `muscles` | Sets a week per muscle |
 | `lifts` | One exercise over time: estimated 1RM, trend, records, volume and the next target |
 | `log` | What was logged: workouts and their sets, and `TrainingLog` to look things up |
@@ -92,10 +91,10 @@ what is someone else's.
 | Working set | Everything but warm-ups | `LoggedSet` |
 | Volume | Weight × reps over working sets, in kg | `LoggedSet`, `LiftVolume` |
 | Estimated 1RM | Epley, no estimate above 12 reps, RPE left out on purpose | `OneRepMax` |
-| Trend | Median of the last 3 sessions against the 3 before. Within 2.5% is holding | `Progress` |
-| Next target | Double progression: reps up to the top of the range, then weight. Skips one light day | `NextTarget` |
-| Stuck | Slipping, or holding with no best in 6 sessions | `Tips` |
-| Advice | One thing per stuck lift, the first rule that applies | `LiftAdvice` |
+| Trend | Best of the last 4 sessions against the best of the 4 before. Within 2.5% is holding, and it starts anew after a break of 6 weeks | `Progress` |
+| Next target | A rep more on one set until the best set is at the top of the range, then weight. Skips one light day | `DoubleProgression` |
+| Stuck | 3 sessions in a row no better than before at that weight, in best set and total reps. Then the next target is heavier too | `DoubleProgression` |
+| Tip | A target that asks for more than the usual rep, or sets that next week's plan moves | `Improve.tsx` in the web app |
 | Spare reps | A set at RPE 10 had a rep left if a later set at that weight or more had as many reps | `SpareReps` |
 | Sets per muscle | Main muscle counts 1, assisting ones ½. 10–20 a week is the target | `MuscleSets`, `MuscleGroup` |
 | Routine | A name used 3 times. Default Hevy names are matched by their exercises | `RoutineFinder` |
@@ -115,8 +114,9 @@ Don't bring these back or undo them without asking:
 
 - **No connection to the Hevy API for now.** They change their routines in Hevy by hand, once a week. So everything to change is
   on the Routines page, and a routine stays the same all week.
-- **Tips come from the numbers of that lift.** Rejected as no help: "do it earlier in the workout" (something has to come
-  later) and "leave a rep in the tank".
+- **Tips come from the numbers of that lift**, and say what to lift: a weight, reps or sets. Rejected as no help: "do it earlier in
+  the workout" (something has to come later) and "leave a rep in the tank". Others that are gone, and why, are in
+  [docs/research.md](docs/research.md).
 - **Show raw volume** wherever a lift or routine shows up, next to what it was before.
 - **Weeks are picked in a calendar**, not on a timeline. Navigation goes from week to workout to exercise.
 - **A workout shows one exercise at a time**, starting with the whole workout.
@@ -129,8 +129,7 @@ Don't bring these back or undo them without asking:
 - **The colours are Volt or Plates**, as people choose in the account menu. Blue, green and violet tints of one dark design were
   rejected as not daring.
 
-Still open: whether to optimise for size or strength (the app doesn't know the goal), and whether the "Do weekly, or ignore the
-trend" tip is useful.
+Still open: whether to optimise for size or strength, as the app doesn't know the goal.
 
 ## How to work here
 

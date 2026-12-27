@@ -20,9 +20,10 @@ public final class OneRepMax {
     }
 
     static Double estimate(double weightKg, int reps) {
-        if (reps < 1 || reps > MAX_REPS) {
-            return null;
-        }
+        return reps < 1 || reps > MAX_REPS ? null : epley(weightKg, reps);
+    }
+
+    private static double epley(double weightKg, int reps) {
         return reps == 1 ? weightKg : weightKg * (1 + reps / 30.0);
     }
 
@@ -31,10 +32,16 @@ public final class OneRepMax {
         return (int) Math.min(MAX_REPS, Math.floor(30 * (oneRepMaxKg / weightKg - 1) + 1e-9));
     }
 
-    /** How many reps another weight takes to get at least the same estimate, which can be zero or less. */
+    // From one weight to another that is close, any number of reps will do: what the formula gets wrong is wrong for both
+
+    /** How many reps another weight takes to be worth the same, which can be zero or less. */
     static int matchingReps(LoggedSet set, double otherWeightKg) {
-        double estimate = estimate(set.weightKg(), Math.min(set.reps(), MAX_REPS));
         // Without the margin a rounding error could ask for a whole rep more
-        return (int) Math.ceil(30 * (estimate / otherWeightKg - 1) - 1e-9);
+        return (int) Math.ceil(30 * (epley(set.weightKg(), set.reps()) / otherWeightKg - 1) - 1e-9);
+    }
+
+    /** Which weight is worth the same with another number of reps. */
+    static double weightFor(int reps, LoggedSet set) {
+        return epley(set.weightKg(), set.reps()) / epley(1, reps);
     }
 }

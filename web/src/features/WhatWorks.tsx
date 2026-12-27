@@ -1,23 +1,27 @@
 import { Link } from '@tanstack/react-router'
-import type { WorkoutSummary } from '../api/generated'
+import type { LiftStatus, RoutineOverview, WorkoutSummary } from '../api/generated'
 import { Card } from '../components/ui/Card'
+import { Listed } from '../components/ui/Listed'
 import { Table } from '../components/ui/Table'
 import { addDays, weekStart } from '../lib/dates'
-import { formatDecimal, formatDuration, formatVolume, formatWhole } from '../lib/format'
+import { formatDecimal, formatDuration, formatTarget, formatVolume, formatWhole, plural } from '../lib/format'
 import { mean, median, sum } from '../lib/stats'
 import type { Tip } from './Improve'
+import { LiftLink } from './LiftLink'
+import { inTurn } from './Routines'
 import { VolumeAgainst } from './VolumeAgainst'
 
 const RECENT = 10
 const CURRENT_DAYS = 42
 const HABIT_WEEKS = 8
-/** With some eighty lifts on either side, smaller differences are mostly chance. */
-const CLEAR_DIFFERENCE = 15
+/** Weeks with fewer workouts than usual, before it is worth saying something about. */
+const OFTEN_FEWER = 3
 
-const LATEST = 5
-const SETS_TO_TELL = 10
-/** A few happen to everyone. */
-const OFTEN_SPARE = 25
+/** One or two sets say little about a lift. */
+const TENS_TO_TELL = 4
+/** A few happen with every lift. */
+const OFTEN_SPARE = 0.5
+const LIFTS_NAMED = 4
 
 const day = (workout: WorkoutSummary) => workout.startedAt.slice(0, 10)
 
@@ -32,74 +36,111 @@ export function formatBeaten(workouts: WorkoutSummary[]) {
   return share == null ? '–' : `${formatWhole(share)}%`
 }
 
-/** Each routine in use with its last ten workouts, best going first. */
+/** Each routine in use with its last ten workouts, best going first and those without anything to compare last. */
 export function routinesInUse(all: WorkoutSummary[]) {
-  const since = addDays(day(all.at(-1)!), -CURRENT_DAYS)
+  const last = all.at(-1)
+  if (!last) return []
+  const since = addDays(day(last), -CURRENT_DAYS)
   return [...Map.groupBy(all.filter((workout) => workout.routine), (workout) => workout.routine!.id).values()]
     .filter((workouts) => day(workouts.at(-1)!) > since)
     .map((workouts) => ({ routine: workouts.at(-1)!.routine!, workouts: workouts.slice(-RECENT) }))
     .map((each) => ({ ...each, beaten: beaten(each.workouts) }))
-    .sort((a, b) => (b.beaten ?? 0) - (a.beaten ?? 0))
+    .sort((a, b) => (b.beaten ?? -1) - (a.beaten ?? -1))
 }
 type InUse = ReturnType<typeof routinesInUse>[number]
 
-/** Workouts in each of the full weeks before the last one, which may still be going. */
+/** Workouts in each of the full weeks before the last one, which may still be going. Oldest first. */
 function perWeek(all: WorkoutSummary[]) {
-  const last = weekStart(day(all.at(-1)!))
-  const first = weekStart(day(all[0]!))
-  return Array.from({ length: HABIT_WEEKS }, (_, index) => addDays(last, -7 * (index + 1)))
-    .filter((start) => start >= first)
+  const [first, last] = [all[0], all.at(-1)]
+  if (!first || !last) return []
+  return Array.from({ length: HABIT_WEEKS }, (_, index) => addDays(weekStart(day(last)), -7 * (HABIT_WEEKS - index)))
+    .filter((start) => start >= weekStart(day(first)))
     .map((start) => all.filter((workout) => weekStart(day(workout)) === start).length)
 }
 
-export function workoutTips(all: WorkoutSummary[]): Tip[] {
-  const tips: Tip[] = []
-  const latest = beaten(all.slice(-LATEST))
-  const before = beaten(all.slice(-LATEST - RECENT, -LATEST))
-  if (latest != null && before != null && before - latest >= CLEAR_DIFFERENCE) {
-    tips.push({
-      key: 'dip',
-      title: 'Your last workouts went less well',
-      why: `${formatWhole(latest)}% of the lifts in the last ${LATEST} beat the time before, against ${formatWhole(before)}% in the ${RECENT} before those. Another gym or a bad night explains one of them. If it goes on, take an easier week.`,
-    })
-  }
-  const recent = all.slice(-RECENT)
-  const tested = sum(recent.map((workout) => workout.allOutTested))
-  const spare = sum(recent.map((workout) => workout.allOutSpare))
-  if (tested >= SETS_TO_TELL && (spare / tested) * 100 >= OFTEN_SPARE) {
-    tips.push({
-      key: 'effort',
-      title: `${spare} of your last ${tested} tens weren't tens`,
-      why: `That many sets at RPE 10 were matched by the next set, so they had a rep left. Go for it on the first set. Each workout marks which ones.`,
-    })
-  }
-  const inUse = routinesInUse(all)
-  const [best, worst] = [inUse[0], inUse.at(-1)]
-  if (best?.beaten != null && worst?.beaten != null && best.beaten - worst.beaten >= CLEAR_DIFFERENCE) {
-    tips.push({
-      key: 'routine',
+export const workoutTips = (
+  all: WorkoutSummary[],
+  lifts: LiftStatus[] = [],
+  routines: RoutineOverview = { routines: [] },
+): Tip[] => [...routineTips(routines), ...effortTips(lifts), ...habitTips(all)]
+
+/** What holds each routine back. A lift that is in two of them is named in the one that comes first. */
+function routineTips({ routines, nextId }: RoutineOverview): Tip[] {
+  const named = new Set<string>()
+  return inTurn(routines.filter((routine) => routine.current), nextId).flatMap((routine) => {
+    const weak = routine.exercises.filter(
+      ({ exercise, trend, nextTarget }) =>
+        !named.has(exercise.id) && (trend === 'SLIPPING' || nextTarget?.reason === 'STUCK'),
+    )
+    weak.forEach(({ exercise }) => named.add(exercise.id))
+    if (weak.length === 0) return []
+    return {
+      key: routine.id,
       title: (
+        <Link to="/routines/$id" params={{ id: routine.id }} className="hover:underline">
+          {routine.name}
+        </Link>
+      ),
+      todo: `${plural(weak.length, 'lift')} ${weak.length === 1 ? 'needs' : 'need'} work`,
+      why: weak.map(({ exercise, trend, changePercent, nextTarget }) => (
+        <span key={exercise.id} className="block">
+          <LiftLink exercise={exercise} className="underline" /> is{' '}
+          {trend === 'SLIPPING' ? `down ${formatDecimal(-(changePercent ?? 0))}%` : 'stuck'}.
+          {nextTarget && ` Go for ${formatTarget(nextTarget)}.`}
+        </span>
+      )),
+    }
+  })
+}
+
+function effortTips(lifts: LiftStatus[]): Tip[] {
+  const share = ({ allOutSpare, allOutTested }: LiftStatus) => allOutSpare / allOutTested
+  const often = lifts
+    .filter((lift) => lift.allOutTested >= TENS_TO_TELL && share(lift) >= OFTEN_SPARE)
+    .sort((a, b) => share(b) - share(a))
+    .slice(0, LIFTS_NAMED)
+  if (often.length === 0) return []
+  return [
+    {
+      key: 'effort',
+      title: 'One rep more on the first set',
+      why: (
         <>
-          Look at{' '}
-          <Link to="/routines/$id" params={{ id: worst.routine.id }} className="underline">
-            {worst.routine.name}
-          </Link>
+          The next set got as many reps, so these tens had one left:{' '}
+          <Listed
+            items={often.map(({ exercise, allOutSpare, allOutTested }) => (
+              <>
+                <LiftLink exercise={exercise} className="underline" />{' '}
+                <span className="whitespace-nowrap">
+                  ({allOutSpare} of {allOutTested})
+                </span>
+              </>
+            ))}
+          />
+          .
         </>
       ),
-      why: `${formatWhole(worst.beaten)}% of its lifts beat the time before, against ${formatWhole(best.beaten)}% in ${best.routine.name}. Its page says what to try.`,
-    })
-  }
+    },
+  ]
+}
+
+function habitTips(all: WorkoutSummary[]): Tip[] {
   const weeks = perWeek(all)
-  const usual = weeks.length > 0 ? median(weeks) : 0
-  const under = weeks.filter((count) => count < usual).length
-  if (under >= 3) {
-    tips.push({
+  if (weeks.length === 0) return []
+  // Four one week and five the next is steady too
+  const usual = Math.floor(median(weeks))
+  if (weeks.filter((count) => count < usual).length < OFTEN_FEWER) return []
+  return [
+    {
       key: 'often',
-      title: `Keep to ${formatDecimal(usual)} workouts a week`,
-      why: `You did fewer in ${under} of the last ${weeks.length} weeks. A missed workout means every lift in it waits another week.`,
-    })
-  }
-  return tips
+      title: `Keep to ${plural(usual, 'workout')} a week`,
+      why: (
+        <>
+          The last full weeks had <Listed items={weeks} />. A missed workout means every lift in it waits another week.
+        </>
+      ),
+    },
+  ]
 }
 
 export function RoutineResults({ inUse }: { inUse: InUse[] }) {

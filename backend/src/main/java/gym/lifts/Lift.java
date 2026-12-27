@@ -13,6 +13,8 @@ import java.util.stream.Collectors;
 /** An exercise with everything that was ever logged for it. */
 public final class Lift {
 
+    private static final int RECENT_SESSIONS = 6;
+
     private final Exercise exercise;
     private final List<Session> sessions;
     /** Where the session of a workout is in the list. */
@@ -67,12 +69,22 @@ public final class Lift {
         return progress;
     }
 
+    /** How it was going back then. */
+    public Progress progressAfter(Session session) {
+        return Progress.of(sessions.subList(0, places.get(session.workoutId()) + 1));
+    }
+
     /** Null when the last session had no sets with a weight. */
     public NextTarget nextTarget() {
         if (nextTarget == null) {
-            nextTarget = NextTarget.after(sessions, exercise.customRepRange());
+            nextTarget = DoubleProgression.nextTarget(sessions, exercise.customRepRange());
         }
         return nextTarget;
+    }
+
+    /** At RPE 10 in the last few sessions. */
+    public SpareReps.Count allOutSets() {
+        return SpareReps.Count.of(lastSessions(RECENT_SESSIONS));
     }
 
     /** Oldest first. */

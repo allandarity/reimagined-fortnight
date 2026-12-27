@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import type { SuggestedExercise, WeekPlan } from '../api/generated'
+import type { WeekPlan } from '../api/generated'
 import { getNextWeekOptions } from '../api/generated/@tanstack/react-query.gen'
 import { UsualBars } from '../components/charts/UsualBars'
 import { Card } from '../components/ui/Card'
@@ -9,14 +9,12 @@ import { formatWeek, formatWeekday, toDay } from '../lib/dates'
 import { formatDecimal, muscleName, plural } from '../lib/format'
 import { usePerson } from '../lib/person'
 import { sum } from '../lib/stats'
-import { Improve, type Tip } from './Improve'
-
-const difference = ({ sets, usualSets }: SuggestedExercise) => sets - usualSets
+import { Improve, plannedSets, type Tip } from './Improve'
 
 /** The server can be in another time zone, where next week starts on another day. */
 export function useNextWeek() {
   const person = usePerson()
-  return useQuery(getNextWeekOptions({ query: { person, today: toDay(new Date()) } })).data
+  return useQuery(getNextWeekOptions({ query: { person, today: toDay(new Date()) } }))
 }
 
 /** Which routine on which day, and what the changes in the cards do for each muscle. */
@@ -63,21 +61,25 @@ export function NextWeek({ plan }: { plan: WeekPlan }) {
 }
 
 /** The changes per muscle, because that is what they are for. */
-function changes({ workouts, muscles, setTarget }: WeekPlan): Tip[] {
-  const changed = workouts.flatMap(({ exercises }) => exercises).filter((planned) => difference(planned) !== 0)
-  return [...Map.groupBy(changed, ({ exercise }) => exercise.primaryMuscle)].map(([muscle]) => {
-    const { sets, usualSets } = muscles.find((each) => each.muscle === muscle)!
-    const more = sets > usualSets
+function changes(plan: WeekPlan): Tip[] {
+  const { min, max } = plan.setTarget
+  return plan.muscles.flatMap(({ muscle, sets, usualSets }) => {
+    const planned = plannedSets(muscle, plan)
+    if (!planned) return []
+    const usual = `Your routines have ${formatDecimal(usualSets)}`
     return {
       key: muscle,
-      title: `${more ? 'More' : 'Fewer'} sets for ${muscleName(muscle).toLowerCase()}`,
-      why: more
-        ? `Your routines give ${formatDecimal(usualSets)} a week and this plan ${formatDecimal(sets)}. ${
-            sets < setTarget.min
-              ? `That is still under ${setTarget.min}, but adding a set or two at a time is easier to recover from.`
-              : `From ${setTarget.min} on, muscles grow clearly better.`
-          }`
-        : `Your routines give ${formatDecimal(usualSets)} a week. Past ${setTarget.max} each extra set adds little.`,
+      title: muscleName(muscle),
+      todo: planned.todo,
+      why: (
+        <>
+          {sets < usualSets
+            ? `${usual} a week, and past ${max} each extra set adds little. `
+            : `${usual} a week, and muscles grow better from ${min}. `}
+          {planned.how}
+          {sets > usualSets && sets < min && ' A set or two at a time is easier to recover from.'}
+        </>
+      ),
     }
   })
 }
