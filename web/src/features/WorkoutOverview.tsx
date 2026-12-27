@@ -29,7 +29,7 @@ export function WorkoutOverview({ review }: { review: WorkoutReview }) {
   const { summary, exercises } = review
   // Only for lifts not trained since, as a tip is about now and not about then
   const open = new Set(exercises.filter(({ nextTarget }) => nextTarget).map(({ exercise }) => exercise.id))
-  const lifts = useLifts()
+  const lifts = useLifts().data
   const tips = liftTips(lifts?.filter((lift) => open.has(lift.exercise.id)) ?? [])
   const before = review.routineHistory.at(-2)
   const changed = exercises.filter(({ comparison }) => comparison.changePercent != null)

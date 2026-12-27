@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { LiftComparison, WeekReport } from '../api/generated'
-import { getMuscleHistoryOptions, getWeekOptions } from '../api/generated/@tanstack/react-query.gen'
+import { getWeekOptions } from '../api/generated/@tanstack/react-query.gen'
 import { ChangeBars } from '../components/charts/ChangeBars'
 import { MiniBars } from '../components/charts/MiniBars'
 import { MuscleBars } from '../components/charts/MuscleBars'
@@ -12,17 +12,18 @@ import { Cockpit, WithRail } from '../components/ui/Cockpit'
 import { OneOf } from '../components/ui/OneOf'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
-import { Improve, liftTips, muscleTips, NextWeekLink, useLifts } from '../features/Improve'
+import { Improve, liftTips, muscleTips, NextWeekLink, useLifts, useMuscles } from '../features/Improve'
 import { LiftLink } from '../features/LiftLink'
 import { NextUp } from '../features/NextUp'
 import { useNextWeek } from '../features/NextWeek'
 import { NoTraining } from '../features/NoTraining'
 import { PhotosDue } from '../features/PhotosDue'
 import { Reminders } from '../features/Reminder'
+import { useRoutines } from '../features/Routines'
 import { SetBuckets, SetsPerDay, useWeeks, WeekChart, type WeekMeasure, WeekPace, weekShape } from '../features/WeekCharts'
 import { WeekPicker } from '../features/WeekPicker'
 import { WeekStrip } from '../features/WeekStrip'
-import { WeightDue } from '../features/WeightDue'
+import { useOwnWeights, WeightDue } from '../features/WeightDue'
 import { addDays, formatShortDay, formatWeek, toDay } from '../lib/dates'
 import { describeRecord, formatDecimal, formatPercent, formatVolume, formatVolumeChange, formatWhole } from '../lib/format'
 import { usePerson } from '../lib/person'
@@ -40,8 +41,10 @@ export function WeekPage({ week, onWeek }: Props) {
     ...getWeekOptions({ query: { person, start: week } }),
     placeholderData: keepPreviousData,
   })
+  // On a phone all of this is above the numbers
+  const above = [useOwnWeights(), useLifts(), useMuscles(), useNextWeek(), useRoutines()]
   return (
-    <QueryView query={report}>
+    <QueryView query={report} waitFor={above}>
       {(data) => (data.firstWeek ? <Week report={data} onWeek={onWeek} /> : <NoTraining />)}
     </QueryView>
   )
@@ -101,12 +104,12 @@ const TIPS_PER_KIND = 2
 
 /** The most useful few. Muscles and Exercises have the rest. */
 function WeekTips() {
-  const lifts = useLifts()
-  const muscles = useQuery(getMuscleHistoryOptions({ query: { person: usePerson(), weeks: 13 } })).data
-  const plan = useNextWeek()
-  if (!lifts || !muscles || plan.isPending) return null
+  const lifts = useLifts().data
+  const muscles = useMuscles().data
+  const plan = useNextWeek().data
+  if (!lifts || !muscles) return null
   const tips = [
-    ...muscleTips(muscles.rows, muscles.setTarget, plan.data).slice(0, TIPS_PER_KIND),
+    ...muscleTips(muscles.rows, muscles.setTarget, plan).slice(0, TIPS_PER_KIND),
     ...liftTips(lifts).slice(0, TIPS_PER_KIND),
   ]
   return <Improve tips={tips} actions={<NextWeekLink />} />

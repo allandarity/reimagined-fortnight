@@ -23,7 +23,8 @@ it('shows the plan first, and what came of it', async () => {
   page(detail)
   const tiles = await screen.findByRole('tablist', { name: 'About this routine' })
   expect(within(tiles).getByRole('tab', { name: /The plan\s*1 exercise\s*3 sets/ })).toHaveAttribute('aria-selected', 'true')
-  expect(screen.getByRole('link', { name: 'Squat (Barbell)' })).toBeInTheDocument()
+  const plan = screen.getByRole('list', { name: 'The plan' })
+  expect(within(plan).getByRole('link', { name: 'Squat (Barbell)' })).toBeInTheDocument()
 })
 
 it('does not call it 0% when there was nothing to compare', async () => {

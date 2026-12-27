@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { WorkoutSummary } from '../api/generated'
-import { listRoutinesOptions, listWeeksOptions, listWorkoutsOptions } from '../api/generated/@tanstack/react-query.gen'
+import { listWeeksOptions, listWorkoutsOptions } from '../api/generated/@tanstack/react-query.gen'
 import { MiniBars } from '../components/charts/MiniBars'
 import { TrainingCalendar } from '../components/charts/TrainingCalendar'
 import { RecordBadge } from '../components/ui/Badges'
@@ -15,6 +15,7 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
 import { Improve, useLifts } from '../features/Improve'
 import { NoTraining } from '../features/NoTraining'
+import { useRoutines } from '../features/Routines'
 import { WeekChart, type WeekMeasure, weekShape } from '../features/WeekCharts'
 import { workoutName } from '../features/WeekStrip'
 import { formatBeaten, RoutineResults, routinesInUse, workoutTips } from '../features/WhatWorks'
@@ -36,8 +37,10 @@ interface Props {
 
 export function WorkoutsPage(props: Props) {
   const workouts = useQuery(listWorkoutsOptions({ query: { person: usePerson() } }))
+  // For the tips on top
+  const above = [useLifts(), useRoutines()]
   return (
-    <QueryView query={workouts}>
+    <QueryView query={workouts} waitFor={above}>
       {(all) => (all.length === 0 ? <NoTraining /> : <Workouts all={all} {...props} />)}
     </QueryView>
   )
@@ -51,8 +54,8 @@ const steps = [
 function Workouts({ all, routine: picked, onRoutine }: { all: WorkoutSummary[] } & Props) {
   const [step, setStep] = useState<(typeof steps)[number]['value']>('week')
   const weeks = useQuery(listWeeksOptions({ query: { person: usePerson(), weeks: WEEKS_CHARTED } })).data ?? []
-  const lifts = useLifts()
-  const plans = useQuery(listRoutinesOptions({ query: { person: usePerson() } })).data
+  const lifts = useLifts().data
+  const plans = useRoutines().data
   const navigate = useNavigate()
   const routines = new Map(all.toReversed().flatMap(({ routine: each }) => (each ? [[each.id, each.name]] : [])))
   // An address can be older than a routine that was renamed or removed

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { Exercise, LiftStatus, MuscleGroup, MuscleHistory, Trend } from '../api/generated'
-import { getMuscleHistoryOptions, listExercisesOptions, listLiftsOptions } from '../api/generated/@tanstack/react-query.gen'
+import { listExercisesOptions } from '../api/generated/@tanstack/react-query.gen'
 import { Card } from '../components/ui/Card'
 import { Browse } from '../components/ui/Cockpit'
 import { Choice } from '../components/ui/Choice'
@@ -9,7 +9,7 @@ import { Input } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
 import { Table } from '../components/ui/Table'
-import { Improve, liftTips, muscleTips } from '../features/Improve'
+import { Improve, liftTips, muscleTips, useLifts, useMuscles } from '../features/Improve'
 import { LiftLink } from '../features/LiftLink'
 import { LiftPanel } from '../features/LiftPanel'
 import { byMuscle, LiftList, LiftsOnAMap, MuscleCard, MuscleList, MuscleTable } from '../features/LiftViews'
@@ -103,9 +103,8 @@ function matches(search: string, exercise: { name: string; primaryMuscle: Exerci
 }
 
 function Tips({ lifts, history, muscle }: { lifts: LiftStatus[]; history: MuscleHistory; muscle?: MuscleGroup }) {
-  const plan = useNextWeek()
+  const plan = useNextWeek().data
   if (!muscle) return <Improve tips={liftTips(lifts)} />
-  if (plan.isPending) return null
   const [row, about] = [
     history.rows.filter((each) => each.muscle === muscle),
     lifts.filter((lift) => lift.exercise.primaryMuscle === muscle),
@@ -114,7 +113,7 @@ function Tips({ lifts, history, muscle }: { lifts: LiftStatus[]; history: Muscle
     <Improve
       key={muscle}
       title={`What to improve for ${muscleName(muscle).toLowerCase()}`}
-      tips={[...muscleTips(row, history.setTarget, plan.data), ...liftTips(about)]}
+      tips={[...muscleTips(row, history.setTarget, plan), ...liftTips(about)]}
     />
   )
 }
@@ -129,12 +128,12 @@ function CurrentLifts({ search, trend, as, filters, onFilters }: CurrentProps) {
   const { muscle, range = '6m' } = filters
   const onMuscle = (picked?: MuscleGroup) => onFilters({ ...filters, muscle: picked, lift: undefined })
   const onLift = (id: string) => onFilters({ ...filters, lift: id })
-  const person = usePerson()
   const wide = useWide()
-  const lifts = useQuery(listLiftsOptions({ query: { person } }))
-  const sets = useQuery(getMuscleHistoryOptions({ query: { person, weeks: 13 } }))
+  const lifts = useLifts()
+  const sets = useMuscles()
+  const plan = useNextWeek()
   return (
-    <QueryView<unknown> query={lifts.data ? sets : lifts}>
+    <QueryView<unknown> query={lifts.data ? sets : lifts} waitFor={[plan]}>
       {() => {
         const [all, history] = [lifts.data, sets.data]
         if (!all || !history) return null

@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { Lightbulb } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import type { LiftStatus, MuscleGroup, MuscleHistoryRow, SetTarget, TargetReason, Trend, WeekPlan } from '../api/generated'
-import { listLiftsOptions } from '../api/generated/@tanstack/react-query.gen'
+import { getMuscleHistoryOptions, listLiftsOptions } from '../api/generated/@tanstack/react-query.gen'
 import { Button } from '../components/ui/Button'
 import { Listed } from '../components/ui/Listed'
 import { formatDay } from '../lib/dates'
@@ -63,8 +63,12 @@ export function Improve({ tips, title = 'What to improve', actions }: { tips: Ti
   )
 }
 
-/** The lifts of the last six weeks, or nothing yet. All pages share one request. */
-export const useLifts = () => useQuery(listLiftsOptions({ query: { person: usePerson() } })).data
+// What tips are made of. All pages share these requests
+
+/** The lifts of the last six weeks. */
+export const useLifts = () => useQuery(listLiftsOptions({ query: { person: usePerson() } }))
+/** The sets of every muscle, for pages that aren't about muscles. */
+export const useMuscles = () => useQuery(getMuscleHistoryOptions({ query: { person: usePerson(), weeks: 13 } }))
 
 /** What needs a push goes first. */
 const trends: Trend[] = ['SLIPPING', 'HOLDING', 'CLIMBING', 'NEW']

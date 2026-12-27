@@ -1,14 +1,19 @@
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { CalendarDays } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Routine, WeekPlan } from '../api/generated'
+import { listRoutinesOptions } from '../api/generated/@tanstack/react-query.gen'
 import { MiniBars } from '../components/charts/MiniBars'
 import { Card } from '../components/ui/Card'
 import { formatDay, formatShortDay, formatWeek, formatWeekday } from '../lib/dates'
 import { formatVolume, plural } from '../lib/format'
+import { usePerson } from '../lib/person'
 import { mean } from '../lib/stats'
 import { PlanRows } from './PlanRows'
 import { VolumeChange } from './VolumeAgainst'
+
+export const useRoutines = () => useQuery(listRoutinesOptions({ query: { person: usePerson() } }))
 
 /** The one whose turn it is first, then the one done longest ago. */
 export const inTurn = (routines: Routine[], nextId?: string | null) =>

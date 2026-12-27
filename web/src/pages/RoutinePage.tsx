@@ -35,7 +35,12 @@ const HISTORY = 26
 
 export function RoutinePage({ id, onGone }: { id: string; onGone: () => void }) {
   const routine = useQuery(getRoutineOptions({ path: { id }, query: { person: usePerson() } }))
-  return <QueryView query={routine}>{(detail) => <Routine detail={detail} onGone={onGone} />}</QueryView>
+  const lifts = useLifts()
+  return (
+    <QueryView query={routine} waitFor={[lifts]}>
+      {(detail) => <Routine detail={detail} onGone={onGone} />}
+    </QueryView>
+  )
 }
 
 function Routine({ detail, onGone }: { detail: RoutineDetail; onGone: () => void }) {
@@ -45,7 +50,7 @@ function Routine({ detail, onGone }: { detail: RoutineDetail; onGone: () => void
   const { routine } = detail
   const recent = detail.workouts.slice(-RECENT)
   const planned = new Set(routine.exercises.map(({ exercise }) => exercise.id))
-  const lifts = useLifts()
+  const lifts = useLifts().data
   const save = useMutation({
     ...updateRoutineMutation(),
     onSuccess: async () => {

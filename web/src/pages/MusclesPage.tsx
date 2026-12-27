@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { ArrowDown } from 'lucide-react'
 import { useState } from 'react'
 import type { MuscleGroup, MuscleHistory, MuscleHistoryRow } from '../api/generated'
-import { getMuscleHistoryOptions, listLiftsOptions } from '../api/generated/@tanstack/react-query.gen'
+import { getMuscleHistoryOptions } from '../api/generated/@tanstack/react-query.gen'
 import { ChartCard } from '../components/charts/ChartCard'
 import { Columns } from '../components/charts/Columns'
 import { Legend } from '../components/charts/parts'
@@ -15,7 +15,7 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
 import { Pair } from '../components/ui/Section'
 import { Table } from '../components/ui/Table'
-import { Improve, isPlenty, isShort, muscleTips, NextWeekLink } from '../features/Improve'
+import { Improve, isPlenty, isShort, muscleTips, NextWeekLink, useLifts } from '../features/Improve'
 import { LiftLink } from '../features/LiftLink'
 import { useNextWeek } from '../features/NextWeek'
 import { NoTraining } from '../features/NoTraining'
@@ -26,6 +26,7 @@ import { usePerson } from '../lib/person'
 
 export function MusclesPage({ weeks, onWeeks }: { weeks: WeekCount; onWeeks: (weeks: WeekCount) => void }) {
   const plan = useNextWeek()
+  const lifts = useLifts()
   const history = useQuery({
     ...getMuscleHistoryOptions({ query: { person: usePerson(), weeks: Number(weeks) } }),
     placeholderData: keepPreviousData,
@@ -33,15 +34,13 @@ export function MusclesPage({ weeks, onWeeks }: { weeks: WeekCount; onWeeks: (we
   return (
     <>
       <PageHeader title="Muscles" note="Which muscles get enough work, which don't, and what to do about it." />
-      <QueryView query={history}>
+      <QueryView query={history} waitFor={[plan, lifts]}>
         {(data) =>
           data.weeks.length === 0 ? (
             <NoTraining />
           ) : (
             <>
-              {!plan.isPending && (
-                <Improve tips={muscleTips(data.rows, data.setTarget, plan.data)} actions={<NextWeekLink />} />
-              )}
+              <Improve tips={muscleTips(data.rows, data.setTarget, plan.data)} actions={<NextWeekLink />} />
               <Muscles history={data} weeks={weeks} onWeeks={onWeeks} />
             </>
           )
@@ -149,7 +148,7 @@ function Muscle({ row, history }: { row: MuscleHistoryRow; history: MuscleHistor
   const name = muscleName(row.muscle)
   const { min } = history.setTarget
   const climbing = row.exercises.filter((each) => each.trend === 'CLIMBING').length
-  const lifts = useQuery(listLiftsOptions({ query: { person: usePerson() } })).data ?? []
+  const lifts = useLifts().data ?? []
   const volumes = new Map(lifts.map(({ exercise, volume }) => [exercise.id, volume]))
   const known = row.exercises.filter((each) => each.trend !== 'NEW').length
   return (
