@@ -8,6 +8,8 @@ import gym.log.LoggedSet;
 import gym.log.SetType;
 import gym.log.StoredWorkout;
 import gym.log.Workout;
+import gym.routines.Routine;
+import gym.routines.SavedRoutine;
 import gym.training.Training;
 import java.time.LocalDate;
 import java.util.Collection;
@@ -15,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /** Shorthand for writing down training in tests. */
 public final class Shorthand {
@@ -73,10 +76,11 @@ public final class Shorthand {
         return training(List.of(workouts));
     }
 
-    public static Training training(Collection<StoredWorkout> workouts) {
+    public static Training training(Collection<StoredWorkout> workouts, SavedRoutine... saved) {
         Map<String, Exercise> exercises = new LinkedHashMap<>();
-        workouts.stream().flatMap(stored -> stored.workout().exerciseNames().stream())
+        Stream.concat(workouts.stream().flatMap(stored -> stored.workout().exerciseNames().stream()),
+                        Stream.of(saved).flatMap(routine -> routine.plan().stream()).map(Routine.Planned::exercise))
                 .forEach(name -> exercises.computeIfAbsent(name, Shorthand::exercise));
-        return new Training(workouts, exercises, List.of());
+        return new Training(workouts, exercises, List.of(saved));
     }
 }

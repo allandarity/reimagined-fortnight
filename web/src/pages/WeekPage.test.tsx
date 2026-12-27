@@ -12,7 +12,7 @@ const server = {
   'GET /progress/lifts': () => lifts,
   'GET /progress/muscles?weeks=13': () => muscleHistory,
   'GET /routines': () => ({ routines: [] }),
-  'GET /routines/next-week': () => weekPlan,
+  [`GET /routines/next-week?today=${toDay(new Date())}`]: () => weekPlan,
   'GET /workouts': () => weekReport.workouts,
   'GET /photos': () => ({ photos: [], dueOn: null }),
   'GET /body-weights': () => ({ entries: [] }),

@@ -1,14 +1,23 @@
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import type { SuggestedExercise, WeekPlan } from '../api/generated'
+import { getNextWeekOptions } from '../api/generated/@tanstack/react-query.gen'
 import { UsualBars } from '../components/charts/UsualBars'
 import { Card } from '../components/ui/Card'
 import { Pair } from '../components/ui/Section'
-import { formatWeek, formatWeekday } from '../lib/dates'
+import { formatWeek, formatWeekday, toDay } from '../lib/dates'
 import { formatDecimal, muscleName } from '../lib/format'
+import { usePerson } from '../lib/person'
 import { sum } from '../lib/stats'
 import { Improve, type Tip } from './Improve'
 
 const difference = ({ sets, usualSets }: SuggestedExercise) => sets - usualSets
+
+/** The server can be in another time zone, where next week starts on another day. */
+export function useNextWeek() {
+  const person = usePerson()
+  return useQuery(getNextWeekOptions({ query: { person, today: toDay(new Date()) } })).data
+}
 
 /** Which routine on which day, and what the changes in the cards do for each muscle. */
 export function NextWeek({ plan }: { plan: WeekPlan }) {

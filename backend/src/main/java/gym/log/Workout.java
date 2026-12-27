@@ -14,6 +14,9 @@ import java.util.stream.Stream;
 public record Workout(String title, String description, LocalDateTime startedAt, LocalDateTime endedAt,
                       List<Entry> entries) {
 
+    /** The title of a workout that has none in the export. */
+    public static final String UNTITLED = "Workout";
+
     /** One exercise within a workout. */
     public record Entry(String exerciseName, Integer supersetId, String notes, List<LoggedSet> sets) {
     }

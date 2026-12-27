@@ -38,8 +38,9 @@ class RoutinesController implements RoutinesApi {
     }
 
     @Override
-    public ResponseEntity<WeekPlanDto> getNextWeek(UUID person) {
-        return ResponseEntity.ok(RoutineDtos.weekPlan(training.of(user.id(), person).nextWeek(LocalDate.now())));
+    public ResponseEntity<WeekPlanDto> getNextWeek(UUID person, LocalDate today) {
+        return ResponseEntity.ok(RoutineDtos.weekPlan(training.of(user.id(), person)
+                .nextWeek(today != null ? today : LocalDate.now())));
     }
 
     @Override

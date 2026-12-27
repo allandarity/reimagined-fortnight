@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import type { LiftStatus } from '../api/generated'
-import { getNextWeekOptions, listLiftsOptions, listRoutinesOptions } from '../api/generated/@tanstack/react-query.gen'
+import { listLiftsOptions, listRoutinesOptions } from '../api/generated/@tanstack/react-query.gen'
 import { Card } from '../components/ui/Card'
 import { QueryView } from '../components/ui/QueryView'
 import { formatShortDay } from '../lib/dates'
 import { addsWeight } from '../lib/format'
 import { usePerson } from '../lib/person'
+import { useNextWeek } from './NextWeek'
 import { PlanRows } from './PlanRows'
 import { setChanges } from './Routines'
 
@@ -14,7 +15,7 @@ import { setChanges } from './Routines'
 export function NextUp() {
   const person = usePerson()
   const routines = useQuery(listRoutinesOptions({ query: { person } }))
-  const plan = useQuery(getNextWeekOptions({ query: { person } })).data
+  const plan = useNextWeek()
   return (
     <QueryView query={routines}>
       {({ nextId, routines: all }) => {

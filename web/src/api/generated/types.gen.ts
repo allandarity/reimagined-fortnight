@@ -1136,6 +1136,10 @@ export type GetNextWeekData = {
          * Whose training to show, which is your own when left out. Anyone else has to be a friend.
          */
         person?: string;
+        /**
+         * The date where the person asking is. Without it, the date of the server decides when next week is.
+         */
+        today?: string;
     };
     url: '/routines/next-week';
 };

@@ -23,7 +23,8 @@ record Habits(int workouts, int[] perWeekday) {
     private static int workoutsPerWeek(TrainingLog log, int routines) {
         List<Integer> counts = log.lastWeek().map(last -> log.weeksBefore(last, WEEKS)).orElse(List.of()).stream()
                 .map(week -> log.in(week).size()).toList();
-        return counts.isEmpty() ? Math.max(1, routines) : (int) Math.clamp(Math.round(Median.of(counts)), 1, 7);
+        double usual = counts.isEmpty() ? routines : Median.of(counts);
+        return (int) Math.clamp(Math.round(usual), 1, 7);
     }
 
     private static int[] workoutsPerWeekday(TrainingLog log) {

@@ -84,6 +84,14 @@ class WeekPlannerTest {
     }
 
     @Test
+    void aFirstWeekWithMoreRoutinesThanDaysGetsOneADay() {
+        SavedRoutine[] eight = IntStream.range(0, 8).mapToObj(number -> SavedRoutine.named("Routine " + number,
+                List.of(new Routine.Planned(BENCH, 3)))).toArray(SavedRoutine[]::new);
+        assertThat(training(List.of(workout(MONDAY, entry(BENCH, set(60, 10)))), eight).nextWeek(MONDAY).workouts())
+                .extracting(WeekPlan.PlannedWorkout::date).doesNotHaveDuplicates().hasSize(7);
+    }
+
+    @Test
     void thereIsNoPlanWithoutRoutines() {
         assertThat(training().nextWeek(MONDAY).workouts()).isEmpty();
         assertThat(training(workout(MONDAY, entry(BENCH, set(60, 10)))).nextWeek(MONDAY).workouts()).isEmpty();

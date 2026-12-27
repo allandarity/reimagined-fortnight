@@ -47,10 +47,14 @@ public class ExerciseEntity {
         return name;
     }
 
-    /** @param repRange null to go back to the range derived from recent sets */
+    /**
+     * @param muscles the guess when someone leaves them as they are, for example to set only a rep range
+     * @param repRange null to go back to the range derived from recent sets
+     */
     public void update(Muscles muscles, RepRange repRange) {
-        this.primaryMuscle = muscles.primary();
-        this.secondaryMuscles = muscles.secondary();
+        boolean guessed = muscles.equals(MuscleGuess.forExercise(name));
+        this.primaryMuscle = guessed ? null : muscles.primary();
+        this.secondaryMuscles = guessed ? List.of() : muscles.secondary();
         this.repRange = repRange;
     }
 

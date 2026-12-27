@@ -23,7 +23,7 @@ import java.util.stream.Collectors;
 final class RoutineFinder {
 
     private static final Pattern DEFAULT_NAME = Pattern.compile(
-            "(early |late )?(morning|midday|afternoon|evening|night) workout\\W*", Pattern.CASE_INSENSITIVE);
+            "((early |late )?(morning|midday|afternoon|evening|night) )?workout\\W*", Pattern.CASE_INSENSITIVE);
     private static final int TIMES_TO_BE_A_ROUTINE = 3;
     /** Part of the plan when done at least half of the time. */
     private static final double PLANNED_SHARE = 0.5;

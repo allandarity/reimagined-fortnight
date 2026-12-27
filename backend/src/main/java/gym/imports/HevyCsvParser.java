@@ -133,7 +133,7 @@ class HevyCsvParser {
                 throw new RowException("the workout ends before it starts");
             }
             String title = text(row, "title");
-            return new WorkoutRows(title == null ? "Workout" : title, text(row, "description"), startedAt, endedAt);
+            return new WorkoutRows(title == null ? Workout.UNTITLED : title, text(row, "description"), startedAt, endedAt);
         }
 
         void add(SetRow row) {

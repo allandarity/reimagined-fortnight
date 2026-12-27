@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
+import { toDay } from '../lib/dates'
 import { lifts, muscleHistory, press, routines, stuckPress, weekPlan } from '../test/fixtures'
 import { renderPage } from '../test/render'
 import { RoutinesPage } from './RoutinesPage'
@@ -18,7 +19,7 @@ const server = {
     ...routines,
     routines: [upper, { ...lower, exercises: [...lower.exercises, { ...upper.exercises[0]!, sets: 3 }] }],
   }),
-  'GET /routines/next-week': () => weekPlan,
+  [`GET /routines/next-week?today=${toDay(new Date())}`]: () => weekPlan,
   'GET /progress/lifts': () => [stuckPress, lifts[1]],
   'GET /progress/muscles?weeks=13': () => muscleHistory,
 }

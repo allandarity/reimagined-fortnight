@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
-import { getNextWeekOptions, listRoutinesOptions } from '../api/generated/@tanstack/react-query.gen'
+import { listRoutinesOptions } from '../api/generated/@tanstack/react-query.gen'
 import { buttonLook } from '../components/ui/Button'
 import { Browse } from '../components/ui/Cockpit'
 import { EmptyState } from '../components/ui/Notice'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
-import { NextWeek } from '../features/NextWeek'
+import { NextWeek, useNextWeek } from '../features/NextWeek'
 import { inTurn, NEXT_WEEK, RoutineList, RoutinePanel } from '../features/Routines'
 import { usePerson } from '../lib/person'
 import { useView } from '../lib/view'
@@ -15,7 +15,7 @@ import { useView } from '../lib/view'
 export function RoutinesPage() {
   const person = usePerson()
   const routines = useQuery(listRoutinesOptions({ query: { person } }))
-  const plan = useQuery(getNextWeekOptions({ query: { person } })).data
+  const plan = useNextWeek()
   const [view, pick] = useView()
   const create = !person && (
     <Link to="/routines/new" className={buttonLook()}>

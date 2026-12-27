@@ -292,6 +292,12 @@ paths:
         get up to a tenth more sets in total, and muscles far above it give some up.
       parameters:
         - $ref: '#/components/parameters/Person'
+        - name: today
+          in: query
+          description: The date where the person asking is. Without it, the date of the server decides when next week is.
+          schema:
+            type: string
+            format: date
       responses:
         '200':
           description: Without workouts when there are no routines in use

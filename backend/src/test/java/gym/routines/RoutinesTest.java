@@ -61,6 +61,12 @@ class RoutinesTest {
     }
 
     @Test
+    void workoutsWithoutANameAreNoRoutineEither() {
+        assertThat(routines(Stream.of(0, 7, 14).map(day -> session(Workout.UNTITLED, day, BENCH, PRESS, FLY)).toList()))
+                .isEmpty();
+    }
+
+    @Test
     void aWorkoutWithADefaultNameIsRecognisedByItsExercises() {
         List<StoredWorkout> workouts = programme();
         StoredWorkout unnamed = session("Evening workout", 18, PRESS, BENCH, FLY, CURL);

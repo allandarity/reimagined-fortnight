@@ -35,6 +35,7 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
 import org.springframework.test.web.servlet.MockMvc;
@@ -69,6 +70,8 @@ class GymApiTest {
     MockMvc mvc;
     @Autowired
     EntityManagerFactory database;
+    @Autowired
+    JdbcClient jdbc;
 
     private final String user = UUID.randomUUID().toString();
 
@@ -291,6 +294,17 @@ class GymApiTest {
         mvc.perform(signedIn(get("/api/v1/friend-invites"))).andExpect(jsonPath("$", hasSize(0)));
     }
 
+    @Test
+    void anInviteExpires() throws Exception {
+        String token = invite();
+        jdbc.sql("UPDATE friend_invite SET expires_at = now() - interval '1 second' WHERE token = ?").param(token).update();
+        mvc.perform(signedIn(get("/api/v1/friend-invites"))).andExpect(jsonPath("$", hasSize(0)));
+        assertThat(accepting(token, "Sam")).isEqualTo(404);
+        invite();
+        assertThat(jdbc.sql("SELECT count(*) FROM friend_invite WHERE token = ?").param(token).query(Integer.class).single())
+                .as("cleaned up with the next invite").isZero();
+    }
+
     private int accepting(String token, String name) throws Exception {
         return mvc.perform(post("/api/v1/friend-invites/{token}", token).with(person(UUID.randomUUID().toString(), name)))
                 .andReturn().getResponse().getStatus();
@@ -341,6 +355,26 @@ class GymApiTest {
         mvc.perform(signedIn(put("/api/v1/exercises/{id}", id)).contentType(MediaType.APPLICATION_JSON).content("""
                 {"primaryMuscle": "TRICEPS", "secondaryMuscles": [], "repRange": {"min": 8, "max": 5}}
                 """)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void settingOnlyARepRangeLeavesTheMusclesToTheGuess() throws Exception {
+        String id = JsonPath.read(imported(FIRST), "$.newExercises[0].id");
+        mvc.perform(signedIn(put("/api/v1/exercises/{id}", id)).contentType(MediaType.APPLICATION_JSON).content("""
+                {"primaryMuscle": "CHEST", "secondaryMuscles": ["TRICEPS", "SHOULDERS"], "repRange": {"min": 5, "max": 8}}
+                """)).andExpect(status().isNoContent());
+        mvc.perform(signedIn(get("/api/v1/exercises/{id}", id)))
+                .andExpect(jsonPath("$.exercise.customMuscles").value(false))
+                .andExpect(jsonPath("$.exercise.customRepRange.max").value(8));
+    }
+
+    @Test
+    void nextWeekStartsWhenItDoesWhereSomeoneIs() throws Exception {
+        imported(FIRST + SECOND + SECOND.replace("14 Dec", "16 Dec"));
+        for (String[] days : new String[][] {{"2026-12-20", "2026-12-21"}, {"2026-12-21", "2026-12-28"}}) {
+            mvc.perform(signedIn(get("/api/v1/routines/next-week").param("today", days[0]))).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.start").value(days[1]));
+        }
     }
 
     @Test
