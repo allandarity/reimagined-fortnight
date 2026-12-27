@@ -109,7 +109,9 @@ Every page says what could be better, in the same card. Only what the log can sh
 - **A routine** gets the lifts that slip or are stuck in it.
 - **Sets at RPE 10** get a mention for the lifts where half or more of them had a rep left. See below.
 - **Missed workouts** get one when three or more of the last eight weeks had fewer than usual.
-- **A friend's** lifts are named when they climb for them, and hold or slip for you.
+- **A friend's** lifts are named when they climb for them, hold or slip for you, and are at least 5 percentage points apart.
+  That is twice what counts as holding, as either of the two can be that far off. The sets a week of both are next to it, as they
+  are the first thing to look at. That they are the reason is not a given.
 
 There used to be a list of causes for a stuck lift, with one piece of advice for the first that applied. Most of it said what might
 be wrong and not what to lift, and could say something else than the target next to it. Not to bring back:

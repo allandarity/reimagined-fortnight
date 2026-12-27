@@ -1,7 +1,7 @@
-import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, type QueryKey, useQuery, type UseQueryOptions } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
-import type { ExerciseSession, Friend, LiftStatus, WeekTotals } from '../api/generated'
+import type { BodyWeightEntry, ExerciseSession, Friend, LiftStatus, MuscleHistory, WeekTotals } from '../api/generated'
 import {
   getBodyWeightsOptions,
   getExerciseOptions,
@@ -58,8 +58,26 @@ export function ComparePage({ id, ...props }: Props) {
   )
 }
 
+/** Your own first. Undefined when it couldn't be loaded. */
+type Both<T> = readonly [T | undefined, T | undefined]
+
+/** The same question about you and about your friend. */
+function useBoth<T, E, K extends QueryKey>(
+  friend: Friend,
+  ask: (person: string | undefined, side: 0 | 1) => UseQueryOptions<T, E, T, K>,
+) {
+  return [useQuery(ask(undefined, 0)), useQuery(ask(friend.id, 1))] as const
+}
+
 function Comparison({ friend, weeks, onWeeks }: { friend: Friend } & Omit<Props, 'id'>) {
   const names: [string, string] = ['You', friend.name]
+  const [own, other] = useBoth(friend, (person) => ({
+    ...listWeeksOptions({ query: { person, weeks: Number(weeks) } }),
+    placeholderData: keepPreviousData,
+  }))
+  const lately = useBoth(friend, (person) => getMuscleHistoryOptions({ query: { person, weeks: 13 } }))
+  const lifts = useBoth(friend, (person) => listLiftsOptions({ query: { person } }))
+  const weights = useBoth(friend, (person) => getBodyWeightsOptions({ query: { person } }))
   return (
     <>
       <div className="flex flex-col gap-1">
@@ -79,8 +97,29 @@ function Comparison({ friend, weeks, onWeeks }: { friend: Friend } & Omit<Props,
           }
         />
       </div>
-      <Learn friend={friend} />
-      <Numbers friend={friend} names={names} weeks={weeks} />
+      <QueryView query={own} waitFor={[other, ...lately, ...lifts, ...weights]}>
+        {(mine) => (
+          <QueryView query={other}>
+            {(theirs) =>
+              mine.length + theirs.length === 0 ? (
+                <p className="text-muted">Neither of you has any workouts yet.</p>
+              ) : (
+                <>
+                  <Learn friend={friend} muscles={[lately[0].data, lately[1].data]} lifts={[lifts[0].data, lifts[1].data]} />
+                  <Numbers
+                    friend={friend}
+                    names={names}
+                    weeks={weeks}
+                    totals={[mine, theirs]}
+                    shared={sharedLifts(lifts[0].data, lifts[1].data)}
+                    weighIns={[weights[0].data?.entries ?? [], weights[1].data?.entries ?? []]}
+                  />
+                </>
+              )
+            }
+          </QueryView>
+        )}
+      </QueryView>
     </>
   )
 }
@@ -92,22 +131,25 @@ interface PartProps {
 }
 
 const CLEARLY_MORE = 1.25
+/** In percentage points. Twice what counts as holding, as that is how far off either of the two can be. */
+const CLEARLY_FURTHER = 5
 
 /** Where the friend does what you could do more of. */
-function Learn({ friend }: { friend: Friend }) {
-  const people = [undefined, friend.id]
-  const [mine, theirs] = useQueries({
-    queries: people.map((person) => getMuscleHistoryOptions({ query: { person, weeks: 13 } })),
-  })
-  const [own, other] = useQueries({ queries: people.map((person) => listLiftsOptions({ query: { person } })) })
-  if (!mine?.data || !theirs?.data || !own?.data || !other?.data) return null
-  const { setTarget } = mine.data
-  const sets = new Map(theirs.data.rows.map((row) => [row.muscle, row.recentSets]))
-  const climbing = new Map(
-    other.data.filter((lift) => lift.trend === 'CLIMBING').map((lift) => [lift.exercise.name, lift]),
-  )
+function Learn({
+  friend,
+  muscles: [mine, theirs],
+  lifts: [own, other],
+}: {
+  friend: Friend
+  muscles: Both<MuscleHistory>
+  lifts: Both<LiftStatus[]>
+}) {
+  if (!mine || !theirs || !own || !other) return null
+  const { setTarget } = mine
+  const sets = new Map(theirs.rows.map((row) => [row.muscle, row.recentSets]))
+  const climbing = new Map(other.filter((lift) => lift.trend === 'CLIMBING').map((lift) => [lift.exercise.name, lift]))
   const tips: Tip[] = [
-    ...mine.data.rows
+    ...mine.rows
       .filter((row) => isShort(row, setTarget))
       .filter((row) => (sets.get(row.muscle) ?? 0) > row.recentSets * CLEARLY_MORE)
       .map((row) => ({
@@ -115,13 +157,19 @@ function Learn({ friend }: { friend: Friend }) {
         title: `More sets for ${muscleName(row.muscle).toLowerCase()}`,
         why: `${friend.name} does ${formatDecimal(sets.get(row.muscle)!)} a week and you ${formatDecimal(row.recentSets)}.`,
       })),
-    ...own.data
-      .filter((lift) => (lift.trend === 'SLIPPING' || lift.trend === 'HOLDING') && climbing.has(lift.exercise.name))
-      .map((lift) => ({
-        key: lift.exercise.id,
-        title: `Ask about ${lift.exercise.name}`,
-        why: `It is climbing for ${friend.name} (${formatPercent(climbing.get(lift.exercise.name)!.changePercent ?? 0)}) and ${trendLabel(lift.trend).toLowerCase()} for you (${formatPercent(lift.changePercent ?? 0)}).`,
-      })),
+    ...own
+      .filter((lift) => lift.trend === 'SLIPPING' || lift.trend === 'HOLDING')
+      .flatMap((lift) => {
+        const their = climbing.get(lift.exercise.name)
+        if (their?.changePercent == null || lift.changePercent == null) return []
+        if (their.changePercent - lift.changePercent < CLEARLY_FURTHER) return []
+        const sets = ({ volume }: LiftStatus) => formatDecimal(volume.recentSets)
+        return {
+          key: lift.exercise.id,
+          title: `Ask about ${lift.exercise.name}`,
+          why: `It is climbing for ${friend.name} (${formatPercent(their.changePercent)}) with ${sets(their)} sets a week, and ${trendLabel(lift.trend).toLowerCase()} for you (${formatPercent(lift.changePercent)}) with ${sets(lift)}.`,
+        }
+      }),
   ]
   return tips.length > 0 && <Improve title={`What to learn from ${friend.name}`} tips={tips} />
 }
@@ -145,34 +193,27 @@ const measures = [
 ]
 
 /** You as the number, your friend as what to hold it against. Weeks before someone started count for nobody. */
-function Numbers({ friend, names, weeks }: PartProps) {
-  const [mine, theirs] = useQueries({
-    queries: [undefined, friend.id].map((person) => ({
-      ...listWeeksOptions({ query: { person, weeks: Number(weeks) } }),
-      placeholderData: keepPreviousData,
-    })),
-  }) as [ReturnType<typeof useQuery<WeekTotals[]>>, ReturnType<typeof useQuery<WeekTotals[]>>]
-  const [first, second] = useQueries({
-    queries: [undefined, friend.id].map((person) => ({
-      ...getMuscleHistoryOptions({ query: { person, weeks: Number(weeks) } }),
-      placeholderData: keepPreviousData,
-    })),
-  })
-  const missing = [mine, theirs].find((query) => query.data === undefined)
-  const sides = [mine.data ?? [], theirs.data ?? []] as const
+function Numbers({
+  friend,
+  names,
+  weeks,
+  totals: sides,
+  shared,
+  weighIns,
+}: PartProps & { totals: [WeekTotals[], WeekTotals[]]; shared: SharedLift[]; weighIns: [BodyWeightEntry[], BodyWeightEntry[]] }) {
+  const history = useBoth(friend, (person) => ({
+    ...getMuscleHistoryOptions({ query: { person, weeks: Number(weeks) } }),
+    placeholderData: keepPreviousData,
+  }))
   const starts = [...new Set(sides.flat().map((week) => week.start))].sort().slice(-Number(weeks))
   const rows = starts.map((start) => ({
     start,
     sides: sides.map((side) => side.find((week) => week.start === start)),
   }))
-  const muscles = [...new Set([first, second].flatMap((query) => query?.data?.rows.map((row) => row.muscle) ?? []))]
-  const perWeek = (query: typeof first, muscle: string) =>
-    mean(query?.data?.rows.find((row) => row.muscle === muscle)?.sets ?? [])
-  const shared = useSharedLifts(friend)
-  const trends = useBodyTrends(friend)
-  const latest = trends.map((entries) => entries.at(-1)?.trendKg)
-  if (missing) return <QueryView query={missing}>{() => null}</QueryView>
-  if (starts.length === 0) return <p className="text-muted">Neither of you has any workouts yet.</p>
+  const muscles = [...new Set(history.flatMap(({ data }) => data?.rows.map((row) => row.muscle) ?? []))]
+  const perWeek = (side: 0 | 1, muscle: string) =>
+    mean(history[side].data?.rows.find((row) => row.muscle === muscle)?.sets ?? [])
+  const latest = weighIns.map((entries) => entries.at(-1)?.trendKg)
   return (
     <Cockpit
       label="Side by side"
@@ -221,7 +262,7 @@ function Numbers({ friend, names, weeks }: PartProps) {
                       .map((muscle) => ({
                         key: muscle,
                         label: muscleName(muscle),
-                        values: [perWeek(first, muscle), perWeek(second, muscle)] as [number, number],
+                        values: [perWeek(0, muscle), perWeek(1, muscle)] as [number, number],
                       }))
                       .sort((a, b) => b.values[0] + b.values[1] - a.values[0] - a.values[1])}
                   />
@@ -230,19 +271,19 @@ function Numbers({ friend, names, weeks }: PartProps) {
             </>
           ),
         })),
-        !!shared?.length && {
+        shared.length > 0 && {
           key: 'lifts',
           label: 'Lifts in common',
           value: shared.length,
           context: 'in the last six weeks',
           content: <Lifts shared={shared} friend={friend} names={names} weeks={weeks} />,
         },
-        trends.some((entries) => entries.length > 0) && {
+        weighIns.some((entries) => entries.length > 0) && {
           key: 'weight',
           label: 'Body weight',
           value: latest[0] == null ? '–' : formatEstimate(latest[0]),
           context: latest[1] != null && `${friend.name} ${formatEstimate(latest[1])}`,
-          content: <Bodies trends={trends} names={names} weeks={weeks} />,
+          content: <Bodies weighIns={weighIns} names={names} weeks={weeks} />,
         },
       ]}
     />
@@ -252,15 +293,12 @@ function Numbers({ friend, names, weeks }: PartProps) {
 type SharedLift = [LiftStatus, LiftStatus]
 const LIFTS_SHOWN = 8
 
-function useSharedLifts(friend: Friend) {
-  const mine = useQuery(listLiftsOptions({ query: {} }))
-  const theirs = useQuery(listLiftsOptions({ query: { person: friend.id } }))
-  if (!mine.data || !theirs.data) return null
+function sharedLifts(mine: LiftStatus[] = [], theirs: LiftStatus[] = []) {
   // Everyone has their own exercises, so the name is all there is to go by
-  const byName = new Map(theirs.data.map((lift) => [lift.exercise.name, lift]))
+  const byName = new Map(theirs.map((lift) => [lift.exercise.name, lift]))
   // What both do most says most
   const together = ([own, other]: SharedLift) => Math.min(own.sessions, other.sessions)
-  return mine.data
+  return mine
     .flatMap((lift): SharedLift[] => {
       const other = byName.get(lift.exercise.name)
       return other && lift.currentE1rmKg != null && other.currentE1rmKg != null ? [[lift, other]] : []
@@ -324,9 +362,10 @@ function Lifts({ shared, friend, names, weeks }: { shared: SharedLift[] } & Part
 const DAY = 24 * 60 * 60_000
 
 function LiftOverTime({ lift, friend, names, weeks }: { lift: SharedLift } & PartProps) {
-  const own = useQuery(getExerciseOptions({ path: { id: lift[0].exercise.id }, query: {} }))
-  const other = useQuery(getExerciseOptions({ path: { id: lift[1].exercise.id }, query: { person: friend.id } }))
-  const all = [own, other].map((query) => (query.data?.sessions ?? []).filter((session) => session.e1rmKg != null))
+  const both = useBoth(friend, (person, side) =>
+    getExerciseOptions({ path: { id: lift[side].exercise.id }, query: { person } }),
+  )
+  const all = both.map(({ data }) => (data?.sessions ?? []).filter((session) => session.e1rmKg != null))
   const last = Math.max(
     ...all.map((sessions) => (sessions.length ? parseDay(sessions.at(-1)!.startedAt).getTime() : 0)),
   )
@@ -390,14 +429,8 @@ function byTime(values: { day: string; side: number; value: number }[]): LinePoi
     }))
 }
 
-function useBodyTrends(friend: Friend) {
-  const own = useQuery(getBodyWeightsOptions({ query: {} })).data?.entries ?? []
-  const other = useQuery(getBodyWeightsOptions({ query: { person: friend.id } })).data?.entries ?? []
-  return [own, other] as const
-}
-
-function Bodies({ trends, names, weeks }: { trends: ReturnType<typeof useBodyTrends> } & Omit<PartProps, 'friend'>) {
-  const values = trends.flatMap((entries, side) =>
+function Bodies({ weighIns, names, weeks }: { weighIns: [BodyWeightEntry[], BodyWeightEntry[]] } & Omit<PartProps, 'friend'>) {
+  const values = weighIns.flatMap((entries, side) =>
     entries.map((entry) => ({ day: entry.date, side, value: entry.trendKg })),
   )
   const last = Math.max(0, ...values.map(({ day }) => parseDay(day).getTime()))
