@@ -22,14 +22,14 @@ Hevy CSV ─> HevyCsvParser ─> ImportWorkouts ─> Postgres (sets as logged)
                                                   │
                      every question about training reads one person's whole log
                                                   │
-                                             TrainingLog (domain, in memory)
+                                        Training (worked out in memory)
                                                   │
-                     Dtos ─> REST, as in api/openapi.yaml ─> generated client ─> web pages
+                     api ─> REST, as in api/openapi.yaml ─> generated client ─> web pages
 ```
 
 - **Only what was logged or set by hand is stored.** Estimated 1RM, trends, records, targets, advice and
   learned routines are worked out on every request, so a changed rule applies to all history at once, without a migration.
-  `TrainingLog` is where to start reading.
+  `Training` is where to start reading: it leads to every answer.
 - **The contract comes first.** `api/openapi.yaml` generates the Spring interfaces and DTOs during the Maven build, and the
   TypeScript client with its TanStack Query options.
 - **An import never deletes.** A workout is recognised by person and start time. New ones are added, edited ones replaced.
@@ -45,10 +45,10 @@ Hevy CSV ─> HevyCsvParser ─> ImportWorkouts ─> Postgres (sets as logged)
 
 | To change | Go to |
 | --- | --- |
-| A training rule or number | `backend/src/main/java/gym/domain`, plain Java, constants at the top of each class |
-| What the api returns | `api/openapi.yaml`, then `api/Dtos.java` in the backend |
-| A use case or transaction | `application` in the backend |
-| CSV parsing, SQL, security | `infrastructure` in the backend, migrations in `backend/src/main/resources/db/migration` |
+| A training rule or number | Its topic in `backend/src/main/java/gym`, see below. Constants are at the top of each class |
+| What the api returns | `api/openapi.yaml`, then the `…Dtos` classes in `gym/api` |
+| SQL | The `…Store` of the topic, migrations in `backend/src/main/resources/db/migration` |
+| Who may see what | `gym/friends/ShareTraining.java` |
 | A page or its address | `web/src/pages` and `web/src/router.tsx` |
 | Something that knows about training | `web/src/features` |
 | A chart or control that doesn't | `web/src/components`, with a story |
@@ -57,7 +57,28 @@ Hevy CSV ─> HevyCsvParser ─> ImportWorkouts ─> Postgres (sets as logged)
 | Colours, and the setting for them | `web/src/colours.css` and `web/src/features/Colours.tsx` |
 | Numbers, dates and names as text | `web/src/lib/format.ts` and `dates.ts` |
 
-`ArchitectureTest` fails when `domain` uses anything but Java itself, or when a dependency points outwards.
+### The backend, by topic
+
+Each package in `backend/src/main/java/gym` is one topic. A package only uses the ones below it, so from the bottom up they can
+be read one by one.
+
+| Package | What is in it |
+| --- | --- |
+| `api` | One controller per part of the contract, and `…Dtos` that turn answers into what the contract promises |
+| `training` | `Training`, one person's training and the way to everything below. `ReviewTraining` loads it, for them or a friend |
+| `weeks` | How a week went, against the four before it |
+| `workouts` | How a workout went, exercise by exercise |
+| `routines` | Routines, learned or set up by hand, and the plan for next week |
+| `tips` | What to try with a lift that is stuck |
+| `muscles` | Sets a week per muscle |
+| `lifts` | One exercise over time: estimated 1RM, trend, records, volume and the next target |
+| `log` | What was logged: workouts and their sets, and `TrainingLog` to look things up |
+| `exercises` | Exercises, their muscles and rep ranges |
+| `imports`, `photos`, `bodyweight`, `friends` | Each by itself: the use case, its records and its store |
+| `shared`, `security` | Weeks, medians and errors, and checking tokens |
+
+What is worked out from the log is plain Java, without Spring. Use cases have a verb for a name (`ImportWorkouts`,
+`PlanRoutines`) and hold the transactions. Only a `…Store` has SQL. `ArchitectureTest` guards all of this.
 
 ## The training rules in short
 
@@ -66,13 +87,13 @@ Hevy CSV ─> HevyCsvParser ─> ImportWorkouts ─> Postgres (sets as logged)
 | Working set | Everything but warm-ups | `LoggedSet` |
 | Volume | Weight × reps over working sets, in kg | `LoggedSet`, `LiftVolume` |
 | Estimated 1RM | Epley, no estimate above 12 reps, RPE left out on purpose | `OneRepMax` |
-| Trend | Median of the last 3 sessions against the 3 before. Within 2.5% is holding | `Lift` |
+| Trend | Median of the last 3 sessions against the 3 before. Within 2.5% is holding | `Progress` |
 | Next target | Double progression: reps up to the top of the range, then weight. Skips one light day | `NextTarget` |
-| Stuck | Slipping, or holding with no best in 6 sessions | `TrainingLog.advice` |
+| Stuck | Slipping, or holding with no best in 6 sessions | `Tips` |
 | Advice | One thing per stuck lift, the first rule that applies | `LiftAdvice` |
 | Spare reps | A set at RPE 10 had a rep left if a later set at that weight or more had as many reps | `SpareReps` |
-| Sets per muscle | Main muscle counts 1, assisting ones ½. 10–20 a week is the target | `WeekReport`, `MuscleGroup` |
-| Routine | A name used 3 times. Default Hevy names are matched by their exercises | `Routines` |
+| Sets per muscle | Main muscle counts 1, assisting ones ½. 10–20 a week is the target | `MuscleSets`, `MuscleGroup` |
+| Routine | A name used 3 times. Default Hevy names are matched by their exercises | `RoutineFinder` |
 | Photos due | A week after the last ones, or the photo day closest to that. No reminder before the first | `PhotoDiary` |
 | Weight due | Every day without a weigh-in. No reminder before the first | `WeightDue` in the web app |
 | Next week | Usual days, routines in turn, a few sets moved to muscles that get too few | `WeekPlanner` |
@@ -137,7 +158,7 @@ npm --prefix web run typecheck
 Check whether `make dev` is already running before starting it, as the ports are fixed. It picks up changes to Java and to the
 contract by itself, in about ten seconds. When something doesn't show up, look in `logs/reload.log` for a compile error.
 
-Tests have their own shorthand: `Training` writes down sets and sessions for domain tests, `GymApiTest` goes through the whole api
+Tests have their own shorthand: `Shorthand` writes down sets, sessions and whole logs, `GymApiTest` goes through the whole api
 as a new user each time, and `renderPage` with `web/src/test/fixtures.ts` renders a page against a fake server that fails on
 requests it doesn't know. Most of a page is behind a tile, so a test picks that tile first.
 

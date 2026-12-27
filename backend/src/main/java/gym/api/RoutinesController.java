@@ -8,11 +8,10 @@ import gym.api.generated.model.RoutineOverviewDto;
 import gym.api.generated.model.RoutinePlanDto;
 import gym.api.generated.model.RoutineRefDto;
 import gym.api.generated.model.WeekPlanDto;
-import gym.application.PlanRoutines;
-import gym.application.ReviewTraining;
-import gym.domain.Routine;
-import gym.domain.SavedRoutine;
-import gym.domain.TrainingLog;
+import gym.routines.PlanRoutines;
+import gym.routines.SavedRoutine;
+import gym.training.ReviewTraining;
+import gym.training.Training;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -35,19 +34,18 @@ class RoutinesController implements RoutinesApi {
 
     @Override
     public ResponseEntity<RoutineOverviewDto> listRoutines(UUID person) {
-        TrainingLog log = training.logOf(user.id(), person);
-        return ResponseEntity.ok(new RoutineOverviewDto(log.routines().stream().map(Dtos::routine).toList())
-                .nextId(log.nextRoutine().map(Routine::id).orElse(null)));
+        return ResponseEntity.ok(RoutineDtos.routineOverview(training.of(user.id(), person).routines()));
     }
 
     @Override
     public ResponseEntity<WeekPlanDto> getNextWeek(UUID person) {
-        return ResponseEntity.ok(Dtos.weekPlan(training.logOf(user.id(), person).planWeekAfter(LocalDate.now())));
+        return ResponseEntity.ok(RoutineDtos.weekPlan(training.of(user.id(), person).nextWeek(LocalDate.now())));
     }
 
     @Override
     public ResponseEntity<RoutineDetailDto> getRoutine(UUID id, UUID person) {
-        return ResponseEntity.ok(training.logOf(user.id(), person).routineDetail(id).map(Dtos::routineDetail)
+        Training theirs = training.of(user.id(), person);
+        return ResponseEntity.ok(theirs.routines().find(id).map(report -> RoutineDtos.routineDetail(theirs, report))
                 .orElseThrow(PlanRoutines::noSuchRoutine));
     }
 

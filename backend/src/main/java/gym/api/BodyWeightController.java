@@ -1,10 +1,14 @@
 package gym.api;
 
+import static gym.api.Dtos.rounded;
+
 import gym.api.generated.BodyWeightApi;
+import gym.api.generated.model.BodyWeightEntryDto;
 import gym.api.generated.model.BodyWeightInputDto;
 import gym.api.generated.model.BodyWeightSeriesDto;
-import gym.application.TrackBodyWeight;
-import gym.domain.BodyWeight;
+import gym.bodyweight.BodyWeight;
+import gym.bodyweight.BodyWeightTrend;
+import gym.bodyweight.TrackBodyWeight;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
@@ -23,7 +27,7 @@ class BodyWeightController implements BodyWeightApi {
 
     @Override
     public ResponseEntity<BodyWeightSeriesDto> getBodyWeights(UUID person) {
-        return ResponseEntity.ok(Dtos.bodyWeights(bodyWeight.trendOf(user.id(), person)));
+        return ResponseEntity.ok(series(bodyWeight.trendOf(user.id(), person)));
     }
 
     @Override
@@ -36,5 +40,11 @@ class BodyWeightController implements BodyWeightApi {
     public ResponseEntity<Void> deleteBodyWeight(LocalDate date) {
         bodyWeight.delete(user.id(), date);
         return ResponseEntity.noContent().build();
+    }
+
+    private static BodyWeightSeriesDto series(BodyWeightTrend trend) {
+        return new BodyWeightSeriesDto(trend.points().stream().map(point -> new BodyWeightEntryDto(
+                point.entry().date(), rounded(point.entry().weightKg()), rounded(point.trendKg()))).toList())
+                .weeklyChangeKg(rounded(trend.weeklyChangeKg()));
     }
 }

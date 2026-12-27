@@ -1,7 +1,7 @@
 # How to show gym data so that it leads to progress
 
 What the research says about feedback, strength estimates and training volume, and what this app does with it. The rules
-themselves are in `backend/src/main/java/gym/domain`.
+themselves are in `backend/src/main/java/gym`, by topic.
 
 ## In short
 

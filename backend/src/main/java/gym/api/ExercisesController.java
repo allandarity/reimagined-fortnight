@@ -5,11 +5,12 @@ import gym.api.generated.model.ExerciseDetailDto;
 import gym.api.generated.model.ExerciseDto;
 import gym.api.generated.model.ExerciseSettingsDto;
 import gym.api.generated.model.MuscleGroupDto;
-import gym.application.ReviewTraining;
-import gym.domain.MuscleGroup;
-import gym.domain.Muscles;
-import gym.domain.RepRange;
-import gym.domain.TrainingLog;
+import gym.exercises.ExerciseStore;
+import gym.exercises.MuscleGroup;
+import gym.exercises.Muscles;
+import gym.exercises.RepRange;
+import gym.training.ReviewTraining;
+import gym.training.Training;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
@@ -28,14 +29,15 @@ class ExercisesController implements ExercisesApi {
 
     @Override
     public ResponseEntity<List<ExerciseDto>> listExercises(UUID person) {
-        return ResponseEntity.ok(training.logOf(user.id(), person).lifts().stream().map(Dtos::exercise).toList());
+        return ResponseEntity.ok(training.of(user.id(), person).lifts().mostDoneFirst().stream()
+                .map(LiftDtos::exercise).toList());
     }
 
     @Override
     public ResponseEntity<ExerciseDetailDto> getExercise(UUID id, UUID person) {
-        TrainingLog log = training.logOf(user.id(), person);
-        return ResponseEntity.ok(log.lift(id).map(lift -> Dtos.exerciseDetail(log, lift))
-                .orElseThrow(ReviewTraining::noSuchExercise));
+        Training theirs = training.of(user.id(), person);
+        return ResponseEntity.ok(theirs.lifts().find(id).map(lift -> LiftDtos.exerciseDetail(theirs, lift))
+                .orElseThrow(ExerciseStore::noSuchExercise));
     }
 
     @Override

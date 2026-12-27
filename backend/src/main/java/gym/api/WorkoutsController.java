@@ -3,7 +3,7 @@ package gym.api;
 import gym.api.generated.WorkoutsApi;
 import gym.api.generated.model.WorkoutReviewDto;
 import gym.api.generated.model.WorkoutSummaryDto;
-import gym.application.ReviewTraining;
+import gym.training.ReviewTraining;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
@@ -22,14 +22,14 @@ class WorkoutsController implements WorkoutsApi {
 
     @Override
     public ResponseEntity<List<WorkoutSummaryDto>> listWorkouts(UUID person) {
-        return ResponseEntity.ok(training.logOf(user.id(), person).workouts().stream().map(Dtos::workoutSummary)
-                .toList());
+        return ResponseEntity.ok(training.of(user.id(), person).workouts().all().stream()
+                .map(WorkoutDtos::workoutSummary).toList());
     }
 
     @Override
     public ResponseEntity<WorkoutReviewDto> getWorkout(UUID id, UUID person) {
-        return ResponseEntity.ok(training.logOf(user.id(), person).review(id).map(Dtos::workoutReview)
-                .orElseThrow(ReviewTraining::noSuchWorkout));
+        return ResponseEntity.ok(training.of(user.id(), person).workouts().review(id)
+                .map(WorkoutDtos::workoutReview).orElseThrow(ReviewTraining::noSuchWorkout));
     }
 
     @Override

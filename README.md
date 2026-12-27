@@ -37,9 +37,8 @@ make test    # both test suites at the same time
 | `infra/` | Keycloak realm, database setup and the web server |
 | `docs/research.md` | Why the data is shown and calculated the way it is, with sources |
 
-In the backend, `domain` holds the training rules and knows nothing about Spring or the database. `application` runs the use
-cases, `api` implements the generated interfaces, `infrastructure` holds Postgres, the CSV parser and security. A test guards
-those boundaries.
+The backend has a package per topic: `lifts`, `muscles`, `routines`, `weeks`, `photos` and so on, with `api` on top. `Training`
+leads to every answer about someone's training. [AGENTS.md](AGENTS.md) lists what is where, and a test guards the boundaries.
 
 In the web app, `pages` get everything from the address as props, `features` are parts that know about training, and
 `components` know nothing about either. `make storybook` shows the components by themselves.
