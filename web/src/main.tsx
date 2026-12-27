@@ -8,11 +8,13 @@ import { client } from './api/generated/client.gen'
 import { accessToken, returnAddress, userManager } from './auth'
 import { applyColours } from './features/Colours'
 import { SignInGate } from './features/SignInGate'
-import { router } from './router'
+import { createAppRouter } from './router'
 import './styles.css'
 
 client.setConfig({ auth: accessToken })
 applyColours()
+
+const router = createAppRouter()
 
 const queryClient = new QueryClient({
   defaultOptions: {

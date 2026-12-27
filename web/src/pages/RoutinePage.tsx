@@ -208,15 +208,21 @@ const measures = [
 ] as const
 type Measure = (typeof measures)[number]['value']
 
-/** Volumes differ too much between exercises for one scale, so each row is shaded against its own best. */
-function shade(row: RoutineDetail['attendance'][number], index: number, measure: Measure) {
-  if (measure === 'sets') return row.sets[index]!
-  const share = row.volumesKg[index]! / Math.max(...row.volumesKg)
-  return share >= 0.95 ? 4 : share >= 0.8 ? 3 : 2
+/** One time of one exercise, and how dark it is from 2 to 4. Undefined when it was left out. */
+function cellOf(row: RoutineDetail['attendance'][number], index: number, measure: Measure) {
+  const sets = row.sets[index]!
+  if (sets === 0) return undefined
+  if (measure === 'sets') return { text: formatWhole(sets), shade: sets }
+  const volume = row.volumesKg[index]!
+  // Without weight there is no volume, but it was done
+  if (volume === 0) return { text: plural(sets, 'set'), shade: 2 }
+  // Volumes differ too much between exercises for one scale, so each row is shaded against its own best
+  const share = volume / Math.max(...row.volumesKg)
+  return { text: formatWhole(volume), shade: share >= 0.95 ? 4 : share >= 0.8 ? 3 : 2 }
 }
 
-const fill = (sets: number) => (sets >= 4 ? 'var(--sets-4)' : sets === 3 ? 'var(--sets-3)' : 'var(--sets-2)')
-const ink = (sets: number) => (sets >= 3 ? 'var(--on-sets-dark)' : '#0b0b0b')
+const fill = (shade: number) => (shade >= 4 ? 'var(--sets-4)' : shade === 3 ? 'var(--sets-3)' : 'var(--sets-2)')
+const ink = (shade: number) => (shade >= 3 ? 'var(--on-sets-dark)' : '#0b0b0b')
 
 const showLatest = (scroller: HTMLElement | null) => scroller?.scrollTo?.({ left: scroller.scrollWidth })
 
@@ -259,20 +265,19 @@ function Attendance({ detail }: { detail: RoutineDetail }) {
                 >
                   <LiftLink exercise={row.exercise} />
                 </th>
-                {(measure === 'volume' ? row.volumesKg : row.sets).map((value, index) => (
-                  <td key={index} title={formatDay(workouts[index]!.startedAt)} className="p-0.5">
-                    <span
-                      className={`flex h-7 items-center justify-center rounded-xs px-1.5 tabular-nums ${value ? '' : 'bg-well'}`}
-                      style={
-                        value
-                          ? { background: fill(shade(row, index, measure)), color: ink(shade(row, index, measure)) }
-                          : undefined
-                      }
-                    >
-                      {value ? formatWhole(value) : <span className="sr-only">none</span>}
-                    </span>
-                  </td>
-                ))}
+                {workouts.map((workout, index) => {
+                  const cell = cellOf(row, index, measure)
+                  return (
+                    <td key={workout.id} title={formatDay(workout.startedAt)} className="p-0.5">
+                      <span
+                        className={`flex h-7 items-center justify-center rounded-xs px-1.5 whitespace-nowrap tabular-nums ${cell ? '' : 'bg-well'}`}
+                        style={cell && { background: fill(cell.shade), color: ink(cell.shade) }}
+                      >
+                        {cell ? cell.text : <span className="sr-only">none</span>}
+                      </span>
+                    </td>
+                  )
+                })}
               </tr>
             ))}
           </tbody>

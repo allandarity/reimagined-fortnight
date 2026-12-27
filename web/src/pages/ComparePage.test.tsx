@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { lifts, muscleHistory, stuckPress, totals } from '../test/fixtures'
 import { problem, renderPage } from '../test/render'
@@ -27,6 +27,23 @@ it('puts the two of you side by side', async () => {
     'GET /progress/lifts': () => [stuckPress],
   })
   expect(await screen.findByRole('tab', { name: /Workouts a week\s*4\s*Sam 2/ })).toBeInTheDocument()
+})
+
+it('says what to learn from a friend who does more or gets further', async () => {
+  const [shoulders, ...others] = muscleHistory.rows
+  page({
+    [`GET /progress/muscles?person=${SAM}&weeks=13`]: () => ({
+      ...muscleHistory,
+      rows: [{ ...shoulders!, recentSets: 11.5 }, ...others],
+    }),
+    'GET /progress/lifts': () => [stuckPress],
+    [`GET /progress/lifts?person=${SAM}`]: () => [{ ...lifts[0]!, trend: 'CLIMBING', changePercent: 6.4 }],
+  })
+  const tips = await screen.findByRole('list', { name: 'What to learn from Sam' })
+  expect(within(tips).getAllByRole('listitem').map((tip) => tip.textContent)).toEqual([
+    'More sets for shouldersSam does 11.5 a week and you 6.',
+    'Ask about Overhead Press (Barbell)It is climbing for Sam (+6.4%) and slipping for you (-3.1%).',
+  ])
 })
 
 it('says so when nobody has trained yet', async () => {
