@@ -1,7 +1,7 @@
 package gym.routines;
 
 import gym.log.StoredWorkout;
-import gym.shared.Lists;
+import gym.shared.Latest;
 import gym.shared.Median;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -51,7 +51,7 @@ public record Routine(UUID id, String name, boolean saved, boolean learnable, Li
     }
 
     public List<StoredWorkout> recentWorkouts() {
-        return Lists.last(workouts, RECENT_WORKOUTS);
+        return Latest.of(workouts, RECENT_WORKOUTS);
     }
 
     /** In how many of the last workouts this exercise was done. */

@@ -2,13 +2,14 @@ package gym.shared;
 
 import java.util.List;
 
-public final class Lists {
+/** The last few of something in order of time, such as sessions. Java only has getLast(), for one. */
+public final class Latest {
 
-    private Lists() {
+    private Latest() {
     }
 
-    /** The end of a list, or all of it when it isn't that long. */
-    public static <T> List<T> last(List<T> values, int count) {
+    /** All of them when there aren't that many. */
+    public static <T> List<T> of(List<T> values, int count) {
         return values.subList(Math.max(0, values.size() - count), values.size());
     }
 }

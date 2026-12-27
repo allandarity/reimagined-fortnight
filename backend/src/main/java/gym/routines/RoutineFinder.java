@@ -1,7 +1,7 @@
 package gym.routines;
 
 import gym.log.StoredWorkout;
-import gym.shared.Lists;
+import gym.shared.Latest;
 import gym.shared.Median;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -91,7 +91,7 @@ final class RoutineFinder {
 
     /** What the routine looked like at the time: how often each exercise was part of it, from 0 to 1. */
     private static Map<String, Double> profile(Draft draft, LocalDateTime at) {
-        List<StoredWorkout> before = Lists.last(draft.named().stream()
+        List<StoredWorkout> before = Latest.of(draft.named().stream()
                 .filter(stored -> stored.workout().startedAt().isBefore(at)).toList(), Routine.RECENT_WORKOUTS);
         boolean goingOn = !before.isEmpty()
                 && before.getLast().workout().startedAt().isAfter(at.minusWeeks(WEEKS_TO_LOOK_BACK));
@@ -122,7 +122,7 @@ final class RoutineFinder {
         workouts.sort(Comparator.comparing(stored -> stored.workout().startedAt()));
         Set<UUID> matched = draft.matched().stream().map(StoredWorkout::id).collect(Collectors.toSet());
         List<Routine.Planned> plan = draft.saved() != null ? draft.saved().plan()
-                : learnedPlan(Lists.last(workouts, Routine.RECENT_WORKOUTS));
+                : learnedPlan(Latest.of(workouts, Routine.RECENT_WORKOUTS));
         return new Routine(Routine.idFor(draft.name()), draft.name(), draft.saved() != null, isLearnable(draft), plan,
                 List.copyOf(workouts), matched);
     }

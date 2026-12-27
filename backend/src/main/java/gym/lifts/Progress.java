@@ -1,6 +1,6 @@
 package gym.lifts;
 
-import gym.shared.Lists;
+import gym.shared.Latest;
 import gym.shared.Median;
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -29,16 +29,16 @@ public record Progress(Trend trend, Double changePercent, Double currentE1rmKg, 
         }
         List<Double> values = estimated.stream().map(Session::e1rmKg).toList();
         int best = IntStream.range(0, values.size()).boxed().max(Comparator.comparing(values::get)).orElseThrow();
-        double current = Median.of(Lists.last(values, SESSIONS_PER_SIDE));
+        double current = Median.of(Latest.of(values, SESSIONS_PER_SIDE));
 
         Trend trend = Trend.NEW;
         Double change = null;
         if (values.size() >= 2 * SESSIONS_PER_SIDE) {
-            double before = Median.of(Lists.last(values, 2 * SESSIONS_PER_SIDE).subList(0, SESSIONS_PER_SIDE));
+            double before = Median.of(Latest.of(values, 2 * SESSIONS_PER_SIDE).subList(0, SESSIONS_PER_SIDE));
             change = Comparison.percentChange(before, current);
             trend = change > NOISE_PERCENT ? Trend.CLIMBING : change < -NOISE_PERCENT ? Trend.SLIPPING : Trend.HOLDING;
         }
         return new Progress(trend, change, current, values.get(best), estimated.get(best).date(),
-                values.size() - 1 - best, Lists.last(values, RECENT_SESSIONS));
+                values.size() - 1 - best, Latest.of(values, RECENT_SESSIONS));
     }
 }

@@ -10,8 +10,8 @@ import gym.lifts.Session;
 import gym.lifts.SpareReps;
 import gym.lifts.Trend;
 import gym.muscles.MuscleSets;
+import gym.shared.Latest;
 import gym.shared.Lazy;
-import gym.shared.Lists;
 import gym.shared.Median;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
@@ -63,7 +63,7 @@ public final class Tips {
     }
 
     private LiftAdvice adviseOn(Lift lift, NextTarget target) {
-        List<Session> recent = Lists.last(lift.sessions(), SESSIONS_FOR_ADVICE);
+        List<Session> recent = Latest.of(lift.sessions(), SESSIONS_FOR_ADVICE);
         List<Long> gaps = IntStream.range(1, recent.size())
                 .mapToObj(i -> ChronoUnit.DAYS.between(recent.get(i - 1).date(), recent.get(i).date())).toList();
         MuscleGroup muscle = lift.exercise().muscles().primary();
