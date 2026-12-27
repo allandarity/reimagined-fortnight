@@ -79,7 +79,7 @@ be read one by one.
 | `shared`, `security` | Weeks, medians and errors, and checking tokens |
 
 What is worked out from the log is plain Java, without Spring. Use cases have a verb for a name (`ImportWorkouts`,
-`PlanRoutines`) and hold the transactions. Only a `…Store` has SQL. `ArchitectureTest` guards all of this.
+`PlanRoutines`) and hold the transactions. Only a `…Store` has SQL.
 
 ## The training rules in short
 

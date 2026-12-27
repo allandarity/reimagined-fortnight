@@ -38,7 +38,7 @@ make test    # both test suites at the same time
 | `docs/research.md` | Why the data is shown and calculated the way it is, with sources |
 
 The backend has a package per topic: `lifts`, `muscles`, `routines`, `weeks`, `photos` and so on, with `api` on top. `Training`
-leads to every answer about someone's training. [AGENTS.md](AGENTS.md) lists what is where, and a test guards the boundaries.
+leads to every answer about someone's training. [AGENTS.md](AGENTS.md) lists what is where.
 
 In the web app, `pages` get everything from the address as props, `features` are parts that know about training, and
 `components` know nothing about either. `make storybook` shows the components by themselves.
