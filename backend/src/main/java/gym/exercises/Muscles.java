@@ -11,10 +11,6 @@ public record Muscles(MuscleGroup primary, List<MuscleGroup> secondary) {
         secondary = secondary.stream().distinct().filter(muscle -> muscle != primary).toList();
     }
 
-    static Muscles of(MuscleGroup primary, MuscleGroup... secondary) {
-        return new Muscles(primary, List.of(secondary));
-    }
-
     public double shareOfSet(MuscleGroup muscle) {
         if (muscle == primary) {
             return 1;

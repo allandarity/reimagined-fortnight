@@ -1,74 +1,86 @@
 package gym.exercises;
 
-import static gym.exercises.MuscleGroup.*;
-
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Pattern;
+import java.util.Locale;
+import java.util.NoSuchElementException;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
- * Hevy's export has no muscle groups, so they are guessed from the exercise name. The first rule that matches wins, which
- * is why "leg curl" comes before "curl". People can correct a wrong guess, after which this is no longer used for them.
+ * Hevy's export has no muscle groups, so they are guessed from the exercise name with the table in muscles.csv. A guess is
+ * never stored: a better table applies to every exercise that is already there, except where people corrected it.
  */
 public final class MuscleGuess {
 
-    private record Rule(Pattern name, Muscles muscles) {
+    private static final String TABLE = "/muscles.csv";
+    private static final Muscles UNKNOWN = new Muscles(MuscleGroup.OTHER, List.of());
+    private static final List<Rule> RULES = read();
+
+    /** @param words that all have to be in the name, in any order */
+    private record Rule(Set<String> words, Muscles muscles) {
     }
-
-    private static final List<Rule> RULES = List.of(
-            rule("treadmill|bike|cycling|running|walking|swimming|rowing machine|elliptical|stair|jump rope|hiit|cardio",
-                    Muscles.of(CARDIO)),
-            rule("stretch|physio|yoga|mobility|warm.?up", Muscles.of(OTHER)),
-
-            // Legs, before the upper body rules that share words such as curl, press, row and extension
-            rule("calf|calves", Muscles.of(CALVES)),
-            rule("adduct", Muscles.of(ADDUCTORS)),
-            rule("abduct|lateral band walk|clamshell", Muscles.of(ABDUCTORS, GLUTES)),
-            rule("leg curl|hamstring curl|nordic", Muscles.of(HAMSTRINGS)),
-            rule("leg extension", Muscles.of(QUADS)),
-            rule("romanian|stiff.?leg|straight leg dead|\\brdl\\b|good morning",
-                    Muscles.of(HAMSTRINGS, GLUTES, LOWER_BACK)),
-            rule("back extension|hyperextension", Muscles.of(LOWER_BACK, GLUTES, HAMSTRINGS)),
-            rule("trap bar|sumo dead", Muscles.of(GLUTES, QUADS, HAMSTRINGS, LOWER_BACK)),
-            rule("deadlift|dead lift", Muscles.of(HAMSTRINGS, GLUTES, LOWER_BACK, UPPER_BACK)),
-            rule("hip thrust|glute|kettlebell swing|pull.?through", Muscles.of(GLUTES, HAMSTRINGS)),
-            rule("squat|leg press|lunge|step.?up|split squat|box jump|sissy", Muscles.of(QUADS, GLUTES)),
-
-            rule("crunch|sit.?up|plank|\\bab\\b|abs\\b|leg raise|knee raise|pallof|russian twist|woodchop|core",
-                    Muscles.of(ABS)),
-
-            // Arms
-            rule("wrist|forearm|farmer|grip trainer", Muscles.of(FOREARMS)),
-            rule("tricep|seated dip|bench dip|skull ?crusher|close.?grip bench|jm press", Muscles.of(TRICEPS)),
-            rule("hammer curl|reverse curl", Muscles.of(BICEPS, FOREARMS)),
-            rule("curl", Muscles.of(BICEPS)),
-
-            // Shoulders
-            rule("rear delt|reverse fly|face pull", Muscles.of(SHOULDERS, UPPER_BACK)),
-            rule("lateral raise|front raise", Muscles.of(SHOULDERS)),
-            rule("shoulder press|overhead press|military|arnold|push press|upright row",
-                    Muscles.of(SHOULDERS, TRICEPS)),
-
-            // Back
-            rule("shrug", Muscles.of(UPPER_BACK)),
-            rule("pull.?over|straight arm", Muscles.of(LATS)),
-            rule("pull.?down|pull ?down|pull.?up|chin.?up", Muscles.of(LATS, BICEPS, UPPER_BACK)),
-            rule("\\brow\\b|\\brows\\b", Muscles.of(UPPER_BACK, LATS, BICEPS)),
-
-            // Chest
-            rule("fly|flys|flies|crossover|pec deck|butterfly", Muscles.of(CHEST)),
-            rule("bench press|chest press|push.?up|chest dip|\\bdips?\\b", Muscles.of(CHEST, TRICEPS, SHOULDERS)));
-
-    private static final Muscles UNKNOWN = Muscles.of(OTHER);
 
     private MuscleGuess() {
     }
 
     public static Muscles forExercise(String name) {
-        return RULES.stream().filter(rule -> rule.name.matcher(name).find()).findFirst()
-                .map(Rule::muscles).orElse(UNKNOWN);
+        Set<String> words = words(name);
+        return RULES.stream().filter(rule -> words.containsAll(rule.words)).findFirst().map(Rule::muscles)
+                .orElse(UNKNOWN);
     }
 
-    private static Rule rule(String pattern, Muscles muscles) {
-        return new Rule(Pattern.compile(pattern, Pattern.CASE_INSENSITIVE), muscles);
+    /** "Chest Flys (Machine)" becomes chest, fly and machine. */
+    private static Set<String> words(String text) {
+        return Stream.of(text.toLowerCase(Locale.ROOT).split("[^\\p{L}\\p{N}]+")).filter(word -> !word.isEmpty())
+                .map(MuscleGuess::singular).collect(Collectors.toSet());
+    }
+
+    private static String singular(String word) {
+        if (word.endsWith("sses") || word.endsWith("ches")) {
+            return word.substring(0, word.length() - 2);
+        }
+        return word.length() > 2 && word.endsWith("s") && !word.endsWith("ss") ? word.substring(0, word.length() - 1)
+                : word;
+    }
+
+    private static List<Rule> read() {
+        try (var table = new BufferedReader(new InputStreamReader(
+                MuscleGuess.class.getResourceAsStream(TABLE), StandardCharsets.UTF_8))) {
+            List<Rule> rules = new ArrayList<>();
+            boolean header = true;
+            int number = 0;
+            for (String line = table.readLine(); line != null; line = table.readLine()) {
+                number++;
+                if (line.isBlank() || line.startsWith("#")) {
+                    continue;
+                }
+                if (!header) {
+                    rules.add(rule(line, number));
+                }
+                header = false;
+            }
+            return rules;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Fails on a typo, because a line that is quietly skipped would only show up as odd numbers of sets. */
+    static Rule rule(String line, int number) {
+        List<String> cells = Stream.of(line.split(",")).map(String::strip).filter(cell -> !cell.isEmpty()).toList();
+        try {
+            List<MuscleGroup> muscles = cells.stream().skip(1).map(MuscleGroup::valueOf).toList();
+            return new Rule(words(cells.getFirst()), new Muscles(muscles.getFirst(), muscles.stream().skip(1).toList()));
+        } catch (IllegalArgumentException | NoSuchElementException e) {
+            throw new IllegalStateException("Line %d of %s has to be words, a main muscle and the ones that assist: %s"
+                    .formatted(number, TABLE, line), e);
+        }
     }
 }

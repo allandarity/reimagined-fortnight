@@ -46,6 +46,7 @@ Hevy CSV ─> HevyCsvParser ─> ImportWorkouts ─> Postgres (sets as logged)
 | To change | Go to |
 | --- | --- |
 | A training rule or number | Its topic in `backend/src/main/java/gym`, see below. Constants are at the top of each class |
+| Which muscles an exercise trains | `backend/src/main/resources/muscles.csv`, a table of words in the name. No Java needed |
 | What the api returns | `api/openapi.yaml`, then the `…Dtos` classes in `gym/api` |
 | SQL | The `…Store` of the topic, migrations in `backend/src/main/resources/db/migration` |
 | Who may see what | `gym/friends/ShareTraining.java` |
@@ -99,7 +100,8 @@ What is worked out from the log is plain Java, without Spring. Use cases have a 
 | Next week | Usual days, routines in turn, a few sets moved to muscles that get too few | `WeekPlanner` |
 
 - "Recent" counts back from the last workout in the log, not from today. Old exports have to work as well.
-- Muscle groups are a guess from the exercise name (`MuscleGuess`), as Hevy doesn't export them. People can correct them.
+- Muscle groups are a guess from the exercise name, as Hevy doesn't export them. `MuscleGuess` looks them up in `muscles.csv`,
+  where the first line that fits wins. A guess isn't stored, so a better table applies to all history. People can correct them.
 - Volume can't be compared between exercises, and more is not always better. It gets no good or bad colour.
 - Nullable numbers mean "can't tell". Show that or leave it out, never turn it into 0.
 
@@ -193,7 +195,7 @@ Playwright is not a dependency, so install it outside the repository (`npm i pla
 - **Going back to a branch without the newest migration is fine.** Flyway warns that the database is ahead and starts anyway.
 - **After saving something**, invalidate the queries. Nearly everything depends on the whole log, and data counts as fresh for five
   minutes. Photos are the exception: they are kept until they change, so invalidate only the one that did.
-- **Never commit** `.env` or an export. `*.csv` is ignored because it is someone's personal training data. `GymApiTest` has a
-  few made-up rows in the same format.
+- **Never commit** `.env` or an export. `*.csv` is ignored because it is someone's personal training data, except for
+  `muscles.csv`. `GymApiTest` has a few made-up rows in the same format.
 
 Keep this file true: when a rule, decision or command here changes, change it here in the same commit.
