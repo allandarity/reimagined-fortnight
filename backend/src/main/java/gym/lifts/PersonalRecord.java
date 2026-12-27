@@ -3,8 +3,10 @@ package gym.lifts;
 import gym.log.LoggedSet;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.TreeMap;
 import java.util.UUID;
 
 /** @param value kilograms, or reps for {@link Kind#MOST_REPS} */
@@ -24,43 +26,50 @@ public record PersonalRecord(Kind kind, UUID workoutId, LocalDate date, LoggedSe
      */
     static List<PersonalRecord> in(List<Session> sessions) {
         List<PersonalRecord> records = new ArrayList<>();
-        List<LoggedSet> earlier = new ArrayList<>();
+        // The bests so far. Going through all earlier sets for every session would take ever longer as a log grows
+        TreeMap<Double, Integer> mostReps = new TreeMap<>();
+        Double e1rmKg = null;
         for (Session session : sessions) {
             List<LoggedSet> sets = session.weightedSets().toList();
-            if (!earlier.isEmpty() && !sets.isEmpty()) {
-                addRecords(records, session, sets, earlier);
+            if (!mostReps.isEmpty() && !sets.isEmpty()) {
+                addRecords(records, session, sets, mostReps, e1rmKg);
             }
-            earlier.addAll(sets);
+            sets.forEach(set -> mostReps.merge(set.weightKg(), set.reps(), Math::max));
+            Double now = session.e1rmKg();
+            if (now != null && (e1rmKg == null || now > e1rmKg)) {
+                e1rmKg = now;
+            }
         }
         return List.copyOf(records);
     }
 
+    /**
+     * @param mostRepsBefore by weight
+     * @param e1rmBefore null when no set allowed an estimate yet
+     */
     private static void addRecords(List<PersonalRecord> records, Session session, List<LoggedSet> sets,
-                                   List<LoggedSet> earlier) {
-        double heaviestBefore = earlier.stream().mapToDouble(LoggedSet::weightKg).max().orElseThrow();
+                                   TreeMap<Double, Integer> mostRepsBefore, Double e1rmBefore) {
+        double heaviestBefore = mostRepsBefore.lastKey();
         LoggedSet top = session.topSet();
         if (top.weightKg() > heaviestBefore) {
             records.add(record(Kind.HEAVIEST_WEIGHT, session, top, top.weightKg(), heaviestBefore));
         }
 
         LoggedSet strongest = strongest(sets);
-        LoggedSet strongestBefore = strongest(earlier);
-        if (strongest != null && strongestBefore != null
-                && OneRepMax.of(strongest) > OneRepMax.of(strongestBefore) + 0.001) {
-            records.add(record(Kind.BEST_E1RM, session, strongest, OneRepMax.of(strongest),
-                    OneRepMax.of(strongestBefore)));
+        if (strongest != null && e1rmBefore != null && OneRepMax.of(strongest) > e1rmBefore + 0.001) {
+            records.add(record(Kind.BEST_E1RM, session, strongest, OneRepMax.of(strongest), e1rmBefore));
         }
 
         // Heavier than ever is already a record of its own, so this looks at weights lifted before. One per session.
         sets.stream().filter(set -> set.weightKg() <= heaviestBefore)
-                .filter(set -> set.reps() > mostRepsAtOrAbove(set.weightKg(), earlier))
+                .filter(set -> set.reps() > mostRepsAtOrAbove(set.weightKg(), mostRepsBefore))
                 .max((a, b) -> Double.compare(a.volumeKg(), b.volumeKg()))
                 .ifPresent(set -> records.add(record(Kind.MOST_REPS, session, set, set.reps(),
-                        (double) mostRepsAtOrAbove(set.weightKg(), earlier))));
+                        (double) mostRepsAtOrAbove(set.weightKg(), mostRepsBefore))));
     }
 
-    private static int mostRepsAtOrAbove(double weightKg, List<LoggedSet> sets) {
-        return sets.stream().filter(set -> set.weightKg() >= weightKg).mapToInt(LoggedSet::reps).max().orElse(0);
+    private static int mostRepsAtOrAbove(double weightKg, TreeMap<Double, Integer> mostReps) {
+        return Collections.max(mostReps.tailMap(weightKg).values());
     }
 
     private static LoggedSet strongest(List<LoggedSet> sets) {
