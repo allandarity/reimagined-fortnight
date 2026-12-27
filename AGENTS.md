@@ -166,7 +166,8 @@ contract by itself, in about ten seconds. When something doesn't show up, look i
 Tests have their own shorthand: `Shorthand` writes down sets, sessions and whole logs, `GymApiTest` goes through the whole api
 as a new user each time, and `renderPage` with `web/src/test/fixtures.ts` renders a page against a fake server that fails on
 requests it doesn't know. `renderApp` opens the whole app at an address, for what has to do with the menu or a friend. Most of a
-page is behind a tile, so a test picks that tile first.
+page is behind a tile, so a test picks that tile first. `stories.test.tsx` draws every story once. A chart draws nothing in jsdom
+until `pretendSize` gives it a size.
 
 ### Looking at it in a browser
 
