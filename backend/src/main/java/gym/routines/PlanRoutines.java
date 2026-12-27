@@ -1,8 +1,9 @@
 package gym.routines;
 
 import gym.exercises.Exercise;
-import gym.exercises.ExerciseStore;
-import gym.log.WorkoutStore;
+import gym.exercises.ExerciseEntity;
+import gym.exercises.ExerciseRepository;
+import gym.log.WorkoutRepository;
 import gym.shared.InvalidRequestException;
 import gym.shared.NotFoundException;
 import gym.shared.UserId;
@@ -23,12 +24,12 @@ public class PlanRoutines {
     public record Line(UUID exerciseId, int sets) {
     }
 
-    private final RoutineStore store;
-    private final WorkoutStore workouts;
-    private final ExerciseStore exercises;
+    private final RoutineRepository routines;
+    private final WorkoutRepository workouts;
+    private final ExerciseRepository exercises;
 
-    PlanRoutines(RoutineStore store, WorkoutStore workouts, ExerciseStore exercises) {
-        this.store = store;
+    PlanRoutines(RoutineRepository routines, WorkoutRepository workouts, ExerciseRepository exercises) {
+        this.routines = routines;
         this.workouts = workouts;
         this.exercises = exercises;
     }
@@ -39,7 +40,7 @@ public class PlanRoutines {
         if (existing(user, routine.id()).isPresent()) {
             throw new InvalidRequestException("You already have a routine called " + routine.name() + ".");
         }
-        store.save(user, routine);
+        save(user, routine);
         return routine;
     }
 
@@ -47,28 +48,34 @@ public class PlanRoutines {
     @Transactional
     public void update(UserId user, UUID id, List<Line> lines) {
         String name = existing(user, id).map(Routine::name).orElseThrow(PlanRoutines::noSuchRoutine);
-        store.save(user, SavedRoutine.named(name, plan(user, lines)));
+        save(user, SavedRoutine.named(name, plan(user, lines)));
     }
 
     @Transactional
     public void delete(UserId user, UUID id) {
-        if (!store.delete(user, id)) {
+        if (routines.delete(user.value(), id) == 0) {
             throw noSuchRoutine();
         }
     }
 
     private Optional<Routine> existing(UserId user, UUID id) {
-        return RoutineFinder.find(workouts.all(user), store.all(user)).stream()
+        return RoutineFinder.find(workouts.logOf(user), routines.plansOf(user)).stream()
                 .filter(routine -> routine.id().equals(id)).findFirst();
     }
 
+    private void save(UserId user, SavedRoutine routine) {
+        Map<String, ExerciseEntity> known = exercises.findByUserId(user.value()).stream()
+                .collect(Collectors.toMap(ExerciseEntity::name, Function.identity()));
+        routines.save(new RoutineEntity(user.value(), routine, known));
+    }
+
     private List<Routine.Planned> plan(UserId user, List<Line> lines) {
-        Map<UUID, Exercise> known = exercises.all(user).values().stream()
+        Map<UUID, Exercise> known = exercises.byName(user).values().stream()
                 .collect(Collectors.toMap(Exercise::id, Function.identity()));
         return lines.stream().map(line -> {
             Exercise exercise = known.get(line.exerciseId());
             if (exercise == null) {
-                throw ExerciseStore.noSuchExercise();
+                throw Exercise.notFound();
             }
             return new Routine.Planned(exercise.name(), line.sets());
         }).toList();

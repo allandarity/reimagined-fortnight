@@ -1,0 +1,62 @@
+package gym.exercises;
+
+import jakarta.persistence.AttributeOverride;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.util.List;
+import java.util.UUID;
+
+/** Everyone has their own exercises, because the names are free and the settings are personal. */
+@Entity
+@Table(name = "exercise")
+public class ExerciseEntity {
+
+    @Id
+    @GeneratedValue
+    private UUID id;
+    private UUID userId;
+    private String name;
+
+    /** Null while the muscles are guessed. A guess isn't stored, so that a better one applies right away. */
+    @Enumerated(EnumType.STRING)
+    private MuscleGroup primaryMuscle;
+    @Enumerated(EnumType.STRING)
+    private List<MuscleGroup> secondaryMuscles = List.of();
+
+    /** Null while the range is derived from recent sets. */
+    @Embedded
+    @AttributeOverride(name = "min", column = @Column(name = "rep_range_min"))
+    @AttributeOverride(name = "max", column = @Column(name = "rep_range_max"))
+    private RepRange repRange;
+
+    protected ExerciseEntity() {
+    }
+
+    public ExerciseEntity(UUID userId, String name) {
+        this.userId = userId;
+        this.name = name;
+    }
+
+    public String name() {
+        return name;
+    }
+
+    /** @param repRange null to go back to the range derived from recent sets */
+    public void update(Muscles muscles, RepRange repRange) {
+        this.primaryMuscle = muscles.primary();
+        this.secondaryMuscles = muscles.secondary();
+        this.repRange = repRange;
+    }
+
+    public Exercise toExercise() {
+        boolean custom = primaryMuscle != null;
+        return new Exercise(id, name,
+                custom ? new Muscles(primaryMuscle, secondaryMuscles) : MuscleGuess.forExercise(name), custom, repRange);
+    }
+}

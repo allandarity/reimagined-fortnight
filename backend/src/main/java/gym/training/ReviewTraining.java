@@ -1,11 +1,12 @@
 package gym.training;
 
-import gym.exercises.ExerciseStore;
+import gym.exercises.Exercise;
+import gym.exercises.ExerciseRepository;
 import gym.exercises.Muscles;
 import gym.exercises.RepRange;
 import gym.friends.ShareTraining;
-import gym.log.WorkoutStore;
-import gym.routines.RoutineStore;
+import gym.log.WorkoutRepository;
+import gym.routines.RoutineRepository;
 import gym.shared.NotFoundException;
 import gym.shared.UserId;
 import java.util.UUID;
@@ -16,12 +17,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ReviewTraining {
 
-    private final WorkoutStore workouts;
-    private final ExerciseStore exercises;
-    private final RoutineStore routines;
+    private final WorkoutRepository workouts;
+    private final ExerciseRepository exercises;
+    private final RoutineRepository routines;
     private final ShareTraining sharing;
 
-    ReviewTraining(WorkoutStore workouts, ExerciseStore exercises, RoutineStore routines, ShareTraining sharing) {
+    ReviewTraining(WorkoutRepository workouts, ExerciseRepository exercises, RoutineRepository routines,
+                   ShareTraining sharing) {
         this.workouts = workouts;
         this.exercises = exercises;
         this.routines = routines;
@@ -32,12 +34,12 @@ public class ReviewTraining {
     @Transactional(readOnly = true)
     public Training of(UserId viewer, UUID person) {
         UserId user = sharing.visibleTo(viewer, person);
-        return new Training(workouts.all(user), exercises.all(user), routines.all(user));
+        return new Training(workouts.logOf(user), exercises.byName(user), routines.plansOf(user));
     }
 
     @Transactional
     public void deleteWorkout(UserId user, UUID workoutId) {
-        if (!workouts.delete(user, workoutId)) {
+        if (workouts.delete(workoutId, user.value()) == 0) {
             throw noSuchWorkout();
         }
     }
@@ -45,9 +47,7 @@ public class ReviewTraining {
     /** @param repRange null to go back to the range derived from recent sets */
     @Transactional
     public void updateExercise(UserId user, UUID exerciseId, Muscles muscles, RepRange repRange) {
-        if (!exercises.update(user, exerciseId, muscles, repRange)) {
-            throw ExerciseStore.noSuchExercise();
-        }
+        exercises.findByIdAndUserId(exerciseId, user.value()).orElseThrow(Exercise::notFound).update(muscles, repRange);
     }
 
     public static NotFoundException noSuchWorkout() {

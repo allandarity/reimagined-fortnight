@@ -15,8 +15,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import jakarta.persistence.EntityManagerFactory;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -56,6 +67,8 @@ class GymApiTest {
 
     @Autowired
     MockMvc mvc;
+    @Autowired
+    EntityManagerFactory database;
 
     private final String user = UUID.randomUUID().toString();
 
@@ -126,6 +139,65 @@ class GymApiTest {
         assertThat(JsonPath.<Integer>read(result, "$.summary.workoutsAdded")).isEqualTo(1);
         mvc.perform(signedIn(get("/api/v1/exercises"))).andExpect(jsonPath("$[0].heaviestKg").value(85.0))
                 .andExpect(jsonPath("$[0].workingSets").value(3));
+    }
+
+    @Test
+    void anEditedWorkoutCanGainAndLoseExercisesAndSets() throws Exception {
+        String id = JsonPath.read(imported(SECOND), "$.latestWorkoutId");
+        String workout = "Push,\"14 Dec 2026, 10:00\",\"14 Dec 2026, 11:00\",,";
+        imported(workout + "Squat (Barbell),,Felt good,0,normal,100,5,,,\n"
+                + workout + "Bench Press (Barbell),,,0,normal,80,12,,,8\n"
+                + workout + "Bench Press (Barbell),,,1,normal,80,9,,,\n"
+                + workout + "Treadmill,,,0,normal,,,2.5,900,\n");
+        mvc.perform(signedIn(get("/api/v1/workouts/{id}", id))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.exercises[*].exercise.name",
+                        contains("Squat (Barbell)", "Bench Press (Barbell)", "Treadmill")))
+                .andExpect(jsonPath("$.exercises[0].notes").value("Felt good"))
+                .andExpect(jsonPath("$.exercises[1].sets[*].reps", contains(12, 9)));
+
+        imported(workout + "Treadmill,,,0,normal,,,3,900,\n");
+        mvc.perform(signedIn(get("/api/v1/workouts/{id}", id))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.exercises[*].exercise.name", contains("Treadmill")))
+                .andExpect(jsonPath("$.exercises[0].sets[*].distanceKm", contains(3.0)));
+    }
+
+    @Test
+    void uploadingTwiceAtTheSameMomentAddsEveryWorkoutOnce() throws Exception {
+        List<String> results = atOnce(() -> imported(FIRST + SECOND), () -> imported(FIRST + SECOND));
+        assertThat(results).extracting(result -> JsonPath.<Integer>read(result, "$.summary.workoutsAdded"))
+                .containsExactlyInAnyOrder(2, 0);
+        mvc.perform(signedIn(get("/api/v1/workouts"))).andExpect(jsonPath("$", hasSize(2)));
+    }
+
+    @SafeVarargs
+    private static <T> List<T> atOnce(Callable<T>... tasks) throws Exception {
+        List<T> results = new ArrayList<>();
+        try (ExecutorService threads = Executors.newFixedThreadPool(tasks.length)) {
+            for (Future<T> result : threads.invokeAll(List.of(tasks))) {
+                results.add(result.get());
+            }
+        }
+        return results;
+    }
+
+    /** A query for every workout is quick when there are two, and slow with the hundreds that people have. */
+    @Test
+    void aLongLogTakesNoMoreQueriesThanAShortOne() throws Exception {
+        imported(FIRST + SECOND);
+        long queries = queriesFor("/api/v1/progress/week");
+        imported(IntStream.range(1, 28).mapToObj(day -> """
+                Pull,"%d Nov 2026, 10:00","%d Nov 2026, 11:00",,Seated Row (Machine),,,0,normal,60,10,,,
+                Pull,"%d Nov 2026, 10:00","%d Nov 2026, 11:00",,Exercise %d,,,0,normal,20,10,,,
+                """.formatted(day, day, day, day, day)).collect(Collectors.joining()));
+        assertThat(queriesFor("/api/v1/progress/week")).isEqualTo(queries);
+    }
+
+    private long queriesFor(String path) throws Exception {
+        Statistics statistics = database.unwrap(SessionFactory.class).getStatistics();
+        statistics.setStatisticsEnabled(true);
+        statistics.clear();
+        mvc.perform(signedIn(get(path))).andExpect(status().isOk());
+        return statistics.getPrepareStatementCount();
     }
 
     @Test
@@ -208,11 +280,20 @@ class GymApiTest {
         mvc.perform(post("/api/v1/friend-invites/{token}", token).with(person(UUID.randomUUID().toString(), "Kim")))
                 .andExpect(status().isNotFound());
 
+        String wanted = invite();
+        assertThat(atOnce(() -> accepting(wanted, "Kim"), () -> accepting(wanted, "Max")))
+                .as("two people at the same moment").containsExactlyInAnyOrder(200, 404);
+
         String withdrawn = invite();
         mvc.perform(delete("/api/v1/friend-invites/{token}", withdrawn).with(person(UUID.randomUUID().toString(), "Kim")))
                 .andExpect(status().isNotFound());
         mvc.perform(signedIn(delete("/api/v1/friend-invites/{token}", withdrawn))).andExpect(status().isNoContent());
         mvc.perform(signedIn(get("/api/v1/friend-invites"))).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    private int accepting(String token, String name) throws Exception {
+        return mvc.perform(post("/api/v1/friend-invites/{token}", token).with(person(UUID.randomUUID().toString(), name)))
+                .andReturn().getResponse().getStatus();
     }
 
     @Test

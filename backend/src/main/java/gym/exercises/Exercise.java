@@ -1,5 +1,6 @@
 package gym.exercises;
 
+import gym.shared.NotFoundException;
 import java.util.UUID;
 
 /**
@@ -7,4 +8,8 @@ import java.util.UUID;
  * @param customRepRange null to derive the range from recent sets
  */
 public record Exercise(UUID id, String name, Muscles muscles, boolean customMuscles, RepRange customRepRange) {
+
+    public static NotFoundException notFound() {
+        return new NotFoundException("This exercise doesn't exist.");
+    }
 }

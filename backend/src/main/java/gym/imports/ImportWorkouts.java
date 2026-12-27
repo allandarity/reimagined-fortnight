@@ -1,24 +1,23 @@
 package gym.imports;
 
 import gym.exercises.Exercise;
-import gym.exercises.ExerciseStore;
-import gym.exercises.MuscleGuess;
-import gym.log.StoredWorkout;
+import gym.exercises.ExerciseEntity;
+import gym.exercises.ExerciseRepository;
 import gym.log.Workout;
-import gym.log.WorkoutStore;
+import gym.log.WorkoutEntity;
+import gym.log.WorkoutRepository;
 import gym.shared.UserId;
 import java.io.InputStream;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,11 +36,12 @@ public class ImportWorkouts {
     private static final int IMPORTS_SHOWN = 20;
 
     private final HevyCsvParser parser;
-    private final ImportStore imports;
-    private final WorkoutStore workouts;
-    private final ExerciseStore exercises;
+    private final ImportRepository imports;
+    private final WorkoutRepository workouts;
+    private final ExerciseRepository exercises;
 
-    ImportWorkouts(HevyCsvParser parser, ImportStore imports, WorkoutStore workouts, ExerciseStore exercises) {
+    ImportWorkouts(HevyCsvParser parser, ImportRepository imports, WorkoutRepository workouts,
+                   ExerciseRepository exercises) {
         this.parser = parser;
         this.imports = imports;
         this.workouts = workouts;
@@ -51,52 +51,41 @@ public class ImportWorkouts {
     @Transactional
     public Result importFile(UserId user, String fileName, InputStream file) {
         ParsedExport export = parser.parse(file);
-        imports.lock(user);
-        List<Exercise> newExercises = addNewExercises(user, export.workouts());
+        imports.lock(user.value());
+        Map<String, ExerciseEntity> known = exercises.findByUserId(user.value()).stream()
+                .collect(Collectors.toMap(ExerciseEntity::name, Function.identity()));
+        List<ExerciseEntity> newExercises = exercises.saveAll(export.workouts().stream()
+                .flatMap(workout -> workout.exerciseNames().stream()).distinct().sorted()
+                .filter(name -> !known.containsKey(name)).map(name -> new ExerciseEntity(user.value(), name)).toList());
+        newExercises.forEach(exercise -> known.put(exercise.name(), exercise));
 
-        Map<LocalDateTime, StoredWorkout> known = workouts.all(user).stream()
-                .collect(Collectors.toMap(stored -> stored.workout().startedAt(), Function.identity()));
-        List<StoredWorkout> added = new ArrayList<>();
-        List<StoredWorkout> updated = new ArrayList<>();
+        Map<LocalDateTime, WorkoutEntity> log = workouts.findLog(user.value()).stream()
+                .collect(Collectors.toMap(WorkoutEntity::startedAt, Function.identity()));
+        int added = 0;
+        int updated = 0;
         for (Workout workout : export.workouts()) {
-            StoredWorkout existing = known.get(workout.startedAt());
+            WorkoutEntity existing = log.get(workout.startedAt());
             if (existing == null) {
-                added.add(new StoredWorkout(UUID.randomUUID(), workout));
-                known.put(workout.startedAt(), added.getLast());
-            } else if (!existing.workout().equals(workout)) {
-                updated.add(new StoredWorkout(existing.id(), workout));
+                log.put(workout.startedAt(), workouts.save(new WorkoutEntity(user.value(), workout, known)));
+                added++;
+            } else if (!existing.toWorkout().equals(workout)) {
+                existing.update(workout, known);
+                updated++;
             }
         }
-        save(user, added, updated);
 
         ImportRecord record = new ImportRecord(UUID.randomUUID(), fileName,
-                Instant.now().truncatedTo(ChronoUnit.MILLIS), export.rowsRead(), added.size(), updated.size(),
-                export.workouts().size() - added.size() - updated.size(), export.rejectedRows().size());
-        imports.add(user, record);
+                Instant.now().truncatedTo(ChronoUnit.MILLIS), export.rowsRead(), added, updated,
+                export.workouts().size() - added - updated, export.rejectedRows().size());
+        imports.save(new ImportEntity(user.value(), record));
         UUID latest = export.workouts().stream().map(Workout::startedAt).max(Comparator.naturalOrder())
-                .map(startedAt -> known.get(startedAt).id()).orElse(null);
-        return new Result(record, export.rejectedRows(), newExercises, latest);
-    }
-
-    private List<Exercise> addNewExercises(UserId user, List<Workout> workouts) {
-        Map<String, Exercise> known = exercises.all(user);
-        List<Exercise> added = workouts.stream().flatMap(workout -> workout.exerciseNames().stream()).distinct()
-                .filter(name -> !known.containsKey(name)).sorted()
-                .map(name -> new Exercise(UUID.randomUUID(), name, MuscleGuess.forExercise(name), false, null))
-                .toList();
-        exercises.add(user, added);
-        return added;
-    }
-
-    private void save(UserId user, Collection<StoredWorkout> added, Collection<StoredWorkout> updated) {
-        Map<String, UUID> exerciseIds = exercises.all(user).values().stream()
-                .collect(Collectors.toMap(Exercise::name, Exercise::id));
-        workouts.save(user, added, exerciseIds);
-        workouts.save(user, updated, exerciseIds);
+                .map(startedAt -> log.get(startedAt).id()).orElse(null);
+        return new Result(record, export.rejectedRows(), newExercises.stream().map(ExerciseEntity::toExercise).toList(),
+                latest);
     }
 
     @Transactional(readOnly = true)
     public List<ImportRecord> recentImports(UserId user) {
-        return imports.last(user, IMPORTS_SHOWN);
+        return imports.findByUserIdOrderByImportedAtDesc(user.value(), Limit.of(IMPORTS_SHOWN));
     }
 }

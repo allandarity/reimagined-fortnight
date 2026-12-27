@@ -11,28 +11,28 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class TrackBodyWeight {
 
-    private final BodyWeightStore store;
+    private final BodyWeightRepository weights;
     private final ShareTraining sharing;
 
-    TrackBodyWeight(BodyWeightStore store, ShareTraining sharing) {
-        this.store = store;
+    TrackBodyWeight(BodyWeightRepository weights, ShareTraining sharing) {
+        this.weights = weights;
         this.sharing = sharing;
     }
 
     /** @param person a friend, or null for their own */
     @Transactional(readOnly = true)
     public BodyWeightTrend trendOf(UserId viewer, UUID person) {
-        return BodyWeightTrend.of(store.all(sharing.visibleTo(viewer, person)));
+        return BodyWeightTrend.of(weights.findByUserIdOrderByDate(sharing.visibleTo(viewer, person).value()));
     }
 
     @Transactional
     public void record(UserId user, BodyWeight entry) {
-        store.save(user, entry);
+        weights.save(user.value(), entry.date(), entry.weightKg());
     }
 
     @Transactional
     public void delete(UserId user, LocalDate date) {
-        if (!store.delete(user, date)) {
+        if (weights.deleteByUserIdAndDate(user.value(), date) == 0) {
             throw new NotFoundException("There is no weigh-in on this day.");
         }
     }

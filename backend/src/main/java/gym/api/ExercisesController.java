@@ -5,7 +5,7 @@ import gym.api.generated.model.ExerciseDetailDto;
 import gym.api.generated.model.ExerciseDto;
 import gym.api.generated.model.ExerciseSettingsDto;
 import gym.api.generated.model.MuscleGroupDto;
-import gym.exercises.ExerciseStore;
+import gym.exercises.Exercise;
 import gym.exercises.MuscleGroup;
 import gym.exercises.Muscles;
 import gym.exercises.RepRange;
@@ -37,7 +37,7 @@ class ExercisesController implements ExercisesApi {
     public ResponseEntity<ExerciseDetailDto> getExercise(UUID id, UUID person) {
         Training theirs = training.of(user.id(), person);
         return ResponseEntity.ok(theirs.lifts().find(id).map(lift -> LiftDtos.exerciseDetail(theirs, lift))
-                .orElseThrow(ExerciseStore::noSuchExercise));
+                .orElseThrow(Exercise::notFound));
     }
 
     @Override

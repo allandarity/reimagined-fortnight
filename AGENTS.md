@@ -48,7 +48,7 @@ Hevy CSV ─> HevyCsvParser ─> ImportWorkouts ─> Postgres (sets as logged)
 | A training rule or number | Its topic in `backend/src/main/java/gym`, see below. Constants are at the top of each class |
 | Which muscles an exercise trains | `backend/src/main/resources/muscles.csv`, a table of words in the name. No Java needed |
 | What the api returns | `api/openapi.yaml`, then the `…Dtos` classes in `gym/api` |
-| SQL | The `…Store` of the topic, migrations in `backend/src/main/resources/db/migration` |
+| What is stored | The `…Entity` and `…Repository` of the topic, migrations in `backend/src/main/resources/db/migration` |
 | Who may see what | `gym/friends/ShareTraining.java` |
 | A page or its address | `web/src/pages` and `web/src/router.tsx` |
 | Something that knows about training | `web/src/features` |
@@ -75,11 +75,15 @@ be read one by one.
 | `lifts` | One exercise over time: estimated 1RM, trend, records, volume and the next target |
 | `log` | What was logged: workouts and their sets, and `TrainingLog` to look things up |
 | `exercises` | Exercises, their muscles and rep ranges |
-| `imports`, `photos`, `bodyweight`, `friends` | Each by itself: the use case, its records and its store |
+| `imports`, `photos`, `bodyweight`, `friends` | Each by itself: the use case, its records, entities and repositories |
 | `shared`, `security` | Weeks, medians and errors, and checking tokens |
 
-What is worked out from the log is plain Java, without Spring. Use cases have a verb for a name (`ImportWorkouts`,
-`PlanRoutines`) and hold the transactions. Only a `…Store` has SQL.
+Use cases have a verb for a name (`ImportWorkouts`, `PlanRoutines`) and hold the transactions. What is worked out from the log
+is plain Java that knows nothing about Spring or the database: a repository turns entities into records first.
+
+Repositories are Spring Data JPA interfaces, with `@Query` where a method name isn't enough. They extend the empty `Repository`
+and only have what they declare, always with the user in it. `JpaRepository` would add `findById` and `findAll`, which also find
+what is someone else's.
 
 ## The training rules in short
 
