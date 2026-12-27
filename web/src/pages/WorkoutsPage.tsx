@@ -17,12 +17,12 @@ import { Improve } from '../features/Improve'
 import { NoTraining } from '../features/NoTraining'
 import { WeekChart, type WeekMeasure, weekShape } from '../features/WeekCharts'
 import { workoutName } from '../features/WeekStrip'
-import { beaten, RoutineResults, routinesInUse, workoutTips } from '../features/WhatWorks'
+import { formatBeaten, RoutineResults, routinesInUse, workoutTips } from '../features/WhatWorks'
 import { WorkoutChart, workoutShape } from '../features/WorkoutHistory'
 import { addDays, formatShortDay, formatWeek, formatWeekday, weekStart } from '../lib/dates'
-import { formatDuration, formatVolume, formatWhole } from '../lib/format'
+import { formatDuration, formatVolume, formatWhole, plural } from '../lib/format'
 import { usePerson } from '../lib/person'
-import { mean } from '../lib/stats'
+import { mean, sum } from '../lib/stats'
 
 const WEEKS_AT_FIRST = 6
 const RECENT = 20
@@ -48,11 +48,13 @@ const steps = [
   { value: 'workout', label: 'Per workout' },
 ] as const
 
-function Workouts({ all, routine, onRoutine }: { all: WorkoutSummary[] } & Props) {
+function Workouts({ all, routine: picked, onRoutine }: { all: WorkoutSummary[] } & Props) {
   const [step, setStep] = useState<(typeof steps)[number]['value']>('week')
   const weeks = useQuery(listWeeksOptions({ query: { person: usePerson(), weeks: WEEKS_CHARTED } })).data ?? []
   const navigate = useNavigate()
   const routines = new Map(all.toReversed().flatMap(({ routine: each }) => (each ? [[each.id, each.name]] : [])))
+  // An address can be older than a routine that was renamed or removed
+  const routine = picked && routines.has(picked) ? picked : undefined
   const shown = routine ? all.filter((workout) => workout.routine?.id === routine) : all
   const recent = shown.slice(-RECENT)
   const inUse = routinesInUse(all)
@@ -109,7 +111,7 @@ function Workouts({ all, routine, onRoutine }: { all: WorkoutSummary[] } & Props
           {
             key: 'lifts',
             label: 'Lifts up on last time',
-            value: `${formatWhole(beaten(recent) ?? 0)}%`,
+            value: formatBeaten(recent),
             context,
             shape: shape('lifts'),
             content: (
@@ -146,7 +148,7 @@ function Workouts({ all, routine, onRoutine }: { all: WorkoutSummary[] } & Props
           {
             key: 'year',
             label: 'The last year',
-            value: `${formatWhole(new Set(withinYear(shown)).size)} days`,
+            value: plural(new Set(withinYear(shown)).size, 'day'),
             context: 'as a calendar',
             content: <Year workouts={shown} />,
           },
@@ -164,17 +166,17 @@ const withinYear = (workouts: WorkoutSummary[]) => {
 }
 
 function Year({ workouts }: { workouts: WorkoutSummary[] }) {
-  const byDay = new Map(workouts.map((workout) => [day(workout), workout]))
+  const byDay = Map.groupBy(workouts, day)
   return (
     <Card title="The last year" help="Pick a day to open its workout.">
       <TrainingCalendar
         until={day(workouts.at(-1)!)}
         weeks={WEEKS_IN_YEAR}
-        days={new Map([...byDay].map(([each, workout]) => [each, { sets: workout.workingSets }]))}
+        days={new Map([...byDay].map(([each, trained]) => [each, { sets: sum(trained.map((workout) => workout.workingSets)) }]))}
         link={(each, look) => {
-          const workout = byDay.get(each)!
-          const label = `${formatWeekday(each)}: ${workoutName(workout)}, ${workout.workingSets} sets`
-          return <Link to="/workouts/$id" params={{ id: workout.id }} aria-label={label} title={label} {...look} />
+          const trained = byDay.get(each)!
+          const label = `${formatWeekday(each)}: ${trained.map((workout) => `${workoutName(workout)}, ${plural(workout.workingSets, 'set')}`).join(' and ')}`
+          return <Link to="/workouts/$id" params={{ id: trained[0]!.id }} aria-label={label} title={label} {...look} />
         }}
       />
     </Card>
@@ -206,13 +208,13 @@ function ByWeek({ workouts }: { workouts: WorkoutSummary[] }) {
                     <span className="text-muted">{formatWeekday(workout.startedAt)}</span>
                   </span>
                   <span className="text-right md:text-left">
-                    {workout.liftsImproved} of {workout.liftsCompared} up
+                    {workout.liftsCompared > 0 && `${workout.liftsImproved} of ${workout.liftsCompared} up`}
                   </span>
                   <span className="max-md:hidden">
                     {workout.records > 0 && <RecordBadge>{workout.records}</RecordBadge>}
                   </span>
                   <span className="text-muted tabular-nums md:text-right">
-                    {workout.workingSets} sets, {formatVolume(workout.volumeKg)}
+                    {plural(workout.workingSets, 'set')}, {formatVolume(workout.volumeKg)}
                   </span>
                   <span className="text-right text-muted tabular-nums">{formatDuration(workout.minutes)}</span>
                 </Link>

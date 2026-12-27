@@ -6,7 +6,7 @@ import { UsualBars } from '../components/charts/UsualBars'
 import { Card } from '../components/ui/Card'
 import { Pair } from '../components/ui/Section'
 import { formatWeek, formatWeekday, toDay } from '../lib/dates'
-import { formatDecimal, muscleName } from '../lib/format'
+import { formatDecimal, muscleName, plural } from '../lib/format'
 import { usePerson } from '../lib/person'
 import { sum } from '../lib/stats'
 import { Improve, type Tip } from './Improve'
@@ -34,7 +34,7 @@ export function NextWeek({ plan }: { plan: WeekPlan }) {
               <Link to="/routines/$id" params={{ id: routine.id }} className="text-base font-semibold hover:underline">
                 {routine.name}
               </Link>
-              <span className="text-muted">{sum(exercises.map(({ sets }) => sets))} sets</span>
+              <span className="text-muted">{plural(sum(exercises.map(({ sets }) => sets)), 'set')}</span>
             </li>
           ))}
         </ol>

@@ -172,7 +172,7 @@ function Photos({ photos: all, filters, onFilters }: { photos: ProgressPhoto[] }
         </div>
         <aside className="flex min-w-0 flex-col gap-4">
           <PhotoFacts photos={view === 'pair' ? [before, after] : [after]} />
-          {view === 'pair' && <SetsBetween pose={pose} from={before.date} to={after.date} />}
+          {view === 'pair' && <SetsBetween pose={pose} days={[before.date, after.date]} />}
         </aside>
       </div>
     </>

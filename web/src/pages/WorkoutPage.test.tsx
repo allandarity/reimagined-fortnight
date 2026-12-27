@@ -68,3 +68,11 @@ it('shows an exercise next to the time before', async () => {
   expect(screen.getByRole('table', { name: 'Set by set' })).toHaveTextContent('1100 kg × 11100 kg × 12')
   expect(screen.getByRole('button', { name: 'Next: Overhead Press (Barbell)' })).toBeVisible()
 })
+
+it('has nowhere to go from a workout that is not in the list', async () => {
+  const sameWeek = { ...before, title: 'Upper A', routine: undefined, startedAt: '2026-12-15T10:00:00' }
+  renderPage(page(), { ...server, 'GET /workouts': () => [sameWeek] })
+  expect(await screen.findByRole('link', { name: /Upper A/ })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Workout after' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Workout before' })).toBeDisabled()
+})

@@ -19,6 +19,7 @@ import {
   formatVolume,
   formatWhole,
   muscleName,
+  plural,
 } from '../lib/format'
 import { sum } from '../lib/stats'
 import { isPlenty, isShort, shortAdvice } from './Improve'
@@ -93,7 +94,7 @@ export function MuscleList({
                     {formatDecimal(row.recentSets)} sets
                   </span>
                 ) : (
-                  <span className="shrink-0 text-muted tabular-nums">{lifts.length} lifts</span>
+                  <span className="shrink-0 text-muted tabular-nums">{plural(lifts.length, 'lift')}</span>
                 )}
               </span>
               <TrendBar lifts={lifts} />

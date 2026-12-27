@@ -92,7 +92,7 @@ const musclesRoute = createRoute({
   component: function Muscles() {
     const navigate = musclesRoute.useNavigate()
     const { weeks = '26' } = musclesRoute.useSearch()
-    return <MusclesPage weeks={weeks} onWeeks={(value) => navigate({ search: { weeks: value }, replace: true })} />
+    return <MusclesPage weeks={weeks} onWeeks={(value) => navigate({ search: (before) => ({ ...before, weeks: value }), replace: true, resetScroll: false })} />
   },
 })
 
@@ -118,7 +118,7 @@ const workoutRoute = createRoute({
       <WorkoutPage
         id={workoutRoute.useParams().id}
         exercise={workoutRoute.useSearch().exercise}
-        onExercise={(exercise) => navigate({ search: { exercise }, resetScroll: false })}
+        onExercise={(exercise) => navigate({ search: (before) => ({ ...before, exercise }), resetScroll: false })}
         onRemoved={() => navigate({ to: '/workouts' })}
       />
     )
@@ -195,7 +195,7 @@ const bodyWeightRoute = createRoute({
   component: function BodyWeight() {
     const navigate = bodyWeightRoute.useNavigate()
     const { range = '3m' } = bodyWeightRoute.useSearch()
-    return <BodyWeightPage range={range} onRange={(value) => navigate({ search: { range: value }, replace: true })} />
+    return <BodyWeightPage range={range} onRange={(value) => navigate({ search: (before) => ({ ...before, range: value }), replace: true, resetScroll: false })} />
   },
 })
 

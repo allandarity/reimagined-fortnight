@@ -23,10 +23,10 @@ import { LiftLink } from '../features/LiftLink'
 import { PlanRows } from '../features/PlanRows'
 import { RoutineEditor } from '../features/RoutineEditor'
 import { VolumeChange } from '../features/VolumeAgainst'
-import { beaten } from '../features/WhatWorks'
+import { formatBeaten } from '../features/WhatWorks'
 import { WorkoutChart, type WorkoutMeasure, workoutShape } from '../features/WorkoutHistory'
 import { formatDay, formatShortDay } from '../lib/dates'
-import { formatDuration, formatVolume, formatWhole } from '../lib/format'
+import { formatDuration, formatVolume, formatWhole, plural } from '../lib/format'
 import { usePerson } from '../lib/person'
 import { mean, sum } from '../lib/stats'
 
@@ -110,8 +110,8 @@ function Routine({ detail, onGone }: { detail: RoutineDetail; onGone: () => void
               {
                 key: 'plan',
                 label: 'The plan',
-                value: `${routine.exercises.length} exercises`,
-                context: `${sum(routine.exercises.map(({ sets }) => sets))} sets`,
+                value: plural(routine.exercises.length, 'exercise'),
+                context: plural(sum(routine.exercises.map(({ sets }) => sets)), 'set'),
                 content: (
                   <Card title="The plan" help="Targets build on the last time you did each exercise, in any workout.">
                     <PlanRows label="The plan" exercises={routine.exercises} />
@@ -142,12 +142,13 @@ function results(detail: RoutineDetail, recent: RoutineDetail['workouts']): Tile
   const average = (of: (workout: RoutineDetail['workouts'][number]) => number) => mean(recent.map(of))
   const shape = (measure: WorkoutMeasure) => <MiniBars values={workoutShape(history, measure)} />
   const last = recent.at(-1)!
+  const times = recent.length === 1 ? 'the one time' : `the last ${recent.length} times`
   return [
     {
       key: 'lifts',
       label: 'Lifts up on last time',
-      value: `${formatWhole(beaten(recent) ?? 0)}%`,
-      context: `the last ${recent.length} times`,
+      value: formatBeaten(recent),
+      context: times,
       shape: shape('lifts'),
       content: <WorkoutChart measure="lifts" workouts={history} />,
     },
@@ -167,7 +168,7 @@ function results(detail: RoutineDetail, recent: RoutineDetail['workouts']): Tile
       key: 'sets',
       label: 'Working sets',
       value: formatWhole(average((each) => each.workingSets)),
-      context: `the last ${recent.length} times`,
+      context: times,
       shape: shape('sets'),
       content: <WorkoutChart measure="sets" workouts={history} />,
     },
@@ -175,14 +176,14 @@ function results(detail: RoutineDetail, recent: RoutineDetail['workouts']): Tile
       key: 'time',
       label: 'Duration',
       value: formatDuration(Math.round(average((each) => each.minutes))),
-      context: `the last ${recent.length} times`,
+      context: times,
       shape: shape('time'),
       content: <WorkoutChart measure="time" workouts={history} />,
     },
     {
       key: 'done',
       label: 'How often',
-      value: routine.daysBetween == null ? '–' : `Every ${routine.daysBetween} days`,
+      value: routine.daysBetween == null ? '–' : routine.daysBetween === 1 ? 'Every day' : `Every ${routine.daysBetween} days`,
       context: routine.lastDone && `last on ${formatShortDay(routine.lastDone)}`,
       content: (
         <>

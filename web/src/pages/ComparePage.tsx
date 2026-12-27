@@ -152,6 +152,7 @@ function Numbers({ friend, names, weeks }: PartProps) {
       placeholderData: keepPreviousData,
     })),
   })
+  const missing = [mine, theirs].find((query) => query.data === undefined)
   const sides = [mine.data ?? [], theirs.data ?? []] as const
   const starts = [...new Set(sides.flat().map((week) => week.start))].sort().slice(-Number(weeks))
   const rows = starts.map((start) => ({
@@ -164,6 +165,7 @@ function Numbers({ friend, names, weeks }: PartProps) {
   const shared = useSharedLifts(friend)
   const trends = useBodyTrends(friend)
   const latest = trends.map((entries) => entries.at(-1)?.trendKg)
+  if (missing) return <QueryView query={missing}>{() => null}</QueryView>
   if (starts.length === 0) return <p className="text-muted">Neither of you has any workouts yet.</p>
   return (
     <Cockpit

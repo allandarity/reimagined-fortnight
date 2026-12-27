@@ -165,3 +165,12 @@ it('tells new people where to start', async () => {
   })
   expect(await screen.findByRole('link', { name: 'Upload workouts' })).toBeVisible()
 })
+
+it('still shows the weeks before when the address is long past the last workout', async () => {
+  const { requests } = renderPage(<WeekPage week="2027-06-07" onWeek={vi.fn()} />, {
+    ...server,
+    'GET /progress/week?start=2027-06-07': () => ({ ...weekReport, start: '2027-06-07', end: '2027-06-13', workouts: [] }),
+  })
+  expect(await screen.findByRole('tablist')).toBeInTheDocument()
+  expect(requests).toContain('GET /progress/weeks?weeks=16')
+})

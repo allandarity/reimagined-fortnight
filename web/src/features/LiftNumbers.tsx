@@ -17,6 +17,7 @@ import {
   formatVolume,
   formatWeight,
   formatWhole,
+  plural,
 } from '../lib/format'
 import { mean } from '../lib/stats'
 import { EffortSection, ExerciseCalendar, hasEffort, LoadSection, WorkSection } from './ExerciseCharts'
@@ -28,7 +29,7 @@ import { VolumeSection, withBefore } from './VolumeSection'
 function describeBest({ bestE1rmKg, bestE1rmDate, sessionsSinceBest }: LiftStatus) {
   if (bestE1rmKg == null || !bestE1rmDate) return undefined
   if (sessionsSinceBest === 0) return 'your best ever, in your last session'
-  return `best ${formatEstimate(bestE1rmKg)} on ${formatShortDay(bestE1rmDate)}, ${sessionsSinceBest} sessions ago`
+  return `best ${formatEstimate(bestE1rmKg)} on ${formatShortDay(bestE1rmDate)}, ${plural(sessionsSinceBest, 'session')} ago`
 }
 
 const SHAPE = 16

@@ -89,8 +89,10 @@ export function withinRange<T>(entries: T[], dayOf: (entry: T) => string, range:
   const months = ranges.find((option) => option.value === range)?.months
   const last = entries.at(-1)
   if (!months || !last) return entries
-  const from = parseDay(dayOf(last))
-  from.setMonth(from.getMonth() - months)
+  const until = parseDay(dayOf(last))
+  // Three months before 31 May is 28 February. JavaScript would make that 31 February, and then 3 March.
+  const from = new Date(until.getFullYear(), until.getMonth() - months, 1)
+  from.setDate(Math.min(until.getDate(), new Date(from.getFullYear(), from.getMonth() + 1, 0).getDate()))
   return entries.filter((entry) => parseDay(dayOf(entry)) >= from)
 }
 

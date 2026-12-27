@@ -70,7 +70,7 @@ function Workout({ review, exercise, onExercise, onRemoved }: { review: WorkoutR
           actions={
             <>
               <Step workout={workouts[index - 1]} label="Workout before" icon={<ChevronLeft aria-hidden className="size-4" />} />
-              <Step workout={workouts[index + 1]} label="Workout after" icon={<ChevronRight aria-hidden className="size-4" />} />
+              <Step workout={index < 0 ? undefined : workouts[index + 1]} label="Workout after" icon={<ChevronRight aria-hidden className="size-4" />} />
               {!person && !summary.routine && (
                 <Link to="/routines/new" search={{ from: summary.id }} className={buttonLook()}>
                   <ListPlus aria-hidden className="size-4" />

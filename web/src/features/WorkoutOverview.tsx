@@ -17,6 +17,7 @@ import {
   formatVolumeChange,
   formatWhole,
   muscleName,
+  plural,
 } from '../lib/format'
 import { Improve, liftTips, useImprovements } from './Improve'
 import { LiftLink } from './LiftLink'
@@ -103,7 +104,7 @@ export function WorkoutOverview({ review }: { review: WorkoutReview }) {
             key: 'sets',
             label: 'Working sets',
             value: formatWhole(summary.workingSets),
-            context: `${summary.exercises} exercises`,
+            context: plural(summary.exercises, 'exercise'),
             shape: shape('sets'),
             content: (
               <>

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Check, Copy, Link2 } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { errorText } from '../api/errors'
 import type { Friend, Invite } from '../api/generated'
 import {
@@ -94,14 +94,20 @@ function Invites() {
 
 function InviteLink({ invite, onRevoke }: { invite: Invite; onRevoke: () => void }) {
   const [copied, setCopied] = useState(false)
+  const field = useRef<HTMLInputElement>(null)
   const url = `${window.location.origin}/invites/${invite.token}`
   const copy = async () => {
-    await navigator.clipboard.writeText(url)
-    setCopied(true)
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+    } catch {
+      // Browsers can refuse, and don't offer it at all without https. Selected, it can be copied by hand.
+      field.current?.select()
+    }
   }
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Input readOnly aria-label="Invite link" value={url} onFocus={(event) => event.target.select()} className="min-w-0 flex-1 basis-64" />
+      <Input ref={field} readOnly aria-label="Invite link" value={url} onFocus={(event) => event.target.select()} className="min-w-0 flex-1 basis-64" />
       <Button onClick={copy}>
         {copied ? <Check aria-hidden className="size-4" /> : <Copy aria-hidden className="size-4" />}
         {copied ? 'Copied' : 'Copy'}

@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 import { lifts, muscleHistory, squat, stuckPress } from '../test/fixtures'
-import { renderPage } from '../test/render'
+import { problem, renderPage } from '../test/render'
 import { ExercisesPage, type LiftFilters } from './ExercisesPage'
 
 const server = {
@@ -88,4 +88,9 @@ it('can hold the same lifts against each other on a map', async () => {
   expect(screen.getByRole('table', { name: 'Every lift at once' })).toHaveTextContent(
     'Overhead Press (Barbell)+2.1%+20%1,200 kg',
   )
+})
+
+it('says so when something could not be loaded, instead of staying empty', async () => {
+  renderPage(page(), { ...server, 'GET /progress/muscles?weeks=13': () => problem(503, 'Try again in a minute.') })
+  expect(await screen.findByText('Try again in a minute.')).toBeInTheDocument()
 })

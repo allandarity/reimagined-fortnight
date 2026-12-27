@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { Exercise, MuscleGroup, Trend } from '../api/generated'
-import { listExercisesOptions, listLiftsOptions } from '../api/generated/@tanstack/react-query.gen'
+import { getMuscleHistoryOptions, listExercisesOptions, listLiftsOptions } from '../api/generated/@tanstack/react-query.gen'
 import { Card } from '../components/ui/Card'
 import { Browse } from '../components/ui/Cockpit'
 import { Choice } from '../components/ui/Choice'
@@ -15,7 +15,7 @@ import { LiftPanel } from '../features/LiftPanel'
 import { byMuscle, LiftList, LiftsOnAMap, MuscleCard, MuscleList, MuscleTable } from '../features/LiftViews'
 import { NoTraining } from '../features/NoTraining'
 import { formatDay, type Range } from '../lib/dates'
-import { formatEstimate, formatWeight, formatWhole, muscleName, muscles } from '../lib/format'
+import { formatEstimate, formatWeight, formatWhole, muscleName, muscles, plural } from '../lib/format'
 import { usePerson } from '../lib/person'
 import { useWide } from '../lib/view'
 
@@ -118,14 +118,19 @@ function CurrentLifts({ search, trend, as, filters, onFilters }: CurrentProps) {
   const { muscle, range = '6m' } = filters
   const onMuscle = (picked?: MuscleGroup) => onFilters({ ...filters, muscle: picked, lift: undefined })
   const onLift = (id: string) => onFilters({ ...filters, lift: id })
-  const { muscles: history } = useImprovements()
+  const person = usePerson()
   const wide = useWide()
-  const lifts = useQuery(listLiftsOptions({ query: { person: usePerson() } }))
+  const lifts = useQuery(listLiftsOptions({ query: { person } }))
+  const sets = useQuery(getMuscleHistoryOptions({ query: { person, weeks: 13 } }))
   return (
-    <QueryView query={lifts}>
-      {(all) => {
-        if (all.length === 0) return <NoTraining />
-        if (!history) return null
+    <QueryView<unknown> query={lifts.data ? sets : lifts}>
+      {() => {
+        const [all, history] = [lifts.data, sets.data]
+        if (!all || !history) return null
+        if (history.weeks.length === 0) return <NoTraining />
+        if (all.length === 0) {
+          return <p className="text-muted">Nothing with a weight in the last six weeks. The rest is under "Every exercise".</p>
+        }
         const shown = all.filter(
           (lift) =>
             (!trend || lift.trend === trend) &&
@@ -219,7 +224,7 @@ function AllExercises({ search }: { search: string }) {
         const shown = all.filter((exercise) => matches(search, exercise)).sort(compare[sort])
         return (
           <Card
-            title={`${shown.length} exercises`}
+            title={plural(shown.length, 'exercise')}
             actions={<Choice label="Sort by" options={sorts} value={sort} onChange={setSort} />}
           >
             <Table

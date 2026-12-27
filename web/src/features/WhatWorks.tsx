@@ -27,6 +27,11 @@ export function beaten(workouts: WorkoutSummary[]) {
   return compared === 0 ? null : (sum(workouts.map((workout) => workout.liftsImproved)) / compared) * 100
 }
 
+export function formatBeaten(workouts: WorkoutSummary[]) {
+  const share = beaten(workouts)
+  return share == null ? '–' : `${formatWhole(share)}%`
+}
+
 /** Each routine in use with its last ten workouts, best going first. */
 export function routinesInUse(all: WorkoutSummary[]) {
   const since = addDays(day(all.at(-1)!), -CURRENT_DAYS)

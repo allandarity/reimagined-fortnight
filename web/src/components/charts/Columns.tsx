@@ -36,8 +36,9 @@ export function Columns({ points, valueLabel, format, reference, highlight, heig
         data={data}
         margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
         onClick={(state) => {
-          const index = Number(state?.activeTooltipIndex)
-          if (onPick && points[index]) onPick(points[index].key)
+          // Nothing is active for a click next to the columns
+          const point = state?.activeTooltipIndex == null ? undefined : points[Number(state.activeTooltipIndex)]
+          if (point) onPick?.(point.key)
         }}
         className={onPick ? '[&_svg]:cursor-pointer' : ''}
       >
