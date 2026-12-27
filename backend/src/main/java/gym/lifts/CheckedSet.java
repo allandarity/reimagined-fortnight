@@ -1,7 +1,6 @@
 package gym.lifts;
 
 import gym.log.LoggedSet;
-import gym.shared.Latest;
 import gym.shared.Median;
 import java.util.Comparator;
 import java.util.List;
@@ -32,8 +31,8 @@ public record CheckedSet(LoggedSet set, Integer spareReps, Integer expectedReps)
 
     /** Only for an all-out set, because staying below what is possible is no surprise otherwise. */
     private static Integer expectedReps(LoggedSet best, List<Session> before) {
-        List<Double> estimates = Latest.of(before.stream().map(Session::e1rmKg).filter(Objects::nonNull).toList(),
-                SESSIONS_TO_COMPARE);
+        List<Double> estimates = before.reversed().stream().map(Session::e1rmKg).filter(Objects::nonNull)
+                .limit(SESSIONS_TO_COMPARE).toList();
         if (best.rpe() == null || best.rpe() < ALL_OUT_RPE || estimates.size() < SESSIONS_TO_COMPARE) {
             return null;
         }

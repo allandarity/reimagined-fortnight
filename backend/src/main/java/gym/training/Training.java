@@ -10,7 +10,6 @@ import gym.routines.Routines;
 import gym.routines.SavedRoutine;
 import gym.routines.WeekPlan;
 import gym.routines.WeekPlanner;
-import gym.shared.Lazy;
 import gym.tips.Tips;
 import gym.weeks.WeekReports;
 import gym.workouts.WorkoutReviews;
@@ -26,22 +25,18 @@ import java.util.Map;
 public final class Training {
 
     private final TrainingLog log;
-    private final Lazy<Lifts> lifts;
-    private final Lazy<MuscleSets> muscles;
-    private final Lazy<Tips> tips;
-    private final Lazy<Routines> routines;
-    private final Lazy<WorkoutReviews> workouts;
-    private final Lazy<WeekReports> weeks;
+    private final Collection<SavedRoutine> saved;
+    private Lifts lifts;
+    private MuscleSets muscles;
+    private Tips tips;
+    private Routines routines;
+    private WorkoutReviews workouts;
+    private WeekReports weeks;
 
     /** @param exercises every exercise that the workouts and plans mention, by name */
     public Training(Collection<StoredWorkout> logged, Map<String, Exercise> exercises, Collection<SavedRoutine> saved) {
         this.log = new TrainingLog(logged, exercises);
-        this.lifts = Lazy.of(() -> new Lifts(log));
-        this.muscles = Lazy.of(() -> new MuscleSets(log, lifts()));
-        this.tips = Lazy.of(() -> new Tips(lifts(), muscles()));
-        this.routines = Lazy.of(() -> new Routines(log, lifts(), saved));
-        this.workouts = Lazy.of(() -> new WorkoutReviews(log, lifts(), muscles(), routines()));
-        this.weeks = Lazy.of(() -> new WeekReports(log, lifts(), muscles(), workouts()));
+        this.saved = saved;
     }
 
     public TrainingLog log() {
@@ -49,27 +44,45 @@ public final class Training {
     }
 
     public Lifts lifts() {
-        return lifts.get();
+        if (lifts == null) {
+            lifts = new Lifts(log);
+        }
+        return lifts;
     }
 
     public MuscleSets muscles() {
-        return muscles.get();
+        if (muscles == null) {
+            muscles = new MuscleSets(log, lifts());
+        }
+        return muscles;
     }
 
     public Tips tips() {
-        return tips.get();
+        if (tips == null) {
+            tips = new Tips(lifts(), muscles());
+        }
+        return tips;
     }
 
     public Routines routines() {
-        return routines.get();
+        if (routines == null) {
+            routines = new Routines(log, lifts(), saved);
+        }
+        return routines;
     }
 
     public WorkoutReviews workouts() {
-        return workouts.get();
+        if (workouts == null) {
+            workouts = new WorkoutReviews(log, lifts(), muscles(), routines());
+        }
+        return workouts;
     }
 
     public WeekReports weeks() {
-        return weeks.get();
+        if (weeks == null) {
+            weeks = new WeekReports(log, lifts(), muscles(), workouts());
+        }
+        return weeks;
     }
 
     public WeekPlan nextWeek(LocalDate today) {

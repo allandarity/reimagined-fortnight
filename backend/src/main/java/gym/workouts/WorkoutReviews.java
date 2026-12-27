@@ -11,7 +11,6 @@ import gym.log.TrainingLog;
 import gym.muscles.MuscleSets;
 import gym.routines.Routine;
 import gym.routines.Routines;
-import gym.shared.Latest;
 import gym.workouts.WorkoutReview.ReviewedExercise;
 import java.util.List;
 import java.util.Optional;
@@ -73,7 +72,7 @@ public final class WorkoutReviews {
         if (routine == null) {
             return List.of(stored);
         }
-        int next = routine.workouts().indexOf(stored) + 1;
-        return Latest.of(routine.workouts().subList(0, next), HISTORY_WORKOUTS);
+        int end = routine.workouts().indexOf(stored) + 1;
+        return routine.workouts().subList(Math.max(0, end - HISTORY_WORKOUTS), end);
     }
 }

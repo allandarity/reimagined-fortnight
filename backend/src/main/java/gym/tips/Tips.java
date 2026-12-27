@@ -10,8 +10,6 @@ import gym.lifts.Session;
 import gym.lifts.SpareReps;
 import gym.lifts.Trend;
 import gym.muscles.MuscleSets;
-import gym.shared.Latest;
-import gym.shared.Lazy;
 import gym.shared.Median;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
@@ -30,22 +28,22 @@ public final class Tips {
 
     private final Lifts lifts;
     private final MuscleSets muscles;
-    private final Lazy<Map<Lift, LiftAdvice>> advice;
+    private final Map<Lift, LiftAdvice> advice;
 
     public Tips(Lifts lifts, MuscleSets muscles) {
         this.lifts = lifts;
         this.muscles = muscles;
-        this.advice = Lazy.of(this::adviseOnStuckLifts);
+        this.advice = adviseOnStuckLifts();
     }
 
     /** Null when the lift isn't stuck, or was not trained lately. */
     public LiftAdvice about(Lift lift) {
-        return advice.get().get(lift);
+        return advice.get(lift);
     }
 
     /** Exercises that just got more sets, and need time before they get even more. */
     public Set<Exercise> held() {
-        return advice.get().entrySet().stream()
+        return advice.entrySet().stream()
                 .filter(entry -> entry.getValue().action() == LiftAdvice.Action.HOLD_VOLUME)
                 .map(entry -> entry.getKey().exercise()).collect(Collectors.toSet());
     }
@@ -63,7 +61,7 @@ public final class Tips {
     }
 
     private LiftAdvice adviseOn(Lift lift, NextTarget target) {
-        List<Session> recent = Latest.of(lift.sessions(), SESSIONS_FOR_ADVICE);
+        List<Session> recent = lift.lastSessions(SESSIONS_FOR_ADVICE);
         List<Long> gaps = IntStream.range(1, recent.size())
                 .mapToObj(i -> ChronoUnit.DAYS.between(recent.get(i - 1).date(), recent.get(i).date())).toList();
         MuscleGroup muscle = lift.exercise().muscles().primary();

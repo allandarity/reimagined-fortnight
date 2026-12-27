@@ -2,7 +2,6 @@ package gym.lifts;
 
 import gym.exercises.Exercise;
 import gym.log.LoggedSet;
-import gym.shared.Lazy;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -18,10 +17,11 @@ public final class Lift {
     private final List<Session> sessions;
     /** Where the session of a workout is in the list. */
     private final Map<UUID, Integer> places = new HashMap<>();
-    private final Lazy<Progress> progress;
-    private final Lazy<NextTarget> nextTarget;
-    private final Lazy<List<PersonalRecord>> records;
-    private final Lazy<Map<UUID, List<PersonalRecord>>> recordsByWorkout;
+    // Worked out when a page first asks for them, as most pages need only some
+    private Progress progress;
+    private NextTarget nextTarget;
+    private List<PersonalRecord> records;
+    private Map<UUID, List<PersonalRecord>> recordsByWorkout;
 
     /** @param sessions at least one, oldest first */
     public Lift(Exercise exercise, List<Session> sessions) {
@@ -30,11 +30,6 @@ public final class Lift {
         for (int place = 0; place < sessions.size(); place++) {
             places.put(sessions.get(place).workoutId(), place);
         }
-        this.progress = Lazy.of(() -> Progress.of(this.sessions));
-        this.nextTarget = Lazy.of(() -> NextTarget.after(this.sessions, exercise.customRepRange()));
-        this.records = Lazy.of(() -> PersonalRecord.in(this.sessions));
-        this.recordsByWorkout = Lazy.of(() -> records().stream()
-                .collect(Collectors.groupingBy(PersonalRecord::workoutId)));
     }
 
     public Exercise exercise() {
@@ -44,6 +39,11 @@ public final class Lift {
     /** Oldest first. */
     public List<Session> sessions() {
         return sessions;
+    }
+
+    /** Oldest first. Someone who did it twice has no last six sessions, so then it is those two. */
+    public List<Session> lastSessions(int count) {
+        return sessions.subList(Math.max(0, sessions.size() - count), sessions.size());
     }
 
     public LocalDate lastTrained() {
@@ -61,17 +61,26 @@ public final class Lift {
     }
 
     public Progress progress() {
-        return progress.get();
+        if (progress == null) {
+            progress = Progress.of(sessions);
+        }
+        return progress;
     }
 
     /** Null when the last session had no sets with a weight. */
     public NextTarget nextTarget() {
-        return nextTarget.get();
+        if (nextTarget == null) {
+            nextTarget = NextTarget.after(sessions, exercise.customRepRange());
+        }
+        return nextTarget;
     }
 
     /** Oldest first. */
     public List<PersonalRecord> records() {
-        return records.get();
+        if (records == null) {
+            records = PersonalRecord.in(sessions);
+        }
+        return records;
     }
 
     public List<RepBest> repBests() {
@@ -95,7 +104,10 @@ public final class Lift {
     }
 
     public List<PersonalRecord> recordsIn(UUID workoutId) {
-        return recordsByWorkout.get().getOrDefault(workoutId, List.of());
+        if (recordsByWorkout == null) {
+            recordsByWorkout = records().stream().collect(Collectors.groupingBy(PersonalRecord::workoutId));
+        }
+        return recordsByWorkout.getOrDefault(workoutId, List.of());
     }
 
     /** The target as it stood after this workout, or null if the exercise was trained again since. */

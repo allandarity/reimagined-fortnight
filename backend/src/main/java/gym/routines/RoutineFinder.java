@@ -1,7 +1,6 @@
 package gym.routines;
 
 import gym.log.StoredWorkout;
-import gym.shared.Latest;
 import gym.shared.Median;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -91,12 +90,12 @@ final class RoutineFinder {
 
     /** What the routine looked like at the time: how often each exercise was part of it, from 0 to 1. */
     private static Map<String, Double> profile(Draft draft, LocalDateTime at) {
-        List<StoredWorkout> before = Latest.of(draft.named().stream()
-                .filter(stored -> stored.workout().startedAt().isBefore(at)).toList(), Routine.RECENT_WORKOUTS);
-        boolean goingOn = !before.isEmpty()
-                && before.getLast().workout().startedAt().isAfter(at.minusWeeks(WEEKS_TO_LOOK_BACK));
+        List<StoredWorkout> newestFirst = draft.named().reversed().stream()
+                .filter(stored -> stored.workout().startedAt().isBefore(at)).limit(Routine.RECENT_WORKOUTS).toList();
+        boolean goingOn = !newestFirst.isEmpty()
+                && newestFirst.getFirst().workout().startedAt().isAfter(at.minusWeeks(WEEKS_TO_LOOK_BACK));
         if (goingOn) {
-            return shares(before);
+            return shares(newestFirst);
         }
         return draft.saved() == null ? Map.of() : draft.saved().plan().stream()
                 .collect(Collectors.toMap(Routine.Planned::exercise, planned -> 1.0));
@@ -122,7 +121,7 @@ final class RoutineFinder {
         workouts.sort(Comparator.comparing(stored -> stored.workout().startedAt()));
         Set<UUID> matched = draft.matched().stream().map(StoredWorkout::id).collect(Collectors.toSet());
         List<Routine.Planned> plan = draft.saved() != null ? draft.saved().plan()
-                : learnedPlan(Latest.of(workouts, Routine.RECENT_WORKOUTS));
+                : learnedPlan(workouts.reversed().stream().limit(Routine.RECENT_WORKOUTS).toList().reversed());
         return new Routine(Routine.idFor(draft.name()), draft.name(), draft.saved() != null, isLearnable(draft), plan,
                 List.copyOf(workouts), matched);
     }

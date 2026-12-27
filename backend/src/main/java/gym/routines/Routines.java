@@ -8,7 +8,6 @@ import gym.log.TrainingLog;
 import gym.log.Workout;
 import gym.routines.RoutineReport.Attendance;
 import gym.routines.RoutineReport.PlannedLift;
-import gym.shared.Latest;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -76,7 +75,7 @@ public final class Routines {
 
     /** What was done and what was left out in the last workouts, most often done first. */
     public List<Attendance> attendance(Routine routine) {
-        List<Workout> recent = Latest.of(routine.workouts(), ATTENDANCE_WORKOUTS).stream()
+        List<Workout> recent = routine.lastWorkouts(ATTENDANCE_WORKOUTS).stream()
                 .map(StoredWorkout::workout).toList();
         Set<String> planned = routine.plan().stream().map(Routine.Planned::exercise).collect(Collectors.toSet());
         return recent.stream().flatMap(workout -> workout.exerciseNames().stream()).distinct()

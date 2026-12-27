@@ -7,7 +7,6 @@ import gym.log.LoggedSet;
 import gym.log.StoredWorkout;
 import gym.log.TrainingLog;
 import gym.log.Workout;
-import gym.shared.Lazy;
 import gym.shared.Week;
 import java.util.EnumMap;
 import java.util.List;
@@ -25,12 +24,12 @@ public final class MuscleSets {
 
     private final TrainingLog log;
     private final Lifts lifts;
-    private final Lazy<Map<MuscleGroup, Double>> recent;
+    private final Map<MuscleGroup, Double> recent;
 
     public MuscleSets(TrainingLog log, Lifts lifts) {
         this.log = log;
         this.lifts = lifts;
-        this.recent = Lazy.of(() -> in(log.recent()));
+        this.recent = in(log.recent());
     }
 
     /** Muscles that got nothing are left out. */
@@ -57,7 +56,7 @@ public final class MuscleSets {
 
     /** A week, over the last four weeks of the log. */
     public double recently(MuscleGroup muscle) {
-        return recent.get().getOrDefault(muscle, 0.0) / TrainingLog.RECENT_WEEKS;
+        return recent.getOrDefault(muscle, 0.0) / TrainingLog.RECENT_WEEKS;
     }
 
     public MuscleHistory history(int weeks) {
