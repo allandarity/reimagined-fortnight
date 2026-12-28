@@ -25,10 +25,16 @@ export function useWeightsChanged() {
     )
 }
 
+/** Your own, or nothing while you look at a friend. */
+export function useOwnWeights() {
+  const person = usePerson()
+  return useQuery({ ...getBodyWeightsOptions(), enabled: !person })
+}
+
 /** Asks for the weight of today until it is in. Whoever never weighed in isn't reminded to start. */
 export function WeightDue() {
   const person = usePerson()
-  const last = useQuery({ ...getBodyWeightsOptions(), enabled: !person }).data?.entries.at(-1)
+  const last = useOwnWeights().data?.entries.at(-1)
   const skipped = useSkipped('weight')
   const today = toDay(new Date())
   const [weight, setWeight] = useState('')

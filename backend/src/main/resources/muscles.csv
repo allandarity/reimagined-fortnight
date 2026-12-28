@@ -1,0 +1,199 @@
+# Which muscles an exercise trains. Hevy doesn't export that so it is guessed from the name.
+# A line fits when all of its words are in the name. "leg curl" fits "Lying Leg Curl (Machine)" and "Curls - Leg".
+# The first line that fits wins. So "leg curl" has to come before "curl".
+# After the main muscle come the ones that assist. A set counts for half there.
+# The muscles are the names in MuscleGroup.java
+words,main,assists,assists,assists
+#
+# Names that seem to be about something else
+neck,OTHER
+physio,OTHER
+stretch,OTHER
+stretching,OTHER
+mobility,OTHER
+yoga,OTHER
+pilates,OTHER
+warm up,OTHER
+warmup,OTHER
+#
+# Triceps before other presses and dips and extensions
+tricep dip,TRICEPS,CHEST,SHOULDERS
+tricep,TRICEPS
+skullcrusher,TRICEPS
+skull crusher,TRICEPS
+jm press,TRICEPS
+seated dip,TRICEPS
+bench dip,TRICEPS
+close grip bench,TRICEPS,CHEST,SHOULDERS
+close grip push up,TRICEPS,CHEST,SHOULDERS
+close grip pushup,TRICEPS,CHEST,SHOULDERS
+diamond push up,TRICEPS,CHEST,SHOULDERS
+diamond pushup,TRICEPS,CHEST,SHOULDERS
+#
+# Legs
+calf,CALVES
+calves,CALVES
+adduction,ADDUCTORS
+adductor,ADDUCTORS
+abduction,ABDUCTORS,GLUTES
+abductor,ABDUCTORS,GLUTES
+clamshell,ABDUCTORS,GLUTES
+lateral band walk,ABDUCTORS,GLUTES
+lateral leg raise,ABDUCTORS,GLUTES
+glute ham,HAMSTRINGS,GLUTES
+reverse hyperextension,GLUTES,HAMSTRINGS,LOWER_BACK
+back extension,LOWER_BACK,GLUTES,HAMSTRINGS
+hyperextension,LOWER_BACK,GLUTES,HAMSTRINGS
+superman,LOWER_BACK,GLUTES
+leg curl,HAMSTRINGS
+hamstring curl,HAMSTRINGS
+nordic,HAMSTRINGS
+leg extension,QUADS
+romanian,HAMSTRINGS,GLUTES,LOWER_BACK
+rdl,HAMSTRINGS,GLUTES,LOWER_BACK
+stiff leg,HAMSTRINGS,GLUTES,LOWER_BACK
+straight leg deadlift,HAMSTRINGS,GLUTES,LOWER_BACK
+good morning,HAMSTRINGS,GLUTES,LOWER_BACK
+shrug,UPPER_BACK
+trap bar,GLUTES,QUADS,HAMSTRINGS,LOWER_BACK
+sumo deadlift,GLUTES,QUADS,HAMSTRINGS,LOWER_BACK
+rack pull,LOWER_BACK,GLUTES,HAMSTRINGS,UPPER_BACK
+deadlift,HAMSTRINGS,GLUTES,LOWER_BACK,UPPER_BACK
+dead lift,HAMSTRINGS,GLUTES,LOWER_BACK,UPPER_BACK
+hip thrust,GLUTES,HAMSTRINGS
+glute,GLUTES,HAMSTRINGS
+kettlebell swing,GLUTES,HAMSTRINGS
+pull through,GLUTES,HAMSTRINGS
+thruster,QUADS,GLUTES,SHOULDERS,TRICEPS
+squat,QUADS,GLUTES
+sissy,QUADS,GLUTES
+leg press,QUADS,GLUTES
+lunge,QUADS,GLUTES
+step up,QUADS,GLUTES
+box jump,QUADS,GLUTES
+sled push,QUADS,GLUTES
+wall sit,QUADS
+#
+# Abs
+front lever,LATS,ABS
+crunch,ABS
+sit up,ABS
+situp,ABS
+plank,ABS
+ab,ABS
+core,ABS
+oblique,ABS
+leg raise,ABS
+knee raise,ABS
+toe bar,ABS
+v up,ABS
+l sit,ABS
+pallof,ABS
+palloff,ABS
+russian twist,ABS
+cable twist,ABS
+torso rotation,ABS
+woodchop,ABS
+wood chop,ABS
+side bend,ABS
+hollow,ABS
+dead bug,ABS
+dragon flag,ABS
+jackknife,ABS
+jack knife,ABS
+mountain climber,ABS
+flutter kick,ABS
+#
+# Forearms and biceps
+wrist,FOREARMS
+forearm,FOREARMS
+farmer,FOREARMS
+dead hang,FOREARMS
+grip trainer,FOREARMS
+hammer curl,BICEPS,FOREARMS
+reverse curl,BICEPS,FOREARMS
+zottman,BICEPS,FOREARMS
+curl,BICEPS
+#
+# Shoulders before rows and flys and push-ups
+rear delt,SHOULDERS,UPPER_BACK
+reverse fly,SHOULDERS,UPPER_BACK
+reverse pec,SHOULDERS,UPPER_BACK
+reverse butterfly,SHOULDERS,UPPER_BACK
+face pull,SHOULDERS,UPPER_BACK
+pull apart,SHOULDERS,UPPER_BACK
+y raise,SHOULDERS,UPPER_BACK
+upright row,SHOULDERS,UPPER_BACK,BICEPS
+lateral raise,SHOULDERS
+side raise,SHOULDERS
+front raise,SHOULDERS
+plate raise,SHOULDERS
+shoulder press,SHOULDERS,TRICEPS
+overhead press,SHOULDERS,TRICEPS
+ohp,SHOULDERS,TRICEPS
+military,SHOULDERS,TRICEPS
+arnold,SHOULDERS,TRICEPS
+push press,SHOULDERS,TRICEPS
+landmine press,SHOULDERS,TRICEPS
+handstand,SHOULDERS,TRICEPS
+pike push up,SHOULDERS,TRICEPS
+pike pushup,SHOULDERS,TRICEPS
+#
+# Back
+pullover,LATS
+pull over,LATS
+straight arm,LATS
+pulldown,LATS,BICEPS,UPPER_BACK
+pull down,LATS,BICEPS,UPPER_BACK
+pull up,LATS,BICEPS,UPPER_BACK
+pullup,LATS,BICEPS,UPPER_BACK
+chin up,LATS,BICEPS,UPPER_BACK
+chinup,LATS,BICEPS,UPPER_BACK
+muscle up,LATS,BICEPS,UPPER_BACK
+vertical traction,LATS,BICEPS,UPPER_BACK
+row,UPPER_BACK,LATS,BICEPS
+#
+# Chest
+fly,CHEST
+flye,CHEST
+flies,CHEST
+crossover,CHEST
+pec,CHEST
+butterfly,CHEST
+svend,CHEST
+squeeze press,CHEST
+bench press,CHEST,TRICEPS,SHOULDERS
+chest press,CHEST,TRICEPS,SHOULDERS
+floor press,CHEST,TRICEPS,SHOULDERS
+incline press,CHEST,TRICEPS,SHOULDERS
+decline press,CHEST,TRICEPS,SHOULDERS
+push up,CHEST,TRICEPS,SHOULDERS
+pushup,CHEST,TRICEPS,SHOULDERS
+dip,CHEST,TRICEPS,SHOULDERS
+#
+# Cardio comes last because "Walking Lunge" is for the legs
+treadmill,CARDIO
+running,CARDIO
+run,CARDIO
+walking,CARDIO
+walk,CARDIO
+hiking,CARDIO
+bike,CARDIO
+cycling,CARDIO
+spinning,CARDIO
+rowing,CARDIO
+rower,CARDIO
+elliptical,CARDIO
+stair,CARDIO
+swimming,CARDIO
+skiing,CARDIO
+skating,CARDIO
+climbing,CARDIO
+boxing,CARDIO
+jump rope,CARDIO
+jumping jack,CARDIO
+battle rope,CARDIO
+burpee,CARDIO
+aerobics,CARDIO
+hiit,CARDIO
+cardio,CARDIO

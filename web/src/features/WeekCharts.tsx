@@ -118,7 +118,7 @@ export function useWeeks(report: WeekReport, before: number, after: number) {
   const last = report.lastWeek ?? report.start
   const ago = Math.round((parseDay(last).getTime() - parseDay(report.start).getTime()) / (7 * day))
   const query = useQuery({
-    ...listWeeksOptions({ query: { person: usePerson(), weeks: Math.min(MOST_WEEKS, ago + before) } }),
+    ...listWeeksOptions({ query: { person: usePerson(), weeks: Math.min(MOST_WEEKS, Math.max(0, ago) + before) } }),
     placeholderData: keepPreviousData,
   })
   const all = query.data

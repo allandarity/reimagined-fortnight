@@ -217,6 +217,13 @@ export type MuscleHistoryRow = {
      * What the recent sets were done with, most sets first
      */
     exercises: Array<MuscleExercise>;
+    lastExercise?: ExerciseRef;
+    /**
+     * When `lastExercise` was done, the last one with this as its main muscle. Both are missing when there never
+     * was one.
+     *
+     */
+    lastTrained?: string | null;
 };
 
 export type MuscleExercise = {
@@ -302,20 +309,24 @@ export type RepRange = {
 };
 
 /**
- * TOP_OF_RANGE - every set reached the top of the rep range, so the weight goes up.
+ * TOP_OF_RANGE - the best set reached the top of the rep range, so the weight goes up.
  * FELT_EASY - three or more reps were left in the tank, so the weight goes up.
- * BUILD_REPS - stay at this weight and add a rep until the top of the range is reached.
- * TOO_HEAVY - every set fell well short of the range, so stay at this weight until it is reached.
+ * STUCK - three sessions in a row at this weight were no better than before, so the weight goes up instead.
+ * END_OF_STACK - it is time for more weight, but ten sessions or more at the heaviest weight ever used mean
+ * that there probably is none. One rep more at the same weight.
+ * REP_LEFT - the set after the first had as many reps, so the first one had a rep left. One rep more on that.
+ * BUILD_REPS - one rep more at the same weight.
+ * TOO_HEAVY - every set fell well short of the range, so the weight goes down.
  *
  */
-export type TargetReason = 'TOP_OF_RANGE' | 'FELT_EASY' | 'BUILD_REPS' | 'TOO_HEAVY';
+export type TargetReason = 'TOP_OF_RANGE' | 'FELT_EASY' | 'STUCK' | 'END_OF_STACK' | 'REP_LEFT' | 'BUILD_REPS' | 'TOO_HEAVY';
 
 export type NextTarget = {
     reason: TargetReason;
     weightKg: number;
     /**
-     * Reps to aim for, one per set. When the weight goes up, as many as it takes to match the last estimated 1RM,
-     * within the rep range.
+     * Reps to aim for, one per set. At the same weight that is one more on one of the sets, at another weight as
+     * many as the last ones are worth.
      *
      */
     reps: Array<number>;
@@ -338,11 +349,16 @@ export type NextTarget = {
      * The sets of that session that the target builds on
      */
     lastSets: Array<LoggedSet>;
+    /**
+     * The best set of each session in a row at the weight of those sets, oldest first
+     */
+    repsSoFar: Array<number>;
 };
 
 /**
- * The median estimated 1RM of the last three sessions against the three before. Changes within 2.5% count as
- * HOLDING, because that is how much it varies from one session to the next anyway. NEW has fewer than six sessions.
+ * The best estimated 1RM of the last four sessions against the best of the four before. Changes within 2.5% count
+ * as HOLDING, because that is how much it varies from one session to the next anyway. NEW is too early to tell:
+ * fewer than six sessions, in all or since a break of more than six weeks.
  *
  */
 export type Trend = 'CLIMBING' | 'HOLDING' | 'SLIPPING' | 'NEW';
@@ -354,7 +370,7 @@ export type LiftStatus = {
     trend: Trend;
     changePercent?: number | null;
     /**
-     * The median of the last three sessions
+     * The best of the last four sessions
      */
     currentE1rmKg?: number | null;
     bestE1rmKg?: number | null;
@@ -365,8 +381,15 @@ export type LiftStatus = {
      */
     recent: Array<number>;
     volume: LiftVolume;
+    /**
+     * Sets at RPE 10 in the last six sessions that a later set can be held against
+     */
+    allOutTested: number;
+    /**
+     * How many of those had a rep left
+     */
+    allOutSpare: number;
     nextTarget?: NextTarget;
-    advice?: LiftAdvice;
 };
 
 /**
@@ -391,43 +414,6 @@ export type LiftVolume = {
     changePercent?: number | null;
     lastSessionKg: number;
     sessionBeforeKg?: number | null;
-};
-
-/**
- * TRAIN_MORE_OFTEN - it is done less than about once a week.
- * PUSH_FIRST_SET - sets logged at RPE 10 often had a rep left, as the next set matched them.
- * RESTORE_VOLUME - it gets clearly less volume than in the four weeks before.
- * HOLD_VOLUME - it gets clearly more volume than before and strength hasn't followed yet.
- * ADD_SETS - its main muscle gets fewer sets a week than the target.
- * REST_LONGER - the second set has far fewer reps than the first at the same weight.
- * CHANGE_REPS - nothing stands out, so try another rep range for a few weeks.
- *
- */
-export type LiftAction = 'TRAIN_MORE_OFTEN' | 'PUSH_FIRST_SET' | 'RESTORE_VOLUME' | 'HOLD_VOLUME' | 'ADD_SETS' | 'REST_LONGER' | 'CHANGE_REPS';
-
-/**
- * What to try with a lift that is slipping, or that is holding without a best in six sessions. The first action that
- * applies, with the facts it was picked by. Missing for lifts that do fine.
- *
- */
-export type LiftAdvice = {
-    action: LiftAction;
-    daysBetween: number;
-    /**
-     * Sets at RPE 10 in the last six sessions that a later set can be held against
-     */
-    allOutTested: number;
-    /**
-     * How many of those had a rep left
-     */
-    allOutSpare: number;
-    firstSetReps?: number | null;
-    secondSetReps?: number | null;
-    /**
-     * Sets a week for its main muscle
-     */
-    muscleSets: number;
-    otherReps: RepRange;
 };
 
 export type Exercise = {
@@ -457,6 +443,10 @@ export type ExerciseSession = {
     workoutId: string;
     startedAt: string;
     e1rmKg?: number | null;
+    /**
+     * What `currentE1rmKg` of the lift was after this session, for a line that tells the same as the trend
+     */
+    currentE1rmKg?: number | null;
     topSet?: LoggedSet;
     volumeKg: number;
     workingSets: number;
@@ -1136,6 +1126,10 @@ export type GetNextWeekData = {
          * Whose training to show, which is your own when left out. Anyone else has to be a friend.
          */
         person?: string;
+        /**
+         * The date where the person asking is. Without it, the date of the server decides when next week is.
+         */
+        today?: string;
     };
     url: '/routines/next-week';
 };

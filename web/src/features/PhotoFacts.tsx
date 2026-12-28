@@ -13,6 +13,7 @@ import {
   formatWeightChange,
   formatWhole,
   muscleName,
+  plural,
 } from '../lib/format'
 import { mean } from '../lib/stats'
 
@@ -42,8 +43,7 @@ const facts: Fact[] = [
 export function PhotoFacts({ photos }: { photos: ProgressPhoto[] }) {
   const weeks = useQuery(listWeeksOptions({ query: { weeks: WEEKS } })).data ?? []
   const weekOf = (photo: ProgressPhoto) => weeks.find((week) => week.start === weekStart(photo.date))
-  const [before, after] = photos
-  const apart = before && after ? daysBetween(before.date, after.date) : 0
+  const [older, newer] = photos.toSorted((a, b) => a.date.localeCompare(b.date))
   const value = (fact: Fact, photo: ProgressPhoto) => fact.of(photo, weekOf(photo))
   const columns: Column<Fact>[] = [
     { header: '', cell: (fact) => fact.title },
@@ -58,27 +58,25 @@ export function PhotoFacts({ photos }: { photos: ProgressPhoto[] }) {
       }),
     ),
   ]
-  if (before && after) {
+  if (older && newer) {
     columns.push({
       header: 'Change',
       numeric: true,
       cell: (fact) => {
-        const [from, to] = [value(fact, before), value(fact, after)]
+        const [from, to] = [value(fact, older), value(fact, newer)]
         return from == null || to == null || !fact.change ? '' : <strong className="font-semibold">{fact.change(to - from)}</strong>
       },
     })
   }
   return (
-    <Card title={after ? `${describeTime(apart)} apart` : 'That week'} note="Workouts, sets and volume are of the week the photo is from.">
+    <Card title={older && newer ? `${describeTime(daysBetween(older.date, newer.date))} apart` : 'That week'} note="Workouts, sets and volume are of the week the photo is from.">
       <Table caption="What you weighed and did" rows={facts} rowKey={(fact) => fact.title} columns={columns} />
     </Card>
   )
 }
 
 function describeTime(days: number) {
-  const weeks = Math.round(days / 7)
-  if (days < 7) return days === 1 ? '1 day' : `${days} days`
-  return weeks === 1 ? '1 week' : `${weeks} weeks`
+  return days < 7 ? plural(days, 'day') : plural(Math.round(days / 7), 'week')
 }
 
 /** What a photo from this side shows. Forearms and other small muscles have no target, so they are left out anyway. */
@@ -96,8 +94,9 @@ function usePoseMuscles(pose: Pose): MuscleHistory | undefined {
 }
 
 /** Whether the muscles in the photos got enough work in the meantime to look different. */
-export function SetsBetween({ pose, from, to }: { pose: Pose; from: string; to: string }) {
+export function SetsBetween({ pose, days }: { pose: Pose; days: [string, string] }) {
   const history = usePoseMuscles(pose)
+  const [from, to] = days.toSorted() as [string, string]
   const between = history && setsBetween(history, from, to)
   if (!history || !between) return null
   const { min, max } = history.setTarget

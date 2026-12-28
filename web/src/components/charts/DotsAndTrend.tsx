@@ -10,13 +10,13 @@ export interface TrendPoint {
   record?: boolean
 }
 
-interface Props {
-  points: TrendPoint[]
+interface Props<P> {
+  points: P[]
   valueLabel: string
   trendLabel: string
   format: (value: number) => string
   /** What else to say about a point. */
-  details?: (point: TrendPoint) => TooltipRow[]
+  details?: (point: P) => TooltipRow[]
 }
 
 const dotColor = 'var(--level)'
@@ -32,7 +32,7 @@ export function dotsAndTrendLegend(valueLabel: string, trendLabel: string, recor
 }
 
 /** Single measurements as quiet dots behind the line that matters. One day is noise, the line is the answer. */
-export function DotsAndTrend({ points, valueLabel, trendLabel, format, details }: Props) {
+export function DotsAndTrend<P extends TrendPoint>({ points, valueLabel, trendLabel, format, details }: Props<P>) {
   const first = points[0]
   const last = points.at(-1)
   if (!first || !last) return null
@@ -57,7 +57,7 @@ export function DotsAndTrend({ points, valueLabel, trendLabel, format, details }
           cursor={crosshair}
           isAnimationActive={false}
           content={({ active, payload }) => {
-            const point = payload?.[0]?.payload as TrendPoint | undefined
+            const point = payload?.[0]?.payload as P | undefined
             if (!active || !point) return null
             return (
               <TooltipBox

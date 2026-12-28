@@ -22,14 +22,14 @@ Hevy CSV ─> HevyCsvParser ─> ImportWorkouts ─> Postgres (sets as logged)
                                                   │
                      every question about training reads one person's whole log
                                                   │
-                                             TrainingLog (domain, in memory)
+                                        Training (worked out in memory)
                                                   │
-                     Dtos ─> REST, as in api/openapi.yaml ─> generated client ─> web pages
+                     api ─> REST, as in api/openapi.yaml ─> generated client ─> web pages
 ```
 
-- **Only what was logged or set by hand is stored.** Estimated 1RM, trends, records, targets, advice and
-  learned routines are worked out on every request, so a changed rule applies to all history at once, without a migration.
-  `TrainingLog` is where to start reading.
+- **Only what was logged or set by hand is stored.** Estimated 1RM, trends, records, targets and learned
+  routines are worked out on every request, so a changed rule applies to all history at once, without a migration.
+  `Training` is where to start reading: it leads to every answer.
 - **The contract comes first.** `api/openapi.yaml` generates the Spring interfaces and DTOs during the Maven build, and the
   TypeScript client with its TanStack Query options.
 - **An import never deletes.** A workout is recognised by person and start time. New ones are added, edited ones replaced.
@@ -45,10 +45,11 @@ Hevy CSV ─> HevyCsvParser ─> ImportWorkouts ─> Postgres (sets as logged)
 
 | To change | Go to |
 | --- | --- |
-| A training rule or number | `backend/src/main/java/gym/domain`, plain Java, constants at the top of each class |
-| What the api returns | `api/openapi.yaml`, then `api/Dtos.java` in the backend |
-| A use case or transaction | `application` in the backend |
-| CSV parsing, SQL, security | `infrastructure` in the backend, migrations in `backend/src/main/resources/db/migration` |
+| A training rule or number | Its topic in `backend/src/main/java/gym`, see below. Constants are at the top of each class |
+| Which muscles an exercise trains | `backend/src/main/resources/muscles.csv`, a table of words in the name. No Java needed |
+| What the api returns | `api/openapi.yaml`, then the `…Dtos` classes in `gym/api` |
+| What is stored | The `…Entity` and `…Repository` of the topic, migrations in `backend/src/main/resources/db/migration` |
+| Who may see what | `gym/friends/ShareTraining.java` |
 | A page or its address | `web/src/pages` and `web/src/router.tsx` |
 | Something that knows about training | `web/src/features` |
 | A chart or control that doesn't | `web/src/components`, with a story |
@@ -57,7 +58,31 @@ Hevy CSV ─> HevyCsvParser ─> ImportWorkouts ─> Postgres (sets as logged)
 | Colours, and the setting for them | `web/src/colours.css` and `web/src/features/Colours.tsx` |
 | Numbers, dates and names as text | `web/src/lib/format.ts` and `dates.ts` |
 
-`ArchitectureTest` fails when `domain` uses anything but Java itself, or when a dependency points outwards.
+### The backend, by topic
+
+Each package in `backend/src/main/java/gym` is one topic. A package only uses the ones below it, so from the bottom up they can
+be read one by one.
+
+| Package | What is in it |
+| --- | --- |
+| `api` | One controller per part of the contract, and `…Dtos` that turn answers into what the contract promises |
+| `training` | `Training`, one person's training and the way to everything below. `ReviewTraining` loads it, for them or a friend |
+| `weeks` | How a week went, against the four before it |
+| `workouts` | How a workout went, exercise by exercise |
+| `routines` | Routines, learned or set up by hand, and the plan for next week |
+| `muscles` | Sets a week per muscle |
+| `lifts` | One exercise over time: estimated 1RM, trend, records, volume and the next target |
+| `log` | What was logged: workouts and their sets, and `TrainingLog` to look things up |
+| `exercises` | Exercises, their muscles and rep ranges |
+| `imports`, `photos`, `bodyweight`, `friends` | Each by itself: the use case, its records, entities and repositories |
+| `shared`, `security` | Weeks, medians and errors, and checking tokens |
+
+Use cases have a verb for a name (`ImportWorkouts`, `PlanRoutines`) and hold the transactions. What is worked out from the log
+is plain Java that knows nothing about Spring or the database: a repository turns entities into records first.
+
+Repositories are Spring Data JPA interfaces, with `@Query` where a method name isn't enough. They extend the empty `Repository`
+and only have what they declare, always with the user in it. `JpaRepository` would add `findById` and `findAll`, which also find
+what is someone else's.
 
 ## The training rules in short
 
@@ -66,19 +91,20 @@ Hevy CSV ─> HevyCsvParser ─> ImportWorkouts ─> Postgres (sets as logged)
 | Working set | Everything but warm-ups | `LoggedSet` |
 | Volume | Weight × reps over working sets, in kg | `LoggedSet`, `LiftVolume` |
 | Estimated 1RM | Epley, no estimate above 12 reps, RPE left out on purpose | `OneRepMax` |
-| Trend | Median of the last 3 sessions against the 3 before. Within 2.5% is holding | `Lift` |
-| Next target | Double progression: reps up to the top of the range, then weight. Skips one light day | `NextTarget` |
-| Stuck | Slipping, or holding with no best in 6 sessions | `TrainingLog.advice` |
-| Advice | One thing per stuck lift, the first rule that applies | `LiftAdvice` |
+| Trend | Best of the last 4 sessions against the best of the 4 before. Within 2.5% is holding, and it starts anew after a break of 6 weeks | `Progress` |
+| Next target | A rep more on one set until the best set is at the top of the range, then weight. Skips one light day | `DoubleProgression` |
+| Stuck | 3 sessions in a row no better than before at that weight, in best set and total reps. Then the next target is heavier too | `DoubleProgression` |
+| Tip | A target that asks for more than the usual rep, or sets that next week's plan moves | `Improve.tsx` in the web app |
 | Spare reps | A set at RPE 10 had a rep left if a later set at that weight or more had as many reps | `SpareReps` |
-| Sets per muscle | Main muscle counts 1, assisting ones ½. 10–20 a week is the target | `WeekReport`, `MuscleGroup` |
-| Routine | A name used 3 times. Default Hevy names are matched by their exercises | `Routines` |
+| Sets per muscle | Main muscle counts 1, assisting ones ½. 10–20 a week is the target | `MuscleSets`, `MuscleGroup` |
+| Routine | A name used 3 times. Default Hevy names are matched by their exercises | `RoutineFinder` |
 | Photos due | A week after the last ones, or the photo day closest to that. No reminder before the first | `PhotoDiary` |
 | Weight due | Every day without a weigh-in. No reminder before the first | `WeightDue` in the web app |
 | Next week | Usual days, routines in turn, a few sets moved to muscles that get too few | `WeekPlanner` |
 
 - "Recent" counts back from the last workout in the log, not from today. Old exports have to work as well.
-- Muscle groups are a guess from the exercise name (`MuscleGuess`), as Hevy doesn't export them. People can correct them.
+- Muscle groups are a guess from the exercise name, as Hevy doesn't export them. `MuscleGuess` looks them up in `muscles.csv`,
+  where the first line that fits wins. A guess isn't stored, so a better table applies to all history. People can correct them.
 - Volume can't be compared between exercises, and more is not always better. It gets no good or bad colour.
 - Nullable numbers mean "can't tell". Show that or leave it out, never turn it into 0.
 
@@ -88,8 +114,9 @@ Don't bring these back or undo them without asking:
 
 - **No connection to the Hevy API for now.** They change their routines in Hevy by hand, once a week. So everything to change is
   on the Routines page, and a routine stays the same all week.
-- **Tips come from the numbers of that lift.** Rejected as no help: "do it earlier in the workout" (something has to come
-  later) and "leave a rep in the tank".
+- **Tips come from the numbers of that lift**, and say what to lift: a weight, reps or sets. Rejected as no help: "do it earlier in
+  the workout" (something has to come later) and "leave a rep in the tank". Others that are gone, and why, are in
+  [docs/research.md](docs/research.md).
 - **Show raw volume** wherever a lift or routine shows up, next to what it was before.
 - **Weeks are picked in a calendar**, not on a timeline. Navigation goes from week to workout to exercise.
 - **A workout shows one exercise at a time**, starting with the whole workout.
@@ -102,8 +129,7 @@ Don't bring these back or undo them without asking:
 - **The colours are Volt or Plates**, as people choose in the account menu. Blue, green and violet tints of one dark design were
   rejected as not daring.
 
-Still open: whether to optimise for size or strength (the app doesn't know the goal), and whether the "Do weekly, or ignore the
-trend" tip is useful.
+Still open: whether to optimise for size or strength, as the app doesn't know the goal.
 
 ## How to work here
 
@@ -137,9 +163,11 @@ npm --prefix web run typecheck
 Check whether `make dev` is already running before starting it, as the ports are fixed. It picks up changes to Java and to the
 contract by itself, in about ten seconds. When something doesn't show up, look in `logs/reload.log` for a compile error.
 
-Tests have their own shorthand: `Training` writes down sets and sessions for domain tests, `GymApiTest` goes through the whole api
+Tests have their own shorthand: `Shorthand` writes down sets, sessions and whole logs, `GymApiTest` goes through the whole api
 as a new user each time, and `renderPage` with `web/src/test/fixtures.ts` renders a page against a fake server that fails on
-requests it doesn't know. Most of a page is behind a tile, so a test picks that tile first.
+requests it doesn't know. `renderApp` opens the whole app at an address, for what has to do with the menu or a friend. Most of a
+page is behind a tile, so a test picks that tile first. `stories.test.tsx` draws every story once. A chart draws nothing in jsdom
+until `pretendSize` gives it a size.
 
 ### Looking at it in a browser
 
@@ -172,7 +200,8 @@ Playwright is not a dependency, so install it outside the repository (`npm i pla
 - **Going back to a branch without the newest migration is fine.** Flyway warns that the database is ahead and starts anyway.
 - **After saving something**, invalidate the queries. Nearly everything depends on the whole log, and data counts as fresh for five
   minutes. Photos are the exception: they are kept until they change, so invalidate only the one that did.
-- **Never commit** `.env` or an export. `*.csv` is ignored because it is someone's personal training data. `GymApiTest` has a
-  few made-up rows in the same format.
+- **A new parameter in an address** has to be in the `validateSearch` of its page in `router.tsx`, or it is dropped.
+- **Never commit** `.env` or an export. `*.csv` is ignored because it is someone's personal training data, except for
+  `muscles.csv`. `GymApiTest` has a few made-up rows in the same format.
 
 Keep this file true: when a rule, decision or command here changes, change it here in the same commit.

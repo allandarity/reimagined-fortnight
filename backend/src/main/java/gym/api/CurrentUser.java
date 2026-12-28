@@ -1,6 +1,6 @@
 package gym.api;
 
-import gym.domain.UserId;
+import gym.shared.UserId;
 import java.util.UUID;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;

@@ -1,14 +1,19 @@
 package gym.api;
 
+import static gym.api.Dtos.rounded;
+
 import gym.api.generated.PhotosApi;
 import gym.api.generated.model.PhotoDayDto;
 import gym.api.generated.model.PhotoDiaryDto;
 import gym.api.generated.model.PhotoSizeDto;
 import gym.api.generated.model.PoseDto;
-import gym.application.KeepPhotos;
-import gym.domain.PhotoStore.Images;
-import gym.domain.Pose;
-import gym.domain.ProgressPhoto;
+import gym.api.generated.model.ProgressPhotoDto;
+import gym.api.generated.model.WeekdayDto;
+import gym.photos.KeepPhotos;
+import gym.photos.KeepPhotos.Images;
+import gym.photos.PhotoDiary;
+import gym.photos.Pose;
+import gym.photos.ProgressPhoto;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.DayOfWeek;
@@ -33,7 +38,7 @@ class PhotosController implements PhotosApi {
 
     @Override
     public ResponseEntity<PhotoDiaryDto> getPhotos() {
-        return ResponseEntity.ok(Dtos.photoDiary(photos.diaryOf(user.id())));
+        return ResponseEntity.ok(diary(photos.diaryOf(user.id())));
     }
 
     @Override
@@ -63,6 +68,13 @@ class PhotosController implements PhotosApi {
     public ResponseEntity<Void> setPhotoDay(PhotoDayDto photoDay) {
         photos.setDay(user.id(), photoDay.getDay() == null ? null : DayOfWeek.valueOf(photoDay.getDay().getValue()));
         return ResponseEntity.noContent().build();
+    }
+
+    private static PhotoDiaryDto diary(PhotoDiary diary) {
+        return new PhotoDiaryDto(diary.entries().stream().map(entry -> new ProgressPhotoDto(entry.photo().takenOn(),
+                PoseDto.fromValue(entry.photo().pose().name())).weightKg(rounded(entry.weightKg()))
+                .weekWeightKg(rounded(entry.weekWeightKg()))).toList()).dueOn(diary.dueOn())
+                .photoDay(diary.photoDay() == null ? null : WeekdayDto.valueOf(diary.photoDay().name()));
     }
 
     private static ProgressPhoto photo(LocalDate date, PoseDto pose) {

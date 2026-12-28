@@ -112,3 +112,10 @@ it('saves photos together with the weight of that day', async () => {
   expect(requests).toEqual(expect.arrayContaining([`PUT /body-weights/${today}`, `PUT /photos/${today}/SIDE`]))
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
+
+it('compares from the older photo to the newer one, whichever side they are on', async () => {
+  renderPage(<Page start={{ from: '2026-12-16', to: '2026-12-02' }} />, server)
+  expect(await screen.findByRole('heading', { name: '2 weeks apart' })).toBeInTheDocument()
+  const facts = screen.getByRole('table', { name: 'What you weighed and did' })
+  expect(within(facts).getByRole('row', { name: /Weight that day/ })).toHaveTextContent('82.1 kg83.5 kg-1.4 kg')
+})

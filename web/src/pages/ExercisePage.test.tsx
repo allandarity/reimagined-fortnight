@@ -30,10 +30,13 @@ const detail: ExerciseDetail = {
   records: [],
 }
 const page = <ExercisePage id={squat.id} range="6m" onRange={() => {}} />
-const server = {
-  [`GET /exercises/${squat.id}`]: () => detail,
-  'GET /body-weight': () => ({ entries: [] }),
-}
+const server = { [`GET /exercises/${squat.id}`]: () => detail }
+
+it('says how long ago the best was, with the year', async () => {
+  const status = { ...lifts[1]!, bestE1rmKg: 140, bestE1rmDate: '2025-11-03', sessionsSinceBest: 23 }
+  renderPage(page, { [`GET /exercises/${squat.id}`]: () => ({ ...detail, status }) })
+  expect(await screen.findByRole('tab', { name: /^Estimated 1RM/ })).toHaveTextContent('best 140 kg on 3 Nov 2025, 23 sessions ago')
+})
 
 it('compares the volume of each session with the one before', async () => {
   renderPage(page, server)
@@ -51,6 +54,15 @@ it('adds sessions up per week', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Per week' }))
   expect(screen.getByRole('heading', { name: 'Volume per week' })).toBeVisible()
   expect(screen.getByText('Mean 1,600 kg')).toBeVisible()
+})
+
+it('shows both times on a day it was done twice', async () => {
+  const twice = [session('15', 1000, [all]), { ...session('15', 800, [{ ...all, reps: 8 }]), workoutId: 'evening' }]
+  renderPage(page, { [`GET /exercises/${squat.id}`]: () => ({ ...detail, sessions: twice }) })
+  await userEvent.click(await screen.findByRole('tab', { name: /^Sessions/ }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Calendar' }))
+  const day = screen.getByRole('link', { name: /^Tue, 15 Dec 2026: 100\skg\s×\s10 and 100\skg\s×\s8$/ })
+  expect(day).toHaveAttribute('href', `/workouts/${twice[0]!.workoutId}?exercise=${squat.id}`)
 })
 
 it('says which sets at RPE 10 had more in them', async () => {

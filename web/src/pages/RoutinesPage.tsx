@@ -1,21 +1,20 @@
-import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
-import { getNextWeekOptions, listRoutinesOptions } from '../api/generated/@tanstack/react-query.gen'
 import { buttonLook } from '../components/ui/Button'
 import { Browse } from '../components/ui/Cockpit'
 import { EmptyState } from '../components/ui/Notice'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
-import { NextWeek } from '../features/NextWeek'
-import { inTurn, NEXT_WEEK, RoutineList, RoutinePanel } from '../features/Routines'
+import { NextWeek, useNextWeek } from '../features/NextWeek'
+import { inTurn, NEXT_WEEK, RoutineList, RoutinePanel, useRoutines } from '../features/Routines'
 import { usePerson } from '../lib/person'
 import { useView } from '../lib/view'
 
 export function RoutinesPage() {
   const person = usePerson()
-  const routines = useQuery(listRoutinesOptions({ query: { person } }))
-  const plan = useQuery(getNextWeekOptions({ query: { person } })).data
+  const routines = useRoutines()
+  const nextWeek = useNextWeek()
+  const plan = nextWeek.data
   const [view, pick] = useView()
   const create = !person && (
     <Link to="/routines/new" className={buttonLook()}>
@@ -30,7 +29,7 @@ export function RoutinesPage() {
         note="Learned from the names of your workouts. Workouts without a name of their own are matched by their exercises."
         actions={create}
       />
-      <QueryView query={routines}>
+      <QueryView query={routines} waitFor={[nextWeek]}>
         {({ routines: all, nextId }) => {
           const current = inTurn(all.filter((routine) => routine.current), nextId)
           const earlier = all.filter((routine) => !routine.current)

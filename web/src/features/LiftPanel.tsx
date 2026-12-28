@@ -9,7 +9,6 @@ import { type Range, ranges } from '../lib/dates'
 import { muscleName } from '../lib/format'
 import { usePerson } from '../lib/person'
 import { SettingsButton } from './ExerciseSettings'
-import { Improve, liftTip } from './Improve'
 import { LiftNumbers } from './LiftNumbers'
 import { NextTargetLine } from './NextTargetLine'
 
@@ -41,15 +40,7 @@ export function LiftPanel({ lift, range, onRange }: Props) {
           </>
         }
       />
-      {(nextTarget || lift.advice) && (
-        // As high as each other, whichever has more to say
-        <div className="@container">
-          <div className="flex flex-col gap-4 @lg:flex-row @lg:*:flex-1">
-            {nextTarget && <NextTargetLine target={nextTarget} />}
-            {lift.advice && <Improve tips={liftTip(lift)} />}
-          </div>
-        </div>
-      )}
+      {nextTarget && <NextTargetLine target={nextTarget} />}
       <QueryView query={detail}>{(all) => <LiftNumbers detail={all} range={range} />}</QueryView>
     </>
   )

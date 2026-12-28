@@ -5,9 +5,9 @@ import gym.api.generated.model.LiftStatusDto;
 import gym.api.generated.model.MuscleHistoryDto;
 import gym.api.generated.model.WeekReportDto;
 import gym.api.generated.model.WeekTotalsDto;
-import gym.application.ReviewTraining;
-import gym.domain.TrainingLog;
-import gym.domain.Week;
+import gym.shared.Week;
+import gym.training.ReviewTraining;
+import gym.training.Training;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -27,28 +27,27 @@ class ProgressController implements ProgressApi {
 
     @Override
     public ResponseEntity<WeekReportDto> getWeek(UUID person, LocalDate start) {
-        TrainingLog log = log(person);
-        Week week = start != null ? Week.of(start) : log.lastWeek().orElseGet(() -> Week.of(LocalDate.now()));
-        return ResponseEntity.ok(Dtos.weekReport(log.week(week)));
+        Training theirs = training.of(user.id(), person);
+        Week week = start != null ? Week.of(start)
+                : theirs.log().lastWeek().orElseGet(() -> Week.of(LocalDate.now()));
+        return ResponseEntity.ok(WeekDtos.weekReport(theirs.weeks().report(week)));
     }
 
     @Override
     public ResponseEntity<List<WeekTotalsDto>> listWeeks(UUID person, Integer weeks) {
-        return ResponseEntity.ok(log(person).recentWeeks(weeks).stream().map(Dtos::weekTotals).toList());
+        return ResponseEntity.ok(training.of(user.id(), person).weeks().last(weeks).stream()
+                .map(WeekDtos::weekTotals).toList());
     }
 
     @Override
     public ResponseEntity<MuscleHistoryDto> getMuscleHistory(UUID person, Integer weeks) {
-        return ResponseEntity.ok(Dtos.muscleHistory(log(person).muscleHistory(weeks)));
+        return ResponseEntity.ok(WeekDtos.muscleHistory(training.of(user.id(), person).muscles().history(weeks)));
     }
 
     @Override
     public ResponseEntity<List<LiftStatusDto>> listLifts(UUID person) {
-        TrainingLog log = log(person);
-        return ResponseEntity.ok(log.currentLifts().stream().map(lift -> Dtos.liftStatus(log, lift)).toList());
-    }
-
-    private TrainingLog log(UUID person) {
-        return training.logOf(user.id(), person);
+        Training theirs = training.of(user.id(), person);
+        return ResponseEntity.ok(theirs.lifts().current().stream().map(lift -> LiftDtos.liftStatus(theirs, lift))
+                .toList());
     }
 }

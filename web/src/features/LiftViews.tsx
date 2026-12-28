@@ -11,7 +11,6 @@ import { Card } from '../components/ui/Card'
 import { Choice } from '../components/ui/Choice'
 import { Table } from '../components/ui/Table'
 import {
-  addsWeight,
   formatDecimal,
   formatEstimate,
   formatPercent,
@@ -19,9 +18,11 @@ import {
   formatVolume,
   formatWhole,
   muscleName,
+  plural,
+  targetHint,
 } from '../lib/format'
 import { sum } from '../lib/stats'
-import { isPlenty, isShort, shortAdvice } from './Improve'
+import { isPlenty, isShort } from './Improve'
 import { LiftLink } from './LiftLink'
 import { VolumeAgainst, VolumeChange } from './VolumeAgainst'
 
@@ -93,7 +94,7 @@ export function MuscleList({
                     {formatDecimal(row.recentSets)} sets
                   </span>
                 ) : (
-                  <span className="shrink-0 text-muted tabular-nums">{lifts.length} lifts</span>
+                  <span className="shrink-0 text-muted tabular-nums">{plural(lifts.length, 'lift')}</span>
                 )}
               </span>
               <TrendBar lifts={lifts} />
@@ -168,7 +169,7 @@ export function LiftList({ groups, history, picked, onLift, onMuscle }: LiftList
                   ) : (
                     <Link to="/exercises/$id" params={{ id: lift.exercise.id }} className={row}>
                       <LiftLine lift={lift} />
-                      {lift.advice && <span>{shortAdvice(lift)}</span>}
+                      {hintFor(lift) && <span>{formatTarget(lift.nextTarget!)}</span>}
                     </Link>
                   )}
                 </li>
@@ -181,22 +182,35 @@ export function LiftList({ groups, history, picked, onLift, onMuscle }: LiftList
   )
 }
 
-const LiftLine = ({ lift: { exercise, trend, changePercent, volume, advice } }: { lift: LiftStatus }) => (
-  <>
-    <span className="flex w-full items-baseline justify-between gap-2">
-      <span className="min-w-0 truncate">{exercise.name}</span>
-      <TrendMark trend={trend} changePercent={changePercent} />
-    </span>
-    <span className="flex w-full justify-between gap-2 text-xs text-muted tabular-nums">
-      <span>
-        {formatVolume(volume.recentKg)} a week
-        {volume.beforeKg != null && ', '}
-        <VolumeChange now={volume.recentKg} before={volume.beforeKg} />
+const hintFor = ({ nextTarget }: LiftStatus) => nextTarget && targetHint(nextTarget.reason)
+
+const LiftLine = ({ lift }: { lift: LiftStatus }) => {
+  const { exercise, trend, changePercent, volume } = lift
+  return (
+    <>
+      <span className="flex w-full items-baseline justify-between gap-2">
+        <span className="min-w-0 truncate">{exercise.name}</span>
+        <TrendMark trend={trend} changePercent={changePercent} />
       </span>
-      {advice && <span className="font-semibold text-ink">Stuck</span>}
-    </span>
-  </>
-)
+      <span className="flex w-full justify-between gap-2 text-xs text-muted tabular-nums">
+        <span>
+          {formatVolume(volume.recentKg)} a week
+          {volume.beforeKg != null && ', '}
+          <VolumeChange now={volume.recentKg} before={volume.beforeKg} />
+        </span>
+        {hintFor(lift) && <span className="shrink-0 font-semibold text-ink">{hintFor(lift)}</span>}
+      </span>
+    </>
+  )
+}
+
+const Next = ({ lift }: { lift: LiftStatus }) =>
+  lift.nextTarget && (
+    <>
+      <strong className="font-semibold">{formatTarget(lift.nextTarget)}</strong>
+      {hintFor(lift) && <span className="block text-muted">{hintFor(lift)}</span>}
+    </>
+  )
 
 /** Where to look first: every muscle with its sets, its lifts and its volume. */
 export function MuscleTable({ groups, history, onPick }: { groups: Group[]; history: MuscleHistory; onPick: (muscle: MuscleGroup) => void }) {
@@ -306,8 +320,10 @@ export function MuscleCard({ group: { muscle, lifts, row }, history }: { group: 
                 <LiftLink exercise={lift.exercise} className="font-medium" />
                 <span className="block sm:hidden">
                   <TrendBadge trend={lift.trend} changePercent={lift.changePercent} />
+                  <span className="block">
+                    <Next lift={lift} />
+                  </span>
                 </span>
-                {lift.advice && <span className="block text-muted">{shortAdvice(lift)}</span>}
               </span>
             ),
           },
@@ -330,17 +346,7 @@ export function MuscleCard({ group: { muscle, lifts, row }, history }: { group: 
             cell: ({ volume }) => <VolumeAgainst now={volume.recentKg} before={volume.beforeKg} />,
           },
           { header: 'Sets a week', numeric: true, wide: true, cell: ({ volume }) => formatDecimal(volume.recentSets) },
-          {
-            header: 'Next',
-            wide: true,
-            cell: ({ nextTarget }) =>
-              nextTarget && (
-                <>
-                  <strong className="font-semibold">{formatTarget(nextTarget)}</strong>
-                  {addsWeight(nextTarget.reason) && <span className="block text-muted">more weight</span>}
-                </>
-              ),
-          },
+          { header: 'Next time', wide: true, cell: (lift) => <Next lift={lift} /> },
         ]}
       />
     </Card>
@@ -372,7 +378,7 @@ interface MapView {
 const maps: Record<Measure, MapView> = {
   volume: {
     of: ({ volume }) => volume.changePercent ?? null,
-    note: 'Right is getting stronger, up is more volume than in the four weeks before. Weaker with less volume: do more again. Weaker with more volume: do less for a while.',
+    note: 'Right is getting stronger, up is more volume than in the four weeks before. The ones on the left need you most.',
     header: 'Volume',
     scale: () => percentScale(MOST_VOLUME_CHANGE),
     corners: {
@@ -458,7 +464,7 @@ export function LiftsOnAMap({ lifts }: { lifts: LiftStatus[] }) {
                 ),
               },
               ...(measure === 'best' ? [{ label: 'of your best', value: format(y) }] : []),
-              ...(lift.advice ? [{ label: '', value: shortAdvice(lift) }] : []),
+              ...(lift.nextTarget ? [{ label: 'next time', value: formatTarget(lift.nextTarget) }] : []),
             ],
           }))}
         />

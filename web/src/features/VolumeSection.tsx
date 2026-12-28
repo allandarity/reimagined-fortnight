@@ -80,12 +80,12 @@ function VolumeChart({ detail, sessions }: { detail: ExerciseDetail; sessions: E
           before: before?.volumeKg,
           sets: formatSets(session.sets.filter((set) => set.type !== 'WARMUP')),
         }))
-      : trainedWeeks(sessions).map((week, index, weeks) => ({
+      : trainedWeeks(detail.sessions, sessions).map((week) => ({
           key: week.start,
           day: week.start,
           title: `Week of ${formatShortDay(week.start)}`,
           volume: week.volumeKg,
-          before: weeks[index - 1]?.volumeKg,
+          before: week.beforeKg,
           sets: String(week.sets),
         }))
   const average = mean(rows.map((row) => row.volume))

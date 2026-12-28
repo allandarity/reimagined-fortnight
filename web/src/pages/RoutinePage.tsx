@@ -18,15 +18,15 @@ import { Crumbs } from '../components/ui/Crumbs'
 import { ErrorNotice } from '../components/ui/Notice'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
-import { Improve, liftTips, useImprovements } from '../features/Improve'
+import { Improve, liftTips, useLifts } from '../features/Improve'
 import { LiftLink } from '../features/LiftLink'
 import { PlanRows } from '../features/PlanRows'
 import { RoutineEditor } from '../features/RoutineEditor'
 import { VolumeChange } from '../features/VolumeAgainst'
-import { beaten } from '../features/WhatWorks'
+import { formatBeaten } from '../features/WhatWorks'
 import { WorkoutChart, type WorkoutMeasure, workoutShape } from '../features/WorkoutHistory'
 import { formatDay, formatShortDay } from '../lib/dates'
-import { formatDuration, formatVolume, formatWhole } from '../lib/format'
+import { formatDuration, formatVolume, formatWhole, plural } from '../lib/format'
 import { usePerson } from '../lib/person'
 import { mean, sum } from '../lib/stats'
 
@@ -35,7 +35,12 @@ const HISTORY = 26
 
 export function RoutinePage({ id, onGone }: { id: string; onGone: () => void }) {
   const routine = useQuery(getRoutineOptions({ path: { id }, query: { person: usePerson() } }))
-  return <QueryView query={routine}>{(detail) => <Routine detail={detail} onGone={onGone} />}</QueryView>
+  const lifts = useLifts()
+  return (
+    <QueryView query={routine} waitFor={[lifts]}>
+      {(detail) => <Routine detail={detail} onGone={onGone} />}
+    </QueryView>
+  )
 }
 
 function Routine({ detail, onGone }: { detail: RoutineDetail; onGone: () => void }) {
@@ -45,7 +50,7 @@ function Routine({ detail, onGone }: { detail: RoutineDetail; onGone: () => void
   const { routine } = detail
   const recent = detail.workouts.slice(-RECENT)
   const planned = new Set(routine.exercises.map(({ exercise }) => exercise.id))
-  const { lifts } = useImprovements()
+  const lifts = useLifts().data
   const save = useMutation({
     ...updateRoutineMutation(),
     onSuccess: async () => {
@@ -110,8 +115,8 @@ function Routine({ detail, onGone }: { detail: RoutineDetail; onGone: () => void
               {
                 key: 'plan',
                 label: 'The plan',
-                value: `${routine.exercises.length} exercises`,
-                context: `${sum(routine.exercises.map(({ sets }) => sets))} sets`,
+                value: plural(routine.exercises.length, 'exercise'),
+                context: plural(sum(routine.exercises.map(({ sets }) => sets)), 'set'),
                 content: (
                   <Card title="The plan" help="Targets build on the last time you did each exercise, in any workout.">
                     <PlanRows label="The plan" exercises={routine.exercises} />
@@ -142,12 +147,13 @@ function results(detail: RoutineDetail, recent: RoutineDetail['workouts']): Tile
   const average = (of: (workout: RoutineDetail['workouts'][number]) => number) => mean(recent.map(of))
   const shape = (measure: WorkoutMeasure) => <MiniBars values={workoutShape(history, measure)} />
   const last = recent.at(-1)!
+  const times = recent.length === 1 ? 'the one time' : `the last ${recent.length} times`
   return [
     {
       key: 'lifts',
       label: 'Lifts up on last time',
-      value: `${formatWhole(beaten(recent) ?? 0)}%`,
-      context: `the last ${recent.length} times`,
+      value: formatBeaten(recent),
+      context: times,
       shape: shape('lifts'),
       content: <WorkoutChart measure="lifts" workouts={history} />,
     },
@@ -167,7 +173,7 @@ function results(detail: RoutineDetail, recent: RoutineDetail['workouts']): Tile
       key: 'sets',
       label: 'Working sets',
       value: formatWhole(average((each) => each.workingSets)),
-      context: `the last ${recent.length} times`,
+      context: times,
       shape: shape('sets'),
       content: <WorkoutChart measure="sets" workouts={history} />,
     },
@@ -175,15 +181,15 @@ function results(detail: RoutineDetail, recent: RoutineDetail['workouts']): Tile
       key: 'time',
       label: 'Duration',
       value: formatDuration(Math.round(average((each) => each.minutes))),
-      context: `the last ${recent.length} times`,
+      context: times,
       shape: shape('time'),
       content: <WorkoutChart measure="time" workouts={history} />,
     },
     {
       key: 'done',
       label: 'How often',
-      value: routine.daysBetween == null ? '–' : `Every ${routine.daysBetween} days`,
-      context: routine.lastDone && `last on ${formatShortDay(routine.lastDone)}`,
+      value: routine.daysBetween == null ? '–' : routine.daysBetween === 1 ? 'Every day' : `Every ${routine.daysBetween} days`,
+      context: routine.lastDone && `last on ${formatDay(routine.lastDone)}`,
       content: (
         <>
           <Attendance detail={detail} />
@@ -202,15 +208,21 @@ const measures = [
 ] as const
 type Measure = (typeof measures)[number]['value']
 
-/** Volumes differ too much between exercises for one scale, so each row is shaded against its own best. */
-function shade(row: RoutineDetail['attendance'][number], index: number, measure: Measure) {
-  if (measure === 'sets') return row.sets[index]!
-  const share = row.volumesKg[index]! / Math.max(...row.volumesKg)
-  return share >= 0.95 ? 4 : share >= 0.8 ? 3 : 2
+/** One time of one exercise, and how dark it is from 2 to 4. Undefined when it was left out. */
+function cellOf(row: RoutineDetail['attendance'][number], index: number, measure: Measure) {
+  const sets = row.sets[index]!
+  if (sets === 0) return undefined
+  if (measure === 'sets') return { text: formatWhole(sets), shade: sets }
+  const volume = row.volumesKg[index]!
+  // Without weight there is no volume, but it was done
+  if (volume === 0) return { text: plural(sets, 'set'), shade: 2 }
+  // Volumes differ too much between exercises for one scale, so each row is shaded against its own best
+  const share = volume / Math.max(...row.volumesKg)
+  return { text: formatWhole(volume), shade: share >= 0.95 ? 4 : share >= 0.8 ? 3 : 2 }
 }
 
-const fill = (sets: number) => (sets >= 4 ? 'var(--sets-4)' : sets === 3 ? 'var(--sets-3)' : 'var(--sets-2)')
-const ink = (sets: number) => (sets >= 3 ? 'var(--on-sets-dark)' : '#0b0b0b')
+const fill = (shade: number) => (shade >= 4 ? 'var(--sets-4)' : shade === 3 ? 'var(--sets-3)' : 'var(--sets-2)')
+const ink = (shade: number) => (shade >= 3 ? 'var(--on-sets-dark)' : '#0b0b0b')
 
 const showLatest = (scroller: HTMLElement | null) => scroller?.scrollTo?.({ left: scroller.scrollWidth })
 
@@ -253,20 +265,19 @@ function Attendance({ detail }: { detail: RoutineDetail }) {
                 >
                   <LiftLink exercise={row.exercise} />
                 </th>
-                {(measure === 'volume' ? row.volumesKg : row.sets).map((value, index) => (
-                  <td key={index} title={formatDay(workouts[index]!.startedAt)} className="p-0.5">
-                    <span
-                      className={`flex h-7 items-center justify-center rounded-xs px-1.5 tabular-nums ${value ? '' : 'bg-well'}`}
-                      style={
-                        value
-                          ? { background: fill(shade(row, index, measure)), color: ink(shade(row, index, measure)) }
-                          : undefined
-                      }
-                    >
-                      {value ? formatWhole(value) : <span className="sr-only">none</span>}
-                    </span>
-                  </td>
-                ))}
+                {workouts.map((workout, index) => {
+                  const cell = cellOf(row, index, measure)
+                  return (
+                    <td key={workout.id} title={formatDay(workout.startedAt)} className="p-0.5">
+                      <span
+                        className={`flex h-7 items-center justify-center rounded-xs px-1.5 whitespace-nowrap tabular-nums ${cell ? '' : 'bg-well'}`}
+                        style={cell && { background: fill(cell.shade), color: ink(cell.shade) }}
+                      >
+                        {cell ? cell.text : <span className="sr-only">none</span>}
+                      </span>
+                    </td>
+                  )
+                })}
               </tr>
             ))}
           </tbody>

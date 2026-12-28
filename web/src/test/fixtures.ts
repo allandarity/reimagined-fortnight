@@ -110,6 +110,8 @@ export const lifts: LiftStatus[] = [
     sessionsSinceBest: 20,
     recent: [70, 72, 71],
     volume,
+    allOutTested: 5,
+    allOutSpare: 1,
     nextTarget: {
       reason: 'BUILD_REPS',
       weightKg: 50,
@@ -119,6 +121,7 @@ export const lifts: LiftStatus[] = [
       basedOn: '2026-12-16',
       skippedLightDay: false,
       lastSets: [set(50, 8)],
+      repsSoFar: [7, 8],
     },
   },
   {
@@ -133,15 +136,18 @@ export const lifts: LiftStatus[] = [
     sessionsSinceBest: 0,
     recent: [140, 145, 157],
     volume,
+    allOutTested: 6,
+    allOutSpare: 4,
     nextTarget: {
       reason: 'TOP_OF_RANGE',
       weightKg: 102.5,
-      reps: [8, 8],
+      reps: [11, 11],
       repRange: { min: 8, max: 12 },
       customRange: false,
       basedOn: '2026-12-16',
       skippedLightDay: false,
       lastSets: [set(100, 12), set(100, 12)],
+      repsSoFar: [11, 12],
     },
   },
 ]
@@ -194,7 +200,9 @@ export const routines: RoutineOverview = {
 
 export const stuckPress: LiftStatus = {
   ...lifts[0]!,
-  advice: { action: 'PUSH_FIRST_SET', daysBetween: 4, allOutTested: 5, allOutSpare: 3, muscleSets: 12, otherReps: { min: 5, max: 8 } },
+  trend: 'SLIPPING',
+  changePercent: -3.1,
+  nextTarget: { ...lifts[0]!.nextTarget!, reason: 'STUCK', weightKg: 52.5, reps: [7], repsSoFar: [8, 8, 7, 8] },
 }
 
 export const muscleHistory: MuscleHistory = {

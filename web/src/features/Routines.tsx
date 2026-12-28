@@ -1,14 +1,19 @@
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { CalendarDays } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Routine, WeekPlan } from '../api/generated'
+import { listRoutinesOptions } from '../api/generated/@tanstack/react-query.gen'
 import { MiniBars } from '../components/charts/MiniBars'
 import { Card } from '../components/ui/Card'
 import { formatDay, formatShortDay, formatWeek, formatWeekday } from '../lib/dates'
-import { formatVolume } from '../lib/format'
+import { formatVolume, plural } from '../lib/format'
+import { usePerson } from '../lib/person'
 import { mean } from '../lib/stats'
 import { PlanRows } from './PlanRows'
 import { VolumeChange } from './VolumeAgainst'
+
+export const useRoutines = () => useQuery(listRoutinesOptions({ query: { person: usePerson() } }))
 
 /** The one whose turn it is first, then the one done longest ago. */
 export const inTurn = (routines: Routine[], nextId?: string | null) =>
@@ -88,7 +93,7 @@ export function RoutinePanel({ routine, nextId, plan }: { routine: Routine; next
       }
       help="What to improve is worked in. Update all of them in Hevy in one go: each target builds on the last time you did the exercise, for your heaviest sets."
       note={[
-        routine.lastDone ? `${routine.sessions} times, last on ${formatShortDay(routine.lastDone)}` : 'Not done yet',
+        routine.lastDone ? `${plural(routine.sessions, 'time')}, last on ${formatDay(routine.lastDone)}` : 'Not done yet',
         turns.length > 0 && `next week on ${turns.map(({ date }) => formatWeekday(date).split(',')[0]).join(' and ')}`,
         routine.saved && 'your own plan',
       ]

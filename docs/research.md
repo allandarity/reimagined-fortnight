@@ -1,7 +1,7 @@
 # How to show gym data so that it leads to progress
 
 What the research says about feedback, strength estimates and training volume, and what this app does with it. The rules
-themselves are in `backend/src/main/java/gym/domain`.
+themselves are in `backend/src/main/java/gym`, by topic.
 
 ## In short
 
@@ -9,11 +9,11 @@ themselves are in `backend/src/main/java/gym/domain`.
 | --- | --- | --- |
 | Was this week better than last time? | One number (12 of 28 lifts), then a bar per lift | Week |
 | What do I do next session? | A weight and reps per lift, those ready for more weight first | Week, Routines, after an upload |
-| Is this lift going anywhere? | Dots per session with a median line, and one word: climbing, holding, slipping | Exercises |
+| Is this lift going anywhere? | Dots per session with a line through the best of the last four, and one word: climbing, holding, slipping | Exercises |
 | Am I doing enough for each muscle? | A spider web of sets per muscle with the 10–20 band, then week by week for one muscle | Muscles, Week |
-| Why is this lift stuck? | One thing to try, with the number it is based on | Exercises, Routines, and wherever the lift shows up |
+| What do I do about a lift that is stuck? | More weight for fewer reps, or a rep more on the set that has room for it | Exercises, Routines, and wherever the lift shows up |
 | What should next week look like? | The usual routines on the usual days, with sets moved to where they are needed | Routines |
-| Which workouts go well? | Share of lifts that beat last time, per routine | Workouts |
+| Which workouts go well? | Share of lifts that beat last time, per routine, and the lifts that hold it back | Workouts |
 | At which reps do I have room? | Heaviest weight for 1–12 reps, last 90 days against all time | Exercise |
 | Did I do better than last time, set by set? | This time next to the time before, per set | Workout |
 | How much did I lift, and what changed? | Volume against the time before and the four weeks before, split into sets, reps and weight | Exercises, Routines, Workout, Week |
@@ -39,12 +39,35 @@ Progress comes from doing slightly more over time. Adding reps and adding weight
 similar muscle and strength over eight weeks either way ([Plotkin et al. 2022][plotkin]). The American College of Sports
 Medicine advises adding 2–10% once someone can do one or two reps more than planned ([ACSM 2009][acsm]).
 
-That is double progression, which is what the next target does:
+That is double progression, which is what the next target does. The first of these that applies:
 
-1. Same weight, one more rep per set, until every set reaches the top of the rep range.
-2. Then the next weight. Preferably one used before, because machines have odd stacks, otherwise about 5% more.
-3. Aim for as many reps at the new weight as match the last estimated 1RM. Going back to the bottom of the range would
-   often be a step down.
+1. **Lighter**, when every set fell more than two reps short of the range.
+2. **Heavier**, as soon as the best set reaches the top of the range, or when it all felt like RPE 7 or less. Preferably a weight
+   used before, because machines have odd stacks, otherwise about 5% more.
+3. **Heavier too when the reps are stuck**: three sessions in a row that were no better than one before them at that weight, in the
+   best set and in total.
+4. **The same weight otherwise, with a rep more on one set**: the one that fell furthest behind the set before it, or the first
+   when they all kept up.
+
+At a new weight it asks for the reps that match the last estimated 1RM. Going back to the bottom of the range would often be a step
+down. When they would end up more than two reps under the range, as from 10 to 12.5 kg, it asks for more reps first.
+
+Someone who has been at their heaviest weight ever for ten sessions, also when it was time for more, has probably run out of
+heavier ones. They are asked for more reps as well. For muscle that is as good, down to about 30% of the 1RM and as long as the sets
+are hard ([Lopez et al. 2021][lopez], [Schoenfeld et al. 2021][continuum]). For strength, heavier is better.
+
+This is how it held up against one person's export. Nobody told them what to do, and people go heavier on good days, so it shows
+what goes together and not what causes what:
+
+- **One set at the top is enough.** They went heavier 172 times with the first set at the top, and got the matching reps or more
+  about nine times in ten. Waiting for the other sets had no clear benefit: within five sessions a set beat the best one in both
+  weight and reps after 51% of 91 times they went heavier, and after 41% of 68 times they didn't. That difference can be luck.
+- **One set at a time.** At the same weight, every set went up in 21% of 489 sessions. The set that the target points at went up in
+  54%, the first in 40%. Part of that is because a set that went badly tends to go better next time anyway.
+- **Heavier when stuck is a guess.** There were 20 such spells in the export, and they went heavier only twice. After two sessions
+  without a rep more instead of three there is a bit more to go by: the best of the next four sessions was 7% higher when they went
+  heavier (9 times), level when they stayed (41 times) and 2% lower when they went lighter (12 times). Some of that is the formula,
+  which rates heavy sets a little higher.
 
 The range comes from the last five sessions (3–5, 5–8, 8–12 or 12–20), leaving out drop sets, or is set per exercise. After
 one light day (more than 10% under the usual) the target builds on the session before it. A second one in a row counts as
@@ -57,8 +80,12 @@ the new normal.
 - **No correction for RPE.** People underestimate how many reps they had left by about one ([Halperin et al.
   2022][halperin]). More importantly, a correction makes strength appear to jump on the day someone starts logging RPE.
 - **A trend instead of single days.** In the export this was built with, the estimate changed by 2.5% (median) from one
-  session to the next. So a trend is the median of the last three sessions against the three before, and changes within 2.5%
-  count as holding.
+  session to the next. So a trend is the best of the last four sessions against the best of the four before, and changes within
+  2.5% count as holding.
+- **The best and not the median.** A light day, another gym or more weight for fewer reps says little about strength, and none of
+  them can pull the best down. In the export, the median of three called 23% of 291 new bests holding or slipping, and the best of
+  four 5%. It is steadier too: its word changed in 26% of sessions instead of 35%.
+- **Anew after a break** of more than six weeks, as it is no wonder that a lift went down. It takes six sessions to tell.
 
 ## Volume: count sets per muscle per week
 
@@ -74,25 +101,29 @@ the new normal.
 
 ## What to improve
 
-Every page says what could be better, in the same card. Only what the log can show and research supports.
+Every page says what could be better, in the same card. Only what the log can show, and always something to do:
 
-A lift is stuck when it is slipping, or holding without a best in six sessions. It gets one thing to try, the first that
-applies, because changing everything at once teaches nothing:
+- **A lift** gets its next target when that asks for more than the usual rep: another weight, or a rep that was left. So a tip has a
+  weight and reps, and never says something else than the target. Lifts that slip go first, then those that hold.
+- **A muscle** under 10 sets a week gets what next week's plan changes: which exercise, in which routine, and how many sets.
+- **A routine** gets the lifts that slip or are stuck in it.
+- **Sets at RPE 10** get a mention for the lifts where half or more of them had a rep left. See below.
+- **Missed workouts** get one when three or more of the last eight weeks had fewer than usual.
+- **A friend's** lifts are named when they climb for them, hold or slip for you, and are at least 5 percentage points apart.
+  That is twice what counts as holding, as either of the two can be that far off. The sets a week of both are next to it, as they
+  are the first thing to look at. That they are the reason is not a given.
 
-1. **Train it more often**, when it comes back after 11 days or more. More often a week clearly helps strength ([Pelland et al.
-   2026][pelland]).
-2. **One more rep on the first set**, when half or more of its sets at RPE 10 had a rep left. See below.
-3. **Get the volume back**, when it gets at least 15% less than in the four weeks before.
-4. **Don't add more sets yet**, when it gets at least 15% more and is stuck anyway. That is a judgement, not a finding: strength
-   can take longer than four weeks to follow, and piling on more hides whether it did.
-5. **Add a set**, when its main muscle gets under 10 a week. See above.
-6. **Rest longer**, when the second set has a quarter fewer reps than the first at the same weight. Three minutes keep more reps
-   than one, and gave more strength and growth in trained men ([Schoenfeld et al. 2016][rest], 21 people). For muscle size other
-   studies found less of a difference.
-7. **Other reps for a few weeks**, when effort, rest and volume all look fine. That is a guess, and the page says so.
+There used to be a list of causes for a stuck lift, with one piece of advice for the first that applied. Most of it said what might
+be wrong and not what to lift, and could say something else than the target next to it. Not to bring back:
 
-Two earlier tips are gone. "Do it earlier in the workout" was true for strength but no help, as something has to come last. "Leave
-a rep in the tank" believed the logged RPE, which turned out to be the wrong question.
+- **Rest longer.** Exports don't say how long someone rested. It also matters less than was thought: past 90 seconds there is no
+  clear difference for muscle size ([Singer et al. 2024][rest], 9 studies).
+- **Take an easier week.** The app said so when fewer lifts beat last time. In the export that came from going heavier, and from a
+  day in another gym. A week off in the middle of nine brought no more muscle and less leg strength ([Coleman et al. 2024][deload],
+  39 people).
+- **Hold the volume, train it weekly or ignore the trend, try other reps.** Judgements without numbers behind them.
+- **Do it earlier in the workout.** True for strength, but something has to come last.
+- **Leave a rep in the tank.** That believed the logged RPE, which turned out to be the wrong question.
 
 What it leaves out is on purpose. Rest days, weekday and length of the workout made no clear difference in the export this was
 built with.
@@ -110,6 +141,8 @@ Tested on one person's export:
 - If those tens had something left, the next session should show it. It does: after a first set at RPE 10 that the second set
   matched, the next estimated 1RM was 2.5% higher (median of 150 sessions) and up 67% of the time. After an unmatched ten it was
   level (273 sessions) and up 45% of the time.
+- At the same weight, the first set then got a rep more in 65% of 85 sessions. When the second set had one rep fewer it was 49% of
+  63, and with two or more fewer 29% of 99.
 
 A very long rest can also make a real ten repeatable, and exports don't say how long someone rested. So it is a strong hint and no
 proof.
@@ -131,8 +164,11 @@ workout mostly show which exercises were in it.
 
 **Next week** has the median number of workouts of the last eight weeks, on the days trained most, with the routines in turn. Muscles
 under 10 sets get one set more per exercise, at most two per routine and a tenth in total. Muscles above 20 give some up. A routine
-that comes back within the week is the same each time, so it has to be set up once. Lifts that just got more volume get no more. Forearms,
-lower back, adductors and abductors have no target, as they work along in most exercises.
+that comes back within the week is the same each time, so it has to be set up once. Forearms, lower back,
+adductors and abductors have no target, as they work along in most exercises.
+
+Workouts still to come this week go first, but only as many as there are usual days left for. What doesn't fit any more is what next
+week starts with.
 
 **Body weight** gets a warning when it drops by more than 1% or rises by more than 0.5% a week. The evidence is thin: one small study
 on losing, where the difference was gone a year later ([Garthe et al. 2011][garthe]), and a review on gaining ([Iraki et al.
@@ -206,7 +242,10 @@ None of this comes from research. It is how the owner wants it, or a judgement:
 [pelland]: https://doi.org/10.1007/s40279-025-02344-w
 [schoenfeld]: https://doi.org/10.1080/02640414.2016.1210197
 [remmert]: https://doi.org/10.1007/s40279-026-02590-6
-[rest]: https://pubmed.ncbi.nlm.nih.gov/26605807/
+[lopez]: https://pmc.ncbi.nlm.nih.gov/articles/PMC8126497/
+[continuum]: https://pmc.ncbi.nlm.nih.gov/articles/PMC7927075/
+[rest]: https://pubmed.ncbi.nlm.nih.gov/39205815/
+[deload]: https://pubmed.ncbi.nlm.nih.gov/38274324/
 [garthe]: https://pubmed.ncbi.nlm.nih.gov/21896944/
 [iraki]: https://pubmed.ncbi.nlm.nih.gov/31247944/
 [hackers]: https://www.fourmilab.ch/hackdiet/

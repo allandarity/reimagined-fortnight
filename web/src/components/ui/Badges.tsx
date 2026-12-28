@@ -17,7 +17,7 @@ const trends: Record<Trend, { label: string; icon: ReactNode }> = {
   CLIMBING: { label: 'Climbing', icon: <ArrowUpRight aria-hidden className="size-4 text-accent" /> },
   HOLDING: { label: 'Holding', icon: <ArrowRight aria-hidden className="size-4 text-muted" /> },
   SLIPPING: { label: 'Slipping', icon: <ArrowDownRight aria-hidden className="size-4 text-down" /> },
-  NEW: { label: 'Too new to tell', icon: <Sparkles aria-hidden className="size-4 text-muted" /> },
+  NEW: { label: 'No trend yet', icon: <Sparkles aria-hidden className="size-4 text-muted" /> },
 }
 
 export const trendLabel = (trend: Trend) => trends[trend].label
@@ -36,7 +36,7 @@ export const TrendMark = ({ trend, changePercent }: { trend: Trend; changePercen
   <span className="inline-flex shrink-0 items-center gap-1 self-center tabular-nums">
     {trends[trend].icon}
     <span className="sr-only">{trends[trend].label}</span>
-    {changePercent == null ? <span aria-hidden>new</span> : formatPercent(changePercent)}
+    {changePercent == null ? <span aria-hidden>–</span> : formatPercent(changePercent)}
   </span>
 )
 

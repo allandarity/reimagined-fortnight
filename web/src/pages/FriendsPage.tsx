@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Check, Copy, Link2 } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { errorText } from '../api/errors'
 import type { Friend, Invite } from '../api/generated'
 import {
@@ -22,6 +22,7 @@ import { formatMoment } from '../lib/dates'
 
 export function FriendsPage() {
   const friends = useQuery(listFriendsOptions())
+  const invites = useQuery(listInvitesOptions())
   const [leaving, setLeaving] = useState<Friend>()
   return (
     <>
@@ -29,40 +30,41 @@ export function FriendsPage() {
         title="Friends"
         note="Friends see all of each other's training: every workout with its notes, and body weight. Nobody else sees anything."
       />
-      <QueryView query={friends}>
-        {(all) =>
-          all.length === 0 ? (
-            <p className="text-muted">Nobody yet. Send someone an invite to compare your training.</p>
-          ) : (
-            <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {all.map((friend) => (
-                <li key={friend.id} className="flex">
-                  <Card title={friend.name} note={`Sharing since ${formatMoment(friend.since)}`} className="w-full">
-                    <div className="flex flex-wrap gap-2">
-                      <Link to="/friends/$id" params={{ id: friend.id }} className={buttonLook('primary')}>
-                        Compare
-                      </Link>
-                      <Link to="/" search={{ person: friend.id }} className={buttonLook()}>
-                        See their training
-                      </Link>
-                      <Button onClick={() => setLeaving(friend)}>Stop sharing</Button>
-                    </div>
-                  </Card>
-                </li>
-              ))}
-            </ul>
-          )
-        }
+      <QueryView query={friends} waitFor={[invites]}>
+        {(all) => (
+          <>
+            {all.length === 0 ? (
+              <p className="text-muted">Nobody yet. Send someone an invite to compare your training.</p>
+            ) : (
+              <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {all.map((friend) => (
+                  <li key={friend.id} className="flex">
+                    <Card title={friend.name} note={`Sharing since ${formatMoment(friend.since)}`} className="w-full">
+                      <div className="flex flex-wrap gap-2">
+                        <Link to="/friends/$id" params={{ id: friend.id }} className={buttonLook('primary')}>
+                          Compare
+                        </Link>
+                        <Link to="/" search={{ person: friend.id }} className={buttonLook()}>
+                          See their training
+                        </Link>
+                        <Button onClick={() => setLeaving(friend)}>Stop sharing</Button>
+                      </div>
+                    </Card>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Invites invites={invites.data ?? []} />
+          </>
+        )}
       </QueryView>
-      <Invites />
       {leaving && <StopSharing friend={leaving} onClose={() => setLeaving(undefined)} />}
     </>
   )
 }
 
-function Invites() {
+function Invites({ invites }: { invites: Invite[] }) {
   const queryClient = useQueryClient()
-  const invites = useQuery(listInvitesOptions())
   const refresh = () => queryClient.invalidateQueries({ queryKey: listInvitesOptions().queryKey })
   const create = useMutation({ ...createInviteMutation(), onSuccess: refresh })
   const revoke = useMutation({ ...revokeInviteMutation(), onSettled: refresh })
@@ -79,9 +81,9 @@ function Invites() {
       }
     >
       {error != null && <ErrorNotice>{errorText(error)}</ErrorNotice>}
-      {!!invites.data?.length && (
+      {invites.length > 0 && (
         <ul className="flex flex-col gap-3">
-          {invites.data.map((invite) => (
+          {invites.map((invite) => (
             <li key={invite.token}>
               <InviteLink invite={invite} onRevoke={() => revoke.mutate({ path: { token: invite.token } })} />
             </li>
@@ -94,14 +96,20 @@ function Invites() {
 
 function InviteLink({ invite, onRevoke }: { invite: Invite; onRevoke: () => void }) {
   const [copied, setCopied] = useState(false)
+  const field = useRef<HTMLInputElement>(null)
   const url = `${window.location.origin}/invites/${invite.token}`
   const copy = async () => {
-    await navigator.clipboard.writeText(url)
-    setCopied(true)
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+    } catch {
+      // Browsers can refuse, and don't offer it at all without https. Selected, it can be copied by hand.
+      field.current?.select()
+    }
   }
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Input readOnly aria-label="Invite link" value={url} onFocus={(event) => event.target.select()} className="min-w-0 flex-1 basis-64" />
+      <Input ref={field} readOnly aria-label="Invite link" value={url} onFocus={(event) => event.target.select()} className="min-w-0 flex-1 basis-64" />
       <Button onClick={copy}>
         {copied ? <Check aria-hidden className="size-4" /> : <Copy aria-hidden className="size-4" />}
         {copied ? 'Copied' : 'Copy'}

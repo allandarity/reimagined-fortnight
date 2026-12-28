@@ -11,10 +11,10 @@ interface Props {
   onPick: () => void
 }
 
-/** A month at a time: a day with a workout opens that workout, the row it is in opens the week. */
+/** A month at a time: a day with a workout opens its first one, the row it is in opens the week. */
 export function WorkoutCalendar({ workouts, day, onPick }: Props) {
   const [month, setMonth] = useState(`${day.slice(0, 7)}-01`)
-  const byDay = new Map(workouts.map((workout) => [workout.startedAt.slice(0, 10), workout]))
+  const byDay = Map.groupBy(workouts, (workout) => workout.startedAt.slice(0, 10))
   const first = workouts[0]?.startedAt.slice(0, 7) ?? month.slice(0, 7)
   const last = workouts.at(-1)?.startedAt.slice(0, 7) ?? month.slice(0, 7)
   const monday = weekStart(month)
@@ -67,17 +67,18 @@ export function WorkoutCalendar({ workouts, day, onPick }: Props) {
               <tr key={start} className={selected ? 'bg-well' : ''}>
                 {Array.from({ length: 7 }, (_, index) => {
                   const date = addDays(start, index)
-                  const workout = byDay.get(date)
+                  const trained = byDay.get(date)
+                  const names = trained?.map((workout) => workout.title).join(' and ')
                   const faded = date.slice(0, 7) === month.slice(0, 7) ? '' : 'opacity-40'
                   return (
                     <td key={date} className={`p-0 first:rounded-l-md ${faded}`}>
-                      {workout ? (
+                      {trained ? (
                         <Link
                           to="/workouts/$id"
-                          params={{ id: workout.id }}
+                          params={{ id: trained[0]!.id }}
                           onClick={onPick}
-                          title={workout.title}
-                          aria-label={`${formatDay(date)}, ${workout.title}`}
+                          title={names}
+                          aria-label={`${formatDay(date)}, ${names}`}
                           className="mx-auto flex size-9 items-center justify-center rounded-full bg-accent/15 font-semibold hover:bg-accent/30"
                         >
                           {parseDay(date).getDate()}

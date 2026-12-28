@@ -13,10 +13,23 @@ spring:
       max-file-size: 20MB
       max-request-size: 20MB
   datasource:
+    # Only takes a connection for the first query, so an import doesn't hold one while it reads the file
+    connection-fetch: lazy
     # Rewriting batches makes an import several times faster
     url: ${DB_URL:jdbc:postgresql://localhost:5434/gym}?reWriteBatchedInserts=true
     username: gym
     password: ${GYM_DB_PASSWORD:}
+  jpa:
+    # Flyway makes the tables. This checks at the start that the entities fit them.
+    hibernate:
+      ddl-auto: validate
+    # Use cases load what they need, so nothing asks the database while the answer is written
+    open-in-view: false
+    properties:
+      hibernate:
+        # An import writes thousands of sets
+        jdbc.batch_size: 500
+        order_inserts: true
   security:
     oauth2:
       resourceserver:

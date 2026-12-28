@@ -17,6 +17,7 @@ import { ErrorNotice } from '../components/ui/Notice'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
 import { ExerciseInWorkout } from '../features/ExerciseInWorkout'
+import { useLifts } from '../features/Improve'
 import { WeekStrip, workoutName } from '../features/WeekStrip'
 import { WorkoutOverview } from '../features/WorkoutOverview'
 import { addDays, formatWeek, formatWeekday, weekStart } from '../lib/dates'
@@ -35,12 +36,20 @@ export function WorkoutPage({ id, ...props }: Props) {
     ...getWorkoutOptions({ path: { id }, query: { person: usePerson() } }),
     placeholderData: keepPreviousData,
   })
-  return <QueryView query={workout}>{(review) => <Workout review={review} {...props} />}</QueryView>
+  // For the tips, and for the other workouts of that week
+  const above = [useLifts(), useWorkouts()]
+  return (
+    <QueryView query={workout} waitFor={above}>
+      {(review) => <Workout review={review} {...props} />}
+    </QueryView>
+  )
 }
+
+const useWorkouts = () => useQuery(listWorkoutsOptions({ query: { person: usePerson() } }))
 
 function Workout({ review, exercise, onExercise, onRemoved }: { review: WorkoutReview } & Omit<Props, 'id'>) {
   const person = usePerson()
-  const workouts = useQuery(listWorkoutsOptions({ query: { person } })).data ?? []
+  const workouts = useWorkouts().data ?? []
   const [removing, setRemoving] = useState(false)
   const { summary } = review
   const start = weekStart(summary.startedAt.slice(0, 10))
@@ -70,7 +79,7 @@ function Workout({ review, exercise, onExercise, onRemoved }: { review: WorkoutR
           actions={
             <>
               <Step workout={workouts[index - 1]} label="Workout before" icon={<ChevronLeft aria-hidden className="size-4" />} />
-              <Step workout={workouts[index + 1]} label="Workout after" icon={<ChevronRight aria-hidden className="size-4" />} />
+              <Step workout={index < 0 ? undefined : workouts[index + 1]} label="Workout after" icon={<ChevronRight aria-hidden className="size-4" />} />
               {!person && !summary.routine && (
                 <Link to="/routines/new" search={{ from: summary.id }} className={buttonLook()}>
                   <ListPlus aria-hidden className="size-4" />

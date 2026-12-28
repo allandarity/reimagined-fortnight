@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { LoggedSet } from '../api/generated'
+import type { LoggedSet, NextTarget } from '../api/generated'
 import { addDays, formatWeek, isDay, monthTicks, parseDay, withinRange } from './dates'
-import { formatDuration, formatSet, formatSets, formatWeight } from './format'
+import { explainTarget, formatDuration, formatSet, formatSets, formatWeight } from './format'
 
 const set = (weightKg: number | null, reps: number | null, rest: Partial<LoggedSet> = {}): LoggedSet => ({
   type: 'NORMAL',
@@ -26,6 +26,74 @@ describe('sets', () => {
   it('describes exercises without weight', () => {
     expect(plain(formatSet(set(null, 12)))).toBe('12 reps')
     expect(plain(formatSet(set(null, null, { distanceKm: 2.5, durationSeconds: 905 })))).toBe('2.5 km · 15:05')
+  })
+})
+
+describe('why this target', () => {
+  const target = (reason: NextTarget['reason'], last: number[], weightKg: number, reps: number[], rest: Partial<NextTarget> = {}) =>
+    plain(
+      explainTarget({
+        reason,
+        weightKg,
+        reps,
+        repRange: { min: 8, max: 12 },
+        customRange: false,
+        basedOn: '2026-12-16',
+        skippedLightDay: false,
+        lastSets: last.map((each) => set(60, each)),
+        repsSoFar: [Math.max(...last)],
+        ...rest,
+      }),
+    )
+
+  it('says what more weight is worth, as fewer reps look like a step back', () => {
+    expect(target('TOP_OF_RANGE', [12, 9], 62.5, [11, 8])).toBe(
+      'You got 12 reps at 60 kg, and 12 is the top of your range. 11 reps at 62.5 kg are worth about the same.',
+    )
+    expect(target('FELT_EASY', [10, 10], 62.5, [9, 9])).toBe(
+      'You had three or more reps left at 60 kg. 9 reps at 62.5 kg are worth about the same.',
+    )
+    expect(target('STUCK', [9], 62.5, [8], { repsSoFar: [8, 9, 9, 8, 9, 9] })).toBe(
+      'Your best set at 60 kg went 9, 9, 8, 9, 9 reps. When the reps stop going up, try the weight. 8 reps at 62.5 kg are worth about the same.',
+    )
+  })
+
+  it('says which set the extra rep is for', () => {
+    expect(target('BUILD_REPS', [10], 60, [11])).toBe('One rep more. More weight once you get 12.')
+    expect(target('BUILD_REPS', [10, 9], 60, [11, 9])).toBe('One rep more on set 1. More weight once a set gets 12.')
+    expect(target('BUILD_REPS', [10, 7], 60, [10, 8])).toBe(
+      'One rep more on set 2, which fell furthest behind. More weight once a set gets 12.',
+    )
+  })
+
+  it('holds the first set against the ones after it', () => {
+    expect(target('REP_LEFT', [10, 10], 60, [11, 10])).toBe('Set 2 got as many reps as set 1, so set 1 had one left.')
+    expect(target('REP_LEFT', [10, 9, 10], 60, [11, 9, 10])).toBe('Set 3 got as many reps as set 1, so set 1 had one left.')
+    expect(target('REP_LEFT', [8, 10], 60, [10, 10])).toBe('Set 2 got more reps than set 1, so set 1 had some left.')
+    expect(target('BUILD_REPS', [8, 10], 60, [10, 10])).toBe(
+      'Set 2 got more reps than set 1, so set 1 can do as many. More weight once a set gets 12.',
+    )
+  })
+
+  it('explains why it stays at a weight that looks done', () => {
+    expect(target('BUILD_REPS', [13], 60, [14])).toBe(
+      'One rep more. The next weight is a big step, so go past 12 reps first.',
+    )
+    expect(target('END_OF_STACK', [14], 60, [15], { repsSoFar: Array.from({ length: 11 }, () => 14) })).toBe(
+      'You did 11 sessions at 60 kg and never more. If the machine has no more, go on adding reps: as long as the sets stay hard, that builds as much muscle.',
+    )
+  })
+
+  it('goes lighter when the range is out of reach', () => {
+    expect(target('TOO_HEAVY', [5, 4], 52.5, [9, 8])).toBe(
+      'You got 5 reps at 60 kg, and your range starts at 8. Build up from a weight that gets you there.',
+    )
+  })
+
+  it('says so when it leaves out a light day', () => {
+    expect(target('BUILD_REPS', [10], 60, [11], { skippedLightDay: true })).toBe(
+      'Your last session was a light one, so this builds on 16 Dec. One rep more. More weight once you get 12.',
+    )
   })
 })
 

@@ -1,4 +1,6 @@
-import { createRootRoute, createRoute, createRouter, retainSearchParams } from '@tanstack/react-router'
+import { createRootRoute, createRoute, createRouter, retainSearchParams, type RouterHistory } from '@tanstack/react-router'
+import { Button } from './components/ui/Button'
+import { ErrorNotice } from './components/ui/Notice'
 import { AppLayout } from './features/AppLayout'
 import { isDay, isRange, isWeekCount, type Range, type WeekCount } from './lib/dates'
 import { BodyWeightPage } from './pages/BodyWeightPage'
@@ -92,7 +94,7 @@ const musclesRoute = createRoute({
   component: function Muscles() {
     const navigate = musclesRoute.useNavigate()
     const { weeks = '26' } = musclesRoute.useSearch()
-    return <MusclesPage weeks={weeks} onWeeks={(value) => navigate({ search: { weeks: value }, replace: true })} />
+    return <MusclesPage weeks={weeks} onWeeks={(value) => navigate({ search: (before) => ({ ...before, weeks: value }), replace: true, resetScroll: false })} />
   },
 })
 
@@ -118,7 +120,7 @@ const workoutRoute = createRoute({
       <WorkoutPage
         id={workoutRoute.useParams().id}
         exercise={workoutRoute.useSearch().exercise}
-        onExercise={(exercise) => navigate({ search: { exercise }, resetScroll: false })}
+        onExercise={(exercise) => navigate({ search: (before) => ({ ...before, exercise }), resetScroll: false })}
         onRemoved={() => navigate({ to: '/workouts' })}
       />
     )
@@ -195,7 +197,7 @@ const bodyWeightRoute = createRoute({
   component: function BodyWeight() {
     const navigate = bodyWeightRoute.useNavigate()
     const { range = '3m' } = bodyWeightRoute.useSearch()
-    return <BodyWeightPage range={range} onRange={(value) => navigate({ search: { range: value }, replace: true })} />
+    return <BodyWeightPage range={range} onRange={(value) => navigate({ search: (before) => ({ ...before, range: value }), replace: true, resetScroll: false })} />
   },
 })
 
@@ -222,29 +224,42 @@ const photosRoute = createRoute({
 
 const uploadRoute = createRoute({ getParentRoute: () => rootRoute, path: '/upload', component: UploadPage })
 
-export const router = createRouter({
-  routeTree: rootRoute.addChildren([
-    weekRoute,
-    exercisesRoute,
-    exerciseRoute,
-    musclesRoute,
-    workoutsRoute,
-    workoutRoute,
-    routinesRoute,
-    newRoutineRoute,
-    routineRoute,
-    bodyWeightRoute,
-    photosRoute,
-    friendsRoute,
-    compareRoute,
-    inviteRoute,
-    uploadRoute,
-  ]),
-  scrollRestoration: true,
-})
+const routeTree = rootRoute.addChildren([
+  weekRoute,
+  exercisesRoute,
+  exerciseRoute,
+  musclesRoute,
+  workoutsRoute,
+  workoutRoute,
+  routinesRoute,
+  newRoutineRoute,
+  routineRoute,
+  bodyWeightRoute,
+  photosRoute,
+  friendsRoute,
+  compareRoute,
+  inviteRoute,
+  uploadRoute,
+])
+
+/** @param history the address bar, unless a test brings its own */
+export const createAppRouter = (history?: RouterHistory) =>
+  createRouter({
+    routeTree,
+    history,
+    // Otherwise pages still get what their validateSearch leaves out
+    search: { strict: true },
+    scrollRestoration: true,
+    // Without this, a mistake in one page takes the menu down with it
+    defaultErrorComponent: () => (
+      <ErrorNotice action={<Button onClick={() => window.location.reload()}>Load it again</Button>}>
+        Something went wrong on this page. The other pages still work.
+      </ErrorNotice>
+    ),
+  })
 
 declare module '@tanstack/react-router' {
   interface Register {
-    router: typeof router
+    router: ReturnType<typeof createAppRouter>
   }
 }

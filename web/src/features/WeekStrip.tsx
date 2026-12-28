@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import type { WorkoutSummary } from '../api/generated'
 import { addDays, formatWeekdayName, parseDay, toDay } from '../lib/dates'
+import { plural } from '../lib/format'
 
 interface Props {
   /** The Monday. */
@@ -25,7 +26,7 @@ export function WeekStrip({ start, workouts, current }: Props) {
             </span>
             {trained.length === 0 && (
               <span className="flex-1 min-h-10 rounded-xl bg-card/50 px-3 py-2 text-sm text-muted">
-                {day > today ? <span className="sr-only">Still to come</span> : 'Rest'}
+                {day >= today ? <span className="sr-only">Still to come</span> : 'Rest'}
               </span>
             )}
             <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -38,7 +39,7 @@ export function WeekStrip({ start, workouts, current }: Props) {
                   className="flex flex-1 flex-col rounded-xl bg-card px-3 py-2 text-sm ring-line hover:ring-1 max-md:flex-row max-md:items-baseline max-md:gap-x-3 max-md:py-2 aria-[current=page]:picked"
                 >
                   <span className="min-w-0 truncate font-medium max-md:flex-1">{workoutName(workout)}</span>
-                  <span className="text-muted">{workout.workingSets} sets</span>
+                  <span className="text-muted">{plural(workout.workingSets, 'set')}</span>
                   {workout.liftsCompared > 0 && (
                     <span className="text-muted">
                       {workout.liftsImproved} of {workout.liftsCompared} up

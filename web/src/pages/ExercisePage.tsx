@@ -9,7 +9,6 @@ import { Crumbs } from '../components/ui/Crumbs'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
 import { SettingsButton } from '../features/ExerciseSettings'
-import { Improve, liftTip } from '../features/Improve'
 import { LiftNumbers } from '../features/LiftNumbers'
 import { NextTargetLine } from '../features/NextTargetLine'
 import { type Range, ranges } from '../lib/dates'
@@ -52,14 +51,7 @@ function Lift({ detail, range, onRange }: { detail: ExerciseDetail } & Omit<Prop
           }
         />
       </div>
-      <WithRail
-        rail={
-          <>
-            {status?.nextTarget && <NextTargetLine target={status.nextTarget} />}
-            {status?.advice && <Improve tips={liftTip(status)} />}
-          </>
-        }
-      >
+      <WithRail rail={status?.nextTarget && <NextTargetLine target={status.nextTarget} />}>
         <LiftNumbers detail={detail} range={range} />
       </WithRail>
     </>

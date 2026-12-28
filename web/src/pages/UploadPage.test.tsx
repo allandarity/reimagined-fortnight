@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
 import { squat, workoutReview } from '../test/fixtures'
@@ -33,7 +33,21 @@ it('shows what was added, what was skipped and feedback on the last workout', as
   expect(screen.getByText('Line 7: weight_kg is not a number: heavy')).toBeVisible()
   expect(await screen.findByText('Your last workout, Wed, 16 Dec 2026')).toBeVisible()
   expect(screen.getByText('+2.5% on last time')).toBeVisible()
-  expect(screen.getByText('102.5 kg × 8, 8')).toBeVisible()
+  expect(screen.getByText('102.5 kg × 11, 11')).toBeVisible()
+})
+
+it('takes a file that is dropped on it, and lists earlier ones', async () => {
+  const { requests } = renderPage(<UploadPage />, {
+    'GET /imports': () => [summary],
+    'POST /imports': () => ({ summary: { ...summary, workoutsAdded: 0, workoutsUpdated: 0 }, rejectedRows: [], newExercises: [] }),
+  })
+  expect(await screen.findByRole('table', { name: 'Earlier uploads, newest first' })).toHaveTextContent('workouts.csv311')
+  const zone = screen.getByText('Drop workouts.csv here, or choose a file').closest('label')!
+  fireEvent.dragOver(zone)
+  fireEvent.drop(zone, { dataTransfer: { files: [] } })
+  expect(requests).not.toContain('POST /imports')
+  fireEvent.drop(zone, { dataTransfer: { files: [file] } })
+  expect(await screen.findByText('Nothing new in this file')).toBeVisible()
 })
 
 it('repeats what the server says is wrong with a file', async () => {

@@ -37,9 +37,8 @@ make test    # both test suites at the same time
 | `infra/` | Keycloak realm, database setup and the web server |
 | `docs/research.md` | Why the data is shown and calculated the way it is, with sources |
 
-In the backend, `domain` holds the training rules and knows nothing about Spring or the database. `application` runs the use
-cases, `api` implements the generated interfaces, `infrastructure` holds Postgres, the CSV parser and security. A test guards
-those boundaries.
+The backend has a package per topic: `lifts`, `muscles`, `routines`, `weeks`, `photos` and so on, with `api` on top. `Training`
+leads to every answer about someone's training. [AGENTS.md](AGENTS.md) lists what is where.
 
 In the web app, `pages` get everything from the address as props, `features` are parts that know about training, and
 `components` know nothing about either. `make storybook` shows the components by themselves.
@@ -48,7 +47,7 @@ In the web app, `pages` get everything from the address as props, `features` are
 the choice in that browser. Nothing is on trial right now. Once a version wins, delete the others and the call.
 
 **What to improve.** Every page but Photos answers that question in the same card, `web/src/features/Improve.tsx`. The rules behind it are in
-`LiftAdvice` (why a lift is stuck), `SpareReps` (whether an RPE 10 was one) and `WeekPlanner` (next week). [docs/research.md](docs/research.md) says what they are based on.
+`DoubleProgression` (the next target of a lift), `SpareReps` (whether an RPE 10 was one) and `WeekPlanner` (next week). [docs/research.md](docs/research.md) says what they are based on.
 
 ## Good to know
 

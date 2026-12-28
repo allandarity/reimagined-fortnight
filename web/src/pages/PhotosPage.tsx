@@ -81,34 +81,32 @@ function OwnPhotos({ filters, onFilters }: Props) {
     </Button>
   )
   return (
-    <>
-      <PageHeader title="Photos" note={diary.data && <WhenDue diary={diary.data} />} actions={button} />
-      <QueryView query={diary}>
-        {({ photos }) => (
-          <>
-            {filters.add && (
-              <AddPhotos
-                photos={photos}
-                onClose={() => add(false)}
-                onSaved={(date, pose) => onFilters({ view: filters.view, from: filters.from, pose, to: date })}
-              />
-            )}
-            {photos.length === 0 ? (
-              <EmptyState title="See what the numbers can't show" action={button}>
-                Take a photo from the front, the side or the back once a week. From the second one on you can put them next to
-                each other, together with what you weighed and trained. Only you can see them.
-              </EmptyState>
-            ) : (
-              <Photos photos={photos} filters={filters} onFilters={onFilters} />
-            )}
-          </>
-        )}
-      </QueryView>
-    </>
+    <QueryView query={diary}>
+      {({ photos, dueOn }) => (
+        <>
+          <PageHeader title="Photos" note={<WhenDue photos={photos} dueOn={dueOn} />} actions={button} />
+          {filters.add && (
+            <AddPhotos
+              photos={photos}
+              onClose={() => add(false)}
+              onSaved={(date, pose) => onFilters({ view: filters.view, from: filters.from, pose, to: date })}
+            />
+          )}
+          {photos.length === 0 ? (
+            <EmptyState title="See what the numbers can't show" action={button}>
+              Take a photo from the front, the side or the back once a week. From the second one on you can put them next to
+              each other, together with what you weighed and trained. Only you can see them.
+            </EmptyState>
+          ) : (
+            <Photos photos={photos} filters={filters} onFilters={onFilters} />
+          )}
+        </>
+      )}
+    </QueryView>
   )
 }
 
-function WhenDue({ diary: { photos, dueOn } }: { diary: PhotoDiary }) {
+function WhenDue({ photos, dueOn }: Pick<PhotoDiary, 'photos' | 'dueOn'>) {
   const due = usePhotosDue()
   if (!dueOn || photos.length === 0) return 'Only you can see them.'
   if (due) return `Time for new ones. ${describeDue(due.last)}`
@@ -172,7 +170,7 @@ function Photos({ photos: all, filters, onFilters }: { photos: ProgressPhoto[] }
         </div>
         <aside className="flex min-w-0 flex-col gap-4">
           <PhotoFacts photos={view === 'pair' ? [before, after] : [after]} />
-          {view === 'pair' && <SetsBetween pose={pose} from={before.date} to={after.date} />}
+          {view === 'pair' && <SetsBetween pose={pose} days={[before.date, after.date]} />}
         </aside>
       </div>
     </>

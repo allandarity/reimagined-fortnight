@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 import type { ExerciseDetail } from '../api/generated'
-import { lifts, muscleHistory, press, squat, workout, workoutReview } from '../test/fixtures'
+import { lifts, press, squat, workout, workoutReview } from '../test/fixtures'
 import { renderPage } from '../test/render'
 import { WorkoutPage } from './WorkoutPage'
 
@@ -34,7 +34,6 @@ const server = {
   [`GET /workouts/${workout.id}`]: () => workoutReview,
   'GET /workouts': () => [before, workout],
   'GET /progress/lifts': () => lifts,
-  'GET /progress/muscles?weeks=13': () => muscleHistory,
   [`GET /exercises/${squat.id}`]: () => squats,
 }
 const page = (exercise?: string, onExercise = vi.fn()) => (
@@ -62,9 +61,17 @@ it('starts with the whole workout and goes on to one exercise', async () => {
 it('shows an exercise next to the time before', async () => {
   renderPage(page(squat.id), server)
   expect(await screen.findByRole('heading', { name: 'Set by set' })).toBeVisible()
-  expect(screen.getByText('102.5 kg × 8, 8')).toBeVisible()
+  expect(screen.getByText('102.5 kg × 11, 11')).toBeVisible()
   await userEvent.click(screen.getAllByRole('button', { name: 'Table' })[0]!)
   // The warm-up is not a set to compare
   expect(screen.getByRole('table', { name: 'Set by set' })).toHaveTextContent('1100 kg × 11100 kg × 12')
   expect(screen.getByRole('button', { name: 'Next: Overhead Press (Barbell)' })).toBeVisible()
+})
+
+it('has nowhere to go from a workout that is not in the list', async () => {
+  const sameWeek = { ...before, title: 'Upper A', routine: undefined, startedAt: '2026-12-15T10:00:00' }
+  renderPage(page(), { ...server, 'GET /workouts': () => [sameWeek] })
+  expect(await screen.findByRole('link', { name: /Upper A/ })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Workout after' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Workout before' })).toBeDisabled()
 })

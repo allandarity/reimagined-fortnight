@@ -21,6 +21,8 @@ dig where one of them asks for it.
 8. **How to read something is behind a question mark** (`help`). A `note` is for a fact about your own numbers.
 9. **Colour goes on whole surfaces**, and always means the same: the menu, the page you are on, what you picked (`picked`) and what to do
    next (`next-up`). Nothing else gets a filled colour, or these stop standing out.
+10. **A page shows up in one piece.** What a card above something else needs goes in `waitFor` of `QueryView`. Otherwise it comes in
+    later and pushes down what someone is reading.
 
 What you picked is in the address (`?view=`), so the back button, a refresh and a link keep it.
 
@@ -40,7 +42,7 @@ Tints of one dark design were tried first and were too much alike. They are not 
 | Page | Tiles or list | Beside it |
 | --- | --- | --- |
 | Week | Lifts up, volume, sets, muscles, effort, records | What to improve, the next routine |
-| Exercise | Estimated 1RM, volume, heaviest set, sets, effort, sessions with records and the calendar | Next target, advice |
+| Exercise | Estimated 1RM, volume, heaviest set, sets, effort, sessions with records and the calendar | Next target |
 | Exercises | Every lift by muscle. Nothing picked shows all muscles, a muscle shows its lifts, a lift shows everything its own page has | |
 | Routines | A list of routines and next week, with the plan of the one you pick | |
 | Routine | The plan, lifts up, volume, sets, duration, how often | What to improve |

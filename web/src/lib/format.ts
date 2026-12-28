@@ -71,7 +71,16 @@ export function doubtAbout({ spareReps, expectedReps }: LoggedSet) {
 
 export const formatTarget = (target: NextTarget) => `${formatWeight(target.weightKg)}\u00a0×\u00a0${target.reps.join(',\u00a0')}`
 
-export const addsWeight = (reason: TargetReason) => reason === 'TOP_OF_RANGE' || reason === 'FELT_EASY'
+const hints: Partial<Record<TargetReason, string>> = {
+  TOP_OF_RANGE: 'more weight',
+  FELT_EASY: 'more weight',
+  STUCK: 'more weight',
+  TOO_HEAVY: 'less weight',
+  REP_LEFT: 'a rep left',
+}
+/** What there is to a target besides the usual rep more, if anything. */
+export const targetHint = (reason: TargetReason) => hints[reason]
+export const addsWeight = (reason: TargetReason) => hints[reason] === 'more weight'
 
 export function explainTarget(target: NextTarget) {
   const rule = explainReason(target)
@@ -80,17 +89,47 @@ export function explainTarget(target: NextTarget) {
     : rule
 }
 
-function explainReason({ reason, repRange: { min, max } }: NextTarget) {
+const STUCK_SHOWN = 5
+
+/** The same for where a light day is already mentioned. */
+export function explainReason({ reason, weightKg, reps, lastSets, repsSoFar, repRange: { min, max } }: NextTarget) {
+  const last = lastSets.map((set) => set.reps ?? 0)
+  const best = Math.max(...last)
+  const weight = formatWeight(lastSets[0]?.weightKg ?? weightKg)
+  // Fewer reps look like a step back when nobody says that they are not
+  const worth = `${Math.max(...reps)} reps at ${formatWeight(weightKg)} are worth about the same.`
   switch (reason) {
     case 'TOP_OF_RANGE':
-      return `Every set reached ${max} reps, so add weight. These reps match your last estimated 1RM.`
+      return `You got ${best} reps at ${weight}, and ${max} is the top of your range. ${worth}`
     case 'FELT_EASY':
-      return 'Last time left three or more reps in the tank, so add weight. These reps match your last estimated 1RM.'
-    case 'BUILD_REPS':
-      return `Same weight, one more rep. Add weight once every set reaches ${max}.`
+      return `You had three or more reps left at ${weight}. ${worth}`
+    case 'STUCK':
+      return `Your best set at ${weight} went ${repsSoFar.slice(-STUCK_SHOWN).join(', ')} reps. When the reps stop going up, try the weight. ${worth}`
     case 'TOO_HEAVY':
-      return `Well below your range of ${min}–${max}. Stay here until you reach ${min}.`
+      return `You got ${best} reps at ${weight}, and your range starts at ${min}. Build up from a weight that gets you there.`
+    case 'END_OF_STACK':
+      return `You did ${repsSoFar.length} sessions at ${weight} and never more. If the machine has no more, go on adding reps: as long as the sets stay hard, that builds as much muscle.`
+    case 'REP_LEFT': {
+      const later = last.findIndex((count, index) => index > 0 && count >= last[0]!)
+      return last[later]! > last[0]!
+        ? `Set ${later + 1} got more reps than set 1, so set 1 had some left.`
+        : `Set ${later + 1} got as many reps as set 1, so set 1 had one left.`
+    }
+    case 'BUILD_REPS':
+      return `${whichSet(last, reps)}. ${
+        best >= max
+          ? `The next weight is a big step, so go past ${max} reps first.`
+          : `More weight once ${last.length === 1 ? 'you get' : 'a set gets'} ${max}.`
+      }`
   }
+}
+
+function whichSet(last: number[], reps: number[]) {
+  const raised = reps.findIndex((count, index) => count > last[index]!)
+  if (last.length === 1) return 'One rep more'
+  if (raised > 0) return `One rep more on set ${raised + 1}, which fell furthest behind`
+  const better = last.findIndex((count) => count > last[0]!)
+  return better > 0 ? `Set ${better + 1} got more reps than set 1, so set 1 can do as many` : 'One rep more on set 1'
 }
 
 export function describeRecord(record: PersonalRecord) {

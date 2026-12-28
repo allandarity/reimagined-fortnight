@@ -1,7 +1,7 @@
 package gym.api;
 
-import gym.domain.InvalidRequestException;
-import gym.domain.NotFoundException;
+import gym.shared.InvalidRequestException;
+import gym.shared.NotFoundException;
 import jakarta.validation.ConstraintViolationException;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
