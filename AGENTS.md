@@ -31,7 +31,7 @@ Hevy CSV ─> HevyCsvParser ─> ImportWorkouts ─> Postgres (sets as logged)
   routines are worked out on every request, so a changed rule applies to all history at once, without a migration.
   `Training` is where to start reading: it leads to every answer.
 - **The contract comes first.** `api/openapi.yaml` generates the Spring interfaces and DTOs during the Maven build, and the
-  TypeScript client with its TanStack Query options.
+  TypeScript client with its TanStack Query options. An answer leaves out what is null.
 - **An import never deletes.** A workout is recognised by person and start time. New ones are added, edited ones replaced.
 - **Keycloak has the accounts.** The api only checks tokens, and `user_id` is the token's subject. There is no user table.
 - **Friends** are the `person` parameter in the address of every page and in every api request that reads training

@@ -7,6 +7,9 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  jackson:
+    # What can't be told is left out, as the contract says
+    default-property-inclusion: non_null
   servlet:
     multipart:
       # A year and a half of training is 700 kB

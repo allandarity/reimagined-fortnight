@@ -159,7 +159,7 @@ class GymApiTest {
                 .andExpect(jsonPath("$.exercises[0].records[*].kind", contains("BEST_E1RM", "MOST_REPS")))
                 .andExpect(jsonPath("$.exercises[0].nextTarget.reason").value("TOP_OF_RANGE"))
                 .andExpect(jsonPath("$.exercises[0].nextTarget.weightKg").value(82.5))
-                .andExpect(jsonPath("$.exercises[1].nextTarget").isEmpty());
+                .andExpect(jsonPath("$.exercises[1].nextTarget").doesNotHaveJsonPath());
 
         mvc.perform(signedIn(get("/api/v1/progress/week"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.start").value("2026-12-14"))
@@ -492,7 +492,8 @@ class GymApiTest {
                 .content("{\"weightKg\": 81.9}")).andExpect(status().isNoContent());
 
         mvc.perform(signedIn(get("/api/v1/photos"))).andExpect(jsonPath("$.photos[*].date",
-                        contains("2026-12-09", "2026-12-16"))).andExpect(jsonPath("$.photos[0].weightKg").isEmpty())
+                        contains("2026-12-09", "2026-12-16")))
+                .andExpect(jsonPath("$.photos[0].weightKg").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.photos[1].weightKg").value(81.9))
                 .andExpect(jsonPath("$.photos[1].weekWeightKg").value(81.9))
                 .andExpect(jsonPath("$.dueOn").value("2026-12-23"));
@@ -516,7 +517,7 @@ class GymApiTest {
                 .andExpect(jsonPath("$.dueOn").value("2026-12-20"));
 
         mvc.perform(photoDay("{}")).andExpect(status().isNoContent());
-        mvc.perform(signedIn(get("/api/v1/photos"))).andExpect(jsonPath("$.photoDay").isEmpty())
+        mvc.perform(signedIn(get("/api/v1/photos"))).andExpect(jsonPath("$.photoDay").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.dueOn").value("2026-12-23"));
         mvc.perform(photoDay("{\"day\": \"SOMEDAY\"}")).andExpect(status().isBadRequest());
     }
@@ -556,12 +557,12 @@ class GymApiTest {
         mvc.perform(signedIn(get("/api/v1/progress/weeks"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
         mvc.perform(signedIn(get("/api/v1/progress/week"))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.firstWeek").isEmpty());
+                .andExpect(jsonPath("$.firstWeek").doesNotHaveJsonPath());
         mvc.perform(signedIn(get("/api/v1/progress/muscles"))).andExpect(status().isOk());
         mvc.perform(signedIn(get("/api/v1/progress/lifts"))).andExpect(status().isOk());
         mvc.perform(signedIn(get("/api/v1/body-weights"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.entries", hasSize(0)));
         mvc.perform(signedIn(get("/api/v1/photos"))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.photos", hasSize(0))).andExpect(jsonPath("$.dueOn").isEmpty());
+                .andExpect(jsonPath("$.photos", hasSize(0))).andExpect(jsonPath("$.dueOn").doesNotHaveJsonPath());
     }
 }
