@@ -265,6 +265,17 @@ class GymApiTest {
     }
 
     @Test
+    void explainsWhatIsWrongWithARequest() throws Exception {
+        mvc.perform(signedIn(put("/api/v1/body-weights/2026-12-16")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"weightKg\": 5}")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail")
+                        .value("Check what you filled in: weightKg must be greater than or equal to 20."));
+        mvc.perform(signedIn(get("/api/v1/progress/weeks").param("weeks", "0"))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Check the address: weeks must be greater than or equal to 1."));
+        mvc.perform(signedIn(get("/api/v1/workouts/f3a1"))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Check the address: \"f3a1\" is no valid id."));
+    }
+
+    @Test
     void peopleOnlySeeTheirOwnTraining() throws Exception {
         String workout = JsonPath.read(imported(FIRST), "$.latestWorkoutId");
         var stranger = jwt().jwt(token -> token.subject(UUID.randomUUID().toString()));
