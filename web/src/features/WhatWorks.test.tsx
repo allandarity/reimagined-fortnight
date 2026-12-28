@@ -30,7 +30,7 @@ const upper: Routine = {
   ...lower,
   id: 'upper',
   name: 'Upper A',
-  exercises: [stuckPress, lifts[1]!].map((lift) => ({ ...lift, sets: 2 })),
+  exercises: [stuckPress, lifts[1]!].map((lift) => ({ ...lift, sets: 2, nextSets: [] })),
 }
 const lift = (name: string, allOutSpare: number, allOutTested: number): LiftStatus => ({
   ...lifts[0]!,

@@ -6,7 +6,8 @@ import { EmptyState } from '../components/ui/Notice'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
 import { NextWeek, useNextWeek } from '../features/NextWeek'
-import { inTurn, NEXT_WEEK, RoutineList, RoutinePanel, useRoutines } from '../features/Routines'
+import { RoutineSheet } from '../features/RoutineSheet'
+import { inTurn, NEXT_WEEK, RoutineList, useRoutines } from '../features/Routines'
 import { usePerson } from '../lib/person'
 import { useView } from '../lib/view'
 
@@ -52,7 +53,7 @@ export function RoutinesPage() {
               {picked === NEXT_WEEK && plan ? (
                 <NextWeek plan={plan} />
               ) : (
-                <RoutinePanel key={picked} routine={all.find(({ id }) => id === picked)!} nextId={nextId} plan={plan} />
+                <RoutineSheet key={picked} routine={all.find(({ id }) => id === picked)!} nextId={nextId} plan={plan} />
               )}
             </Browse>
           )

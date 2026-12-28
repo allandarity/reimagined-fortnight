@@ -13,10 +13,13 @@ import gym.api.generated.model.ExerciseSessionDto;
 import gym.api.generated.model.LiftStatusDto;
 import gym.api.generated.model.LiftVolumeDto;
 import gym.api.generated.model.LoggedSetDto;
+import gym.api.generated.model.NextSetDto;
+import gym.api.generated.model.NextSetKindDto;
 import gym.api.generated.model.NextTargetDto;
 import gym.api.generated.model.PersonalRecordDto;
 import gym.api.generated.model.RecordKindDto;
 import gym.api.generated.model.RepBestDto;
+import gym.api.generated.model.SetTypeDto;
 import gym.api.generated.model.TargetReasonDto;
 import gym.api.generated.model.TrendDto;
 import gym.api.generated.model.VerdictDto;
@@ -25,6 +28,7 @@ import gym.lifts.CheckedSet;
 import gym.lifts.Comparison;
 import gym.lifts.Lift;
 import gym.lifts.LiftVolume;
+import gym.lifts.NextSet;
 import gym.lifts.NextTarget;
 import gym.lifts.PersonalRecord;
 import gym.lifts.Progress;
@@ -107,6 +111,12 @@ final class LiftDtos {
                 rounded(target.weightKg()), target.reps(), repRange(target.range()), target.customRange(),
                 target.basedOn(), target.skippedLightDay(), target.lastSets().stream().map(Dtos::set).toList(),
                 target.repsSoFar());
+    }
+
+    static NextSetDto nextSet(NextSet next) {
+        return new NextSetDto(NextSetKindDto.fromValue(next.kind().name()),
+                SetTypeDto.fromValue(next.type().name()), next.reps())
+                .weightKg(rounded(next.weightKg())).doneOn(next.doneOn());
     }
 
     static ComparisonDto comparison(Comparison comparison) {

@@ -2,60 +2,65 @@ import { ChevronDown } from 'lucide-react'
 import type { PlannedExercise } from '../api/generated'
 import { TrendBadge } from '../components/ui/Badges'
 import { formatShortDay } from '../lib/dates'
-import { explainReason, formatSetChange, formatSets, formatTarget, formatVolume, targetHint } from '../lib/format'
+import { explainReason, formatSets, formatTarget, formatVolume, plural, targetHint } from '../lib/format'
 import { LiftLink } from './LiftLink'
+import { MarkLegend, SetLines } from './SetLines'
 import { VolumeChange } from './VolumeAgainst'
 
 interface Props {
   label: string
   exercises: PlannedExercise[]
-  /** Sets to add or take away, by exercise. */
-  changes?: Map<string, number>
   /** For lifts that aren't in a routine. */
   withoutSets?: boolean
 }
 
-/** A routine as something to take to the gym. A row has what to do and the volume to beat, and opens for the rest. */
-export const PlanRows = ({ label, exercises, changes, withoutSets }: Props) => (
-  <ol aria-label={label} className="flex min-w-0 flex-col text-sm">
-    {exercises.map((planned) => (
-      <Row
-        key={planned.exercise.id}
-        planned={planned}
-        change={changes?.get(planned.exercise.id) ?? 0}
-        withoutSets={withoutSets}
-      />
-    ))}
-  </ol>
+/** A routine as something to take to the gym. A row has every set and the volume to beat, and opens for the rest. */
+export const PlanRows = ({ label, exercises, withoutSets }: Props) => (
+  <>
+    {!withoutSets && <MarkLegend />}
+    <ol aria-label={label} className="@container flex min-w-0 flex-col text-sm">
+      {exercises.map((planned) => (
+        <Row key={planned.exercise.id} planned={planned} withoutSets={withoutSets} />
+      ))}
+    </ol>
+  </>
 )
 
 interface RowProps extends Pick<Props, 'withoutSets'> {
   planned: PlannedExercise
-  change: number
 }
 
-function Row({ planned, change, withoutSets }: RowProps) {
+function Row({ planned, withoutSets }: RowProps) {
   const { exercise, sets, nextTarget, volume, trend, changePercent, timesDone, timesPossible } = planned
   const hint = nextTarget && targetHint(nextTarget.reason)
   return (
     <li className="border-t border-line first:border-0">
       <details className="group">
-        <summary className="grid list-none grid-cols-[minmax(0,1fr)_auto_1rem] items-start gap-x-3 rounded py-2 hover:bg-well [&::-webkit-details-marker]:hidden">
+        <summary
+          className={`grid list-none items-center gap-x-3 gap-y-1.5 rounded py-2.5 hover:bg-well [&::-webkit-details-marker]:hidden ${
+            withoutSets ? 'grid-cols-[minmax(0,1fr)_auto_1rem]' : 'grid-cols-[minmax(0,1fr)_1rem] @lg:grid-cols-[minmax(0,1fr)_16rem_1rem]'
+          }`}
+        >
           <span className="min-w-0">
-            {!withoutSets && <span className="text-muted">{sets + change} × </span>}
             <span className="font-medium">{exercise.name}</span>
-            {change !== 0 && <Badge>{`${formatSetChange(change)} set`}</Badge>}
-            {hint && <Badge>{hint}</Badge>}
+            {!withoutSets && <span className="text-muted">, {plural(sets, 'set')}</span>}
+            {withoutSets && hint && <Badge>{hint}</Badge>}
+            {volume && (
+              <span className="block text-muted tabular-nums">
+                {formatVolume(volume.lastSessionKg)} last time
+                {volume.sessionBeforeKg != null && ', '}
+                <VolumeChange now={volume.lastSessionKg} before={volume.sessionBeforeKg} />
+              </span>
+            )}
           </span>
-          <strong className="text-right font-semibold tabular-nums">{nextTarget && formatTarget(nextTarget)}</strong>
-          <ChevronDown aria-hidden className="size-4 self-center text-muted group-open:rotate-180" />
-          {volume && (
-            <span className="col-span-2 text-muted tabular-nums">
-              {formatVolume(volume.lastSessionKg)} last time
-              {volume.sessionBeforeKg != null && ', '}
-              <VolumeChange now={volume.lastSessionKg} before={volume.sessionBeforeKg} />
+          {withoutSets ? (
+            <strong className="text-right font-semibold tabular-nums">{nextTarget && formatTarget(nextTarget)}</strong>
+          ) : (
+            <span className="@max-lg:order-last @max-lg:col-span-2">
+              <SetLines lift={planned} />
             </span>
           )}
+          <ChevronDown aria-hidden className="size-4 self-center text-muted group-open:rotate-180" />
         </summary>
         <dl className="mb-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-well px-3 py-2">
           {nextTarget && (

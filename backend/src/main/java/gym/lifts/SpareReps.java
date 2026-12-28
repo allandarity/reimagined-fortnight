@@ -13,7 +13,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class SpareReps {
 
-    private static final double ALL_OUT_RPE = 10;
+    static final double ALL_OUT_RPE = 10;
 
     private SpareReps() {
     }

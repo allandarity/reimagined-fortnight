@@ -2,6 +2,7 @@ import type {
   LiftStatus,
   LiftVolume,
   MuscleHistory,
+  NextSet,
   RoutineOverview,
   WeekPlan,
   WeekReport,
@@ -180,6 +181,19 @@ export const workoutReview: WorkoutReview = {
   routineHistory: [workout],
 }
 
+/** Two heavy sets and a lighter one after it. */
+const squatSets: NextSet[] = [
+  { kind: 'TARGET', type: 'NORMAL', weightKg: 102.5, reps: 11 },
+  { kind: 'TARGET', type: 'NORMAL', weightKg: 102.5, reps: 11 },
+  { kind: 'SAME', type: 'FAILURE', weightKg: 80, reps: 14, doneOn: '2026-12-10' },
+]
+const pressSets: NextSet[] = [
+  { kind: 'TARGET', type: 'NORMAL', weightKg: 50, reps: 9 },
+  { kind: 'SAME', type: 'NORMAL', weightKg: 40, reps: 10, doneOn: '2026-12-16' },
+  { kind: 'EXTRA', type: 'NORMAL', weightKg: 40, reps: 10 },
+  { kind: 'SAME', type: 'DROPSET', weightKg: 25, reps: 8, doneOn: '2026-12-16' },
+]
+
 export const routines: RoutineOverview = {
   nextId: '44444444-4444-4444-8444-444444444444',
   routines: [
@@ -193,7 +207,7 @@ export const routines: RoutineOverview = {
       lastDone: '2026-12-10',
       daysBetween: 7,
       volumesKg: [10000, 12000],
-      exercises: [{ exercise: squat, sets: 3, timesDone: 6, timesPossible: 6, volume, nextTarget: lifts[1]!.nextTarget }],
+      exercises: [{ exercise: squat, sets: 3, timesDone: 6, timesPossible: 6, volume, nextTarget: lifts[1]!.nextTarget, nextSets: squatSets }],
     },
   ],
 }
@@ -238,8 +252,8 @@ export const weekPlan: WeekPlan = {
       date: '2026-12-22',
       routine: { id: '44444444-4444-4444-8444-444444444444', name: 'Lower B' },
       exercises: [
-        { exercise: squat, sets: 3, usualSets: 3, nextTarget: lifts[1]!.nextTarget },
-        { exercise: press, sets: 4, usualSets: 3, nextTarget: lifts[0]!.nextTarget },
+        { exercise: squat, sets: 3, usualSets: 3, nextTarget: lifts[1]!.nextTarget, nextSets: squatSets },
+        { exercise: press, sets: 4, usualSets: 3, nextTarget: lifts[0]!.nextTarget, nextSets: pressSets },
       ],
     },
   ],

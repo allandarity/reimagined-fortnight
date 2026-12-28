@@ -74,6 +74,22 @@ The range comes from the last five sessions (3–5, 5–8, 8–12 or 12–20), l
 one light day (more than 10% under the usual) the target builds on the session before it. A second one in a row counts as
 the new normal.
 
+**A target is only about the heaviest sets**, and many people do a lighter set or drop sets after those. The plan shows them as well, as
+they were last time. When they were skipped then, they come from the last session that had them, up to six weeks back. That they
+stay the same is a guess: nothing here says whether a lighter set has to go up too.
+
+**An extra set has fewer reps when the one before it was all-out**: a fifth fewer after a set to failure and a tenth fewer after
+RPE 10. Otherwise it is like the last regular set.
+
+- **After failure** the number comes from 14 trained men who did three sets to failure at the same weight, in six exercises ([Senna et
+  al. 2009][senna]). From the second to the third set they lost 19% of their reps on average with two minutes of rest and 9% with
+  five. The app doesn't know how long someone rests, so it goes by the two minutes. The export can't tell: all seven sets marked as
+  failure were the last of their exercise.
+- **After RPE 10** it comes from the export: of 596 next sets at the same weight 64% had fewer reps, and the median was 10% fewer.
+  That is less than after failure, as some of those sets had a rep left, see below.
+
+Whether an extra set should be a heavy or a light one is a guess.
+
 ## Estimated 1RM: useful for the trend, not as a promise
 
 - **Formula.** Epley, `weight × (1 + reps / 30)`. The common formulas do about equally well, and all get worse above roughly
@@ -265,6 +281,7 @@ None of this comes from research. It is how the owner wants it, or a judgement:
 - Several of these studies were only read as an abstract, because the full text is not free.
 
 [weakley]: https://pmc.ncbi.nlm.nih.gov/articles/PMC10432365/
+[senna]: https://pmc.ncbi.nlm.nih.gov/articles/PMC3761475/
 [plotkin]: https://pmc.ncbi.nlm.nih.gov/articles/PMC9528903/
 [acsm]: https://doi.org/10.1249/MSS.0b013e3181915670
 [marzagao]: https://arxiv.org/abs/2603.17495

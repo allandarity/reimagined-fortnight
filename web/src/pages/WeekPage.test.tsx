@@ -39,8 +39,8 @@ it('shows what is behind the number you pick', async () => {
 it('puts lifts that are ready for more weight first', async () => {
   renderPage(<WeekPage onWeek={() => {}} />, server)
   const rows = within(await screen.findByRole('list', { name: 'What to aim for next' })).getAllByRole('listitem')
-  expect(rows[0]).toHaveTextContent('Squat (Barbell)more weight102.5 kg × 11, 11')
-  expect(rows[1]).toHaveTextContent('Overhead Press (Barbell)50 kg × 9')
+  expect(rows[0]).toHaveTextContent('Squat (Barbell)more weight1,250 kg last time, +250 kg (+25%)102.5 kg × 11, 11')
+  expect(rows[1]).toHaveTextContent('Overhead Press (Barbell)1,250 kg last time, +250 kg (+25%)50 kg × 9')
   // Folded away until you open it
   expect(rows[1]).toHaveTextContent('Last time50 kg × 8')
 })
@@ -66,17 +66,18 @@ it('leaves next targets out of older weeks', async () => {
 
 it('shows the routine whose turn it is', async () => {
   const [lower] = routines.routines
-  const withPress = { ...lower!, exercises: [...lower!.exercises, { exercise: press, sets: 3 }] }
+  const withPress = { ...lower!, exercises: [...lower!.exercises, { exercise: press, sets: 3, nextSets: [] }] }
   renderPage(<WeekPage onWeek={() => {}} />, {
     ...server,
     'GET /routines': () => ({ ...routines, routines: [withPress] }),
   })
   expect(await screen.findByRole('link', { name: 'Lower B' })).toBeVisible()
   const plan = screen.getByRole('list', { name: 'What to do in Lower B' })
-  expect(plan).toHaveTextContent('3 × Squat (Barbell)more weight102.5 kg × 11, 11')
+  expect(plan).toHaveTextContent('Squat (Barbell), 3 sets')
+  expect(plan).toHaveTextContent('102.5 kg×111180 kg×14to failure')
   // The same sets as on the routines page, so what is in Hevy matches both
-  expect(await within(plan).findByText('+1 set')).toBeVisible()
-  expect(plan).toHaveTextContent('4 × Overhead Press (Barbell)')
+  expect(plan).toHaveTextContent('Overhead Press (Barbell), 4 sets')
+  expect(plan).toHaveTextContent('40 kg×1010extra set')
 })
 
 it('leads to each workout of the week and to any other from the calendar', async () => {

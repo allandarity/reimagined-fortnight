@@ -356,6 +356,28 @@ export type NextTarget = {
 };
 
 /**
+ * TARGET - one of the heaviest sets, which the next target is about.
+ * SAME - a lighter set or a drop set, as it was last time.
+ * EXTRA - one more than last time, like the last regular set. When that one was all-out, this one has fewer reps.
+ *
+ */
+export type NextSetKind = 'TARGET' | 'SAME' | 'EXTRA';
+
+export type NextSet = {
+    kind: NextSetKind;
+    type: SetType;
+    /**
+     * Missing for exercises without a weight
+     */
+    weightKg?: number | null;
+    reps: number;
+    /**
+     * The day a set that stays the same comes from. It can be before the last one, when it was skipped then
+     */
+    doneOn?: string | null;
+};
+
+/**
  * The best estimated 1RM of the last four sessions against the best of the four before. Changes within 2.5% count
  * as HOLDING, because that is how much it varies from one session to the next anyway. NEW is too early to tell:
  * fewer than six sessions, in all or since a break of more than six weeks.
@@ -582,6 +604,10 @@ export type PlannedExercise = {
     changePercent?: number | null;
     volume?: LiftVolume;
     nextTarget?: NextTarget;
+    /**
+     * Every set in order, the lighter ones included. Empty when the exercise was never done, and for cardio
+     */
+    nextSets: Array<NextSet>;
 };
 
 export type RoutineOverview = {
@@ -617,6 +643,10 @@ export type SuggestedExercise = {
      */
     usualSets: number;
     nextTarget?: NextTarget;
+    /**
+     * Every set in order, the lighter ones included. Empty when the exercise was never done, and for cardio
+     */
+    nextSets: Array<NextSet>;
 };
 
 export type PlannedMuscle = {

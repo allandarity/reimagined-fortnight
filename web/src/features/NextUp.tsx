@@ -6,8 +6,9 @@ import { formatShortDay } from '../lib/dates'
 import { addsWeight } from '../lib/format'
 import { useLifts } from './Improve'
 import { useNextWeek } from './NextWeek'
+import { planOf } from './nextSets'
 import { PlanRows } from './PlanRows'
-import { setChanges, useRoutines } from './Routines'
+import { useRoutines } from './Routines'
 
 /** The routine whose turn it is, or all lifts for whoever has no routines. */
 export function NextUp() {
@@ -41,7 +42,7 @@ export function NextUp() {
               </Link>
             }
           >
-            <PlanRows label={`What to do in ${next.name}`} exercises={next.exercises} changes={setChanges(plan, next.id)} />
+            <PlanRows label={`What to do in ${next.name}`} exercises={planOf(next, plan)} />
           </Card>
         )
       }}
@@ -79,7 +80,7 @@ function NextLifts() {
             <PlanRows
               label="What to aim for next"
               withoutSets
-              exercises={targets.slice(0, LIFTS_SHOWN).map((lift) => ({ ...lift, sets: 0 }))}
+              exercises={targets.slice(0, LIFTS_SHOWN).map((lift) => ({ ...lift, sets: 0, nextSets: [] }))}
             />
           </Card>
         )

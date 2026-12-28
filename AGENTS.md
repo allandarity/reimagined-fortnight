@@ -55,6 +55,7 @@ Hevy CSV ─> HevyCsvParser ─> ImportWorkouts ─> Postgres (sets as logged)
 | Something that knows about training | `web/src/features` |
 | A chart or control that doesn't | `web/src/components`, with a story |
 | Goals: the words, the marks on a chart | `web/src/features/goals.ts`, `web/src/components/charts/goalMarks.tsx` |
+| Every set to do next, and what differs from last time | `web/src/features/nextSets.ts`, `RoutineSheet.tsx` for the Routines page and `SetLines.tsx` for lists |
 | Tips on a page | `web/src/features/Improve.tsx`, the card all pages share |
 | How a page is laid out | [docs/design.md](docs/design.md), then `Cockpit`, `Browse` and `WithRail` in `web/src/components/ui/Cockpit.tsx` |
 | Colours, and the setting for them | `web/src/colours.css` and `web/src/features/Colours.tsx` |
@@ -100,6 +101,7 @@ what is someone else's.
 | Estimated 1RM | Epley, no estimate above 12 reps, RPE left out on purpose | `OneRepMax` |
 | Trend | Best of the last 4 sessions against the best of the 4 before. Within 2.5% is holding, and it starts anew after a break of 6 weeks | `Progress` |
 | Next target | A rep more on one set until the best set is at the top of the range, then weight. Skips one light day | `DoubleProgression` |
+| Next sets | Every set for next time. The heaviest get the target, lighter and drop sets stay as they were. An extra one is like the last regular set, with a fifth fewer reps after failure and a tenth fewer after RPE 10 | `NextSets` |
 | Stuck | 3 sessions in a row no better than before at that weight, in best set and total reps. Then the next target is heavier too | `DoubleProgression` |
 | Tip | A target that asks for more than the usual rep, or sets that next week's plan moves | `Improve.tsx` in the web app |
 | Spare reps | A set at RPE 10 had a rep left if a later set at that weight or more had as many reps | `SpareReps` |
@@ -142,6 +144,9 @@ Don't bring these back or undo them without asking:
 - **A goal on a chart starts on its first day** and goes on until it is due, with the side to get to filled in. A line across the whole
   chart looked as if the goal had always been there. Only the one to work on now is drawn: all goals up to a year from now squeezed
   what was lifted into a corner.
+- **A routine is shown set by set**: a box for every set, also the lighter ones, with what it was last time. "4 × … 10, 9" left people
+  guessing whether that is 4 sets or 2. Two other versions are gone: the whole week side by side, and only what to change in Hevy.
+- **An extra set never asks for as many reps as the set to failure before it.**
 
 Still open: whether to optimise for size or strength, as the app doesn't know the goal.
 

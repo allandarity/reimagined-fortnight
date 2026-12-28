@@ -83,6 +83,16 @@ public final class Lift {
         return nextTarget;
     }
 
+    /**
+     * Every set for next time, the lighter ones included. Empty for cardio.
+     *
+     * @param usual how many sets it normally is
+     * @param sets how many it should be next time
+     */
+    public List<NextSet> nextSets(int usual, int sets) {
+        return NextSets.of(sessions, nextTarget(), usual, sets);
+    }
+
     /** At RPE 10 in the last few sessions. */
     public SpareReps.Count allOutSets() {
         return SpareReps.Count.of(lastSessions(RECENT_SESSIONS));
