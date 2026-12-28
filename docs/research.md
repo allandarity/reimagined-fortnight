@@ -21,6 +21,7 @@ themselves are in `backend/src/main/java/gym`, by topic.
 | Is more work paying off? | A map of strength against volume | Exercises |
 | Whose turn is it, and what is in it? | The routine done longest ago, with a target per exercise | Week, Routines |
 | How do I compare with a friend? | Both on one scale, and progress since the start of the period | Friends |
+| Will I get where I want to be? | A goal on the chart it is about, with how far ahead of an even pace or behind it | Goals, Exercise, Weight |
 | Is my weight really changing? | Weigh-ins as dots behind a smoothed line, plus kg per week | Weight |
 | Do I look different, and what still needs work? | Two photos side by side, with weight and the sets a week in between | Photos |
 
@@ -204,6 +205,32 @@ through the last 28 days.
 
 The weekly average is the plain mean from Monday to Sunday, of the week of the last weigh-in. It says the same as the line, in a number that
 is easy to check and to compare with the week before.
+
+## Goals
+
+A goal is a weight and reps, or a body weight, within 3, 6 or 12 months. It says how far someone is and where an even pace would be
+today. **It never says where they will end up**, because that turned out to be a guess that is mostly wrong.
+
+Tested on one person's export of 77 weeks, for every lift with at least eight sessions, every four weeks. Strength is the best of the
+last four sessions:
+
+| After | Middle half of lifts | One in ten gained | Moments |
+| --- | --- | --- | --- |
+| 3 months | -4% to +8% | 18% or more | 414 |
+| 6 months | -8% to +7% | 19% or more | 278 |
+| 12 months | -6% to +9% | 25% or more | 70 |
+
+- **Pace doesn't last.** Drawing the last three months on for another three was off by 11% (median of 257). Assuming that nothing changes
+  was off by 6%, and taking only a quarter or half of the pace was worse than that too. Of the lifts that were growing, 17% got to where
+  their line pointed after three months, and 9% after six.
+- **What is a lot.** The dialog calls 8% a good step, as about one in four lifts gained that, and says so when it is more than the 18%
+  that one in ten gained. The same for all three periods: the quarter hardly differs, and a year has too few moments to trust its 25%.
+- **An even pace is a judgement.** Nobody gets stronger in a straight line, but it is easy to understand and to check.
+- **Measured by estimate, reached by a real set.** Otherwise only the sessions at that weight would count on the way. The estimate goes
+  back to a weight for the reps of the goal, as that is what people set.
+- **A tip for a goal is the next target**, so the two never say something different.
+
+The moments overlap and come from one person, and lifts that were dropped are not in it. So these numbers are a rough guide.
 
 ## Photos
 

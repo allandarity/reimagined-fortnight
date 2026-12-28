@@ -20,7 +20,8 @@ public final class OneRepMax {
         return set.isWeighted() ? estimate(set.weightKg(), set.reps()) : null;
     }
 
-    static @Nullable Double estimate(double weightKg, int reps) {
+    /** Null with too many reps to tell. */
+    public static @Nullable Double estimate(double weightKg, int reps) {
         return reps < 1 || reps > MAX_REPS ? null : epley(weightKg, reps);
     }
 

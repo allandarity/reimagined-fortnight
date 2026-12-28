@@ -1,5 +1,6 @@
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { formatMonthTick, formatTime, monthTicks } from '../../lib/dates'
+import { type ChartGoal, endWithGoals, goalAt, type GoalLook, GoalMarks } from './goalMarks'
 import { axisStyle, crosshair, gridStyle, type LegendItem, TooltipBox, type TooltipRow } from './parts'
 
 export interface TrendPoint {
@@ -17,6 +18,8 @@ interface Props<P> {
   format: (value: number) => string
   /** What else to say about a point. */
   details?: (point: P) => TooltipRow[]
+  goals?: ChartGoal[]
+  goalLook?: GoalLook
 }
 
 const dotColor = 'var(--level)'
@@ -32,21 +35,22 @@ export function dotsAndTrendLegend(valueLabel: string, trendLabel: string, recor
 }
 
 /** Single measurements as quiet dots behind the line that matters. One day is noise, the line is the answer. */
-export function DotsAndTrend<P extends TrendPoint>({ points, valueLabel, trendLabel, format, details }: Props<P>) {
+export function DotsAndTrend<P extends TrendPoint>({ points, valueLabel, trendLabel, format, details, goals = [], goalLook = 'path' }: Props<P>) {
   const first = points[0]
   const last = points.at(-1)
   if (!first || !last) return null
+  const end = endWithGoals(goals, goalLook, first.time, last.time)
   return (
     <ResponsiveContainer width="100%" height={280}>
-      <LineChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+      <LineChart data={points} margin={{ top: goals.length > 0 ? 24 : 8, right: 8, bottom: 0, left: 0 }}>
         <CartesianGrid {...gridStyle} />
         <XAxis
           dataKey="time"
           type="number"
           scale="time"
-          domain={[first.time, last.time]}
+          domain={[first.time, end]}
           padding={{ left: 8, right: 8 }}
-          ticks={monthTicks(first.time, last.time)}
+          ticks={monthTicks(first.time, end)}
           tickFormatter={formatMonthTick}
           tick={axisStyle}
           tickLine={false}
@@ -59,6 +63,7 @@ export function DotsAndTrend<P extends TrendPoint>({ points, valueLabel, trendLa
           content={({ active, payload }) => {
             const point = payload?.[0]?.payload as P | undefined
             if (!active || !point) return null
+            const goal = goalAt(goals, goalLook, point.time)
             return (
               <TooltipBox
                 title={formatTime(point.time)}
@@ -75,12 +80,14 @@ export function DotsAndTrend<P extends TrendPoint>({ points, valueLabel, trendLa
                   ...(point.trend == null
                     ? []
                     : [{ label: trendLabel, value: format(point.trend), color: lineColor }]),
+                  ...(goal == null ? [] : [{ label: 'goal', value: format(goal), color: 'var(--goal)' }]),
                   ...(details?.(point) ?? []),
                 ]}
               />
             )
           }}
         />
+        <GoalMarks goals={goals} look={goalLook} first={first.time} end={end} />
         <Line
           dataKey="value"
           stroke="none"

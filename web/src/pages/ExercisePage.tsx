@@ -9,6 +9,8 @@ import { Crumbs } from '../components/ui/Crumbs'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
 import { SettingsButton } from '../features/ExerciseSettings'
+import { GoalsHere } from '../features/GoalCards'
+import { useGoalVersion } from '../features/GoalVersions'
 import { LiftNumbers } from '../features/LiftNumbers'
 import { NextTargetLine } from '../features/NextTargetLine'
 import { type Range, ranges } from '../lib/dates'
@@ -28,6 +30,7 @@ export function ExercisePage({ id, range, onRange }: Props) {
 
 function Lift({ detail, range, onRange }: { detail: ExerciseDetail } & Omit<Props, 'id'>) {
   const { exercise, status } = detail
+  const [version] = useGoalVersion()
   return (
     <>
       <div className="flex flex-col gap-1">
@@ -51,7 +54,14 @@ function Lift({ detail, range, onRange }: { detail: ExerciseDetail } & Omit<Prop
           }
         />
       </div>
-      <WithRail rail={status?.nextTarget && <NextTargetLine target={status.nextTarget} />}>
+      <WithRail
+        rail={
+          <>
+            {status?.nextTarget && <NextTargetLine target={status.nextTarget} />}
+            {version === 'charts' && exercise.heaviestKg != null && <GoalsHere subject={exercise.id} />}
+          </>
+        }
+      >
         <LiftNumbers detail={detail} range={range} />
       </WithRail>
     </>

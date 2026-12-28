@@ -3,8 +3,8 @@
 import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { acceptInvite, createInvite, createRoutine, deleteBodyWeight, deletePhoto, deleteRoutine, deleteWorkout, getBodyWeights, getExercise, getInvite, getMuscleHistory, getNextWeek, getPhoto, getPhotos, getRoutine, getWeek, getWorkout, importWorkouts, listExercises, listFriends, listImports, listInvites, listLifts, listRoutines, listWeeks, listWorkouts, type Options, recordBodyWeight, removeFriend, revokeInvite, savePhoto, setPhotoDay, updateExerciseSettings, updateRoutine } from '../sdk.gen';
-import type { AcceptInviteData, AcceptInviteError, AcceptInviteResponse, CreateInviteData, CreateInviteResponse, CreateRoutineData, CreateRoutineError, CreateRoutineResponse, DeleteBodyWeightData, DeleteBodyWeightError, DeleteBodyWeightResponse, DeletePhotoData, DeletePhotoError, DeletePhotoResponse, DeleteRoutineData, DeleteRoutineError, DeleteRoutineResponse, DeleteWorkoutData, DeleteWorkoutError, DeleteWorkoutResponse, GetBodyWeightsData, GetBodyWeightsResponse, GetExerciseData, GetExerciseError, GetExerciseResponse, GetInviteData, GetInviteError, GetInviteResponse, GetMuscleHistoryData, GetMuscleHistoryResponse, GetNextWeekData, GetNextWeekResponse, GetPhotoData, GetPhotoError, GetPhotoResponse, GetPhotosData, GetPhotosResponse, GetRoutineData, GetRoutineError, GetRoutineResponse, GetWeekData, GetWeekResponse, GetWorkoutData, GetWorkoutError, GetWorkoutResponse, ImportWorkoutsData, ImportWorkoutsError, ImportWorkoutsResponse, ListExercisesData, ListExercisesResponse, ListFriendsData, ListFriendsResponse, ListImportsData, ListImportsResponse, ListInvitesData, ListInvitesResponse, ListLiftsData, ListLiftsResponse, ListRoutinesData, ListRoutinesResponse, ListWeeksData, ListWeeksResponse, ListWorkoutsData, ListWorkoutsResponse, RecordBodyWeightData, RecordBodyWeightError, RecordBodyWeightResponse, RemoveFriendData, RemoveFriendError, RemoveFriendResponse, RevokeInviteData, RevokeInviteError, RevokeInviteResponse, SavePhotoData, SavePhotoError, SavePhotoResponse, SetPhotoDayData, SetPhotoDayError, SetPhotoDayResponse, UpdateExerciseSettingsData, UpdateExerciseSettingsError, UpdateExerciseSettingsResponse, UpdateRoutineData, UpdateRoutineError, UpdateRoutineResponse } from '../types.gen';
+import { acceptInvite, createInvite, createRoutine, deleteBodyWeight, deleteGoal, deletePhoto, deleteRoutine, deleteWorkout, getBodyWeights, getExercise, getGoals, getInvite, getMuscleHistory, getNextWeek, getPhoto, getPhotos, getRoutine, getWeek, getWorkout, importWorkouts, listExercises, listFriends, listImports, listInvites, listLifts, listRoutines, listWeeks, listWorkouts, type Options, recordBodyWeight, removeFriend, revokeInvite, savePhoto, setGoal, setPhotoDay, updateExerciseSettings, updateRoutine } from '../sdk.gen';
+import type { AcceptInviteData, AcceptInviteError, AcceptInviteResponse, CreateInviteData, CreateInviteResponse, CreateRoutineData, CreateRoutineError, CreateRoutineResponse, DeleteBodyWeightData, DeleteBodyWeightError, DeleteBodyWeightResponse, DeleteGoalData, DeleteGoalError, DeleteGoalResponse, DeletePhotoData, DeletePhotoError, DeletePhotoResponse, DeleteRoutineData, DeleteRoutineError, DeleteRoutineResponse, DeleteWorkoutData, DeleteWorkoutError, DeleteWorkoutResponse, GetBodyWeightsData, GetBodyWeightsResponse, GetExerciseData, GetExerciseError, GetExerciseResponse, GetGoalsData, GetGoalsResponse, GetInviteData, GetInviteError, GetInviteResponse, GetMuscleHistoryData, GetMuscleHistoryResponse, GetNextWeekData, GetNextWeekResponse, GetPhotoData, GetPhotoError, GetPhotoResponse, GetPhotosData, GetPhotosResponse, GetRoutineData, GetRoutineError, GetRoutineResponse, GetWeekData, GetWeekResponse, GetWorkoutData, GetWorkoutError, GetWorkoutResponse, ImportWorkoutsData, ImportWorkoutsError, ImportWorkoutsResponse, ListExercisesData, ListExercisesResponse, ListFriendsData, ListFriendsResponse, ListImportsData, ListImportsResponse, ListInvitesData, ListInvitesResponse, ListLiftsData, ListLiftsResponse, ListRoutinesData, ListRoutinesResponse, ListWeeksData, ListWeeksResponse, ListWorkoutsData, ListWorkoutsResponse, RecordBodyWeightData, RecordBodyWeightError, RecordBodyWeightResponse, RemoveFriendData, RemoveFriendError, RemoveFriendResponse, RevokeInviteData, RevokeInviteError, RevokeInviteResponse, SavePhotoData, SavePhotoError, SavePhotoResponse, SetGoalData, SetGoalError, SetGoalResponse, SetPhotoDayData, SetPhotoDayError, SetPhotoDayResponse, UpdateExerciseSettingsData, UpdateExerciseSettingsError, UpdateExerciseSettingsResponse, UpdateRoutineData, UpdateRoutineError, UpdateRoutineResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -603,6 +603,58 @@ export const recordBodyWeightMutation = (options?: Partial<Options<RecordBodyWei
     const mutationOptions: UseMutationOptions<RecordBodyWeightResponse, RecordBodyWeightError, Options<RecordBodyWeightData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await recordBodyWeight({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getGoalsQueryKey = (options?: Options<GetGoalsData>) => createQueryKey('getGoals', options);
+
+/**
+ * All of your own goals and how far you are, the shortest period first
+ */
+export const getGoalsOptions = (options?: Options<GetGoalsData>) => queryOptions<GetGoalsResponse, DefaultError, GetGoalsResponse, ReturnType<typeof getGoalsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getGoals({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getGoalsQueryKey(options)
+});
+
+/**
+ * Set a goal, in place of the one for the same exercise and period
+ */
+export const setGoalMutation = (options?: Partial<Options<SetGoalData>>): UseMutationOptions<SetGoalResponse, SetGoalError, Options<SetGoalData>> => {
+    const mutationOptions: UseMutationOptions<SetGoalResponse, SetGoalError, Options<SetGoalData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await setGoal({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Remove a goal
+ */
+export const deleteGoalMutation = (options?: Partial<Options<DeleteGoalData>>): UseMutationOptions<DeleteGoalResponse, DeleteGoalError, Options<DeleteGoalData>> => {
+    const mutationOptions: UseMutationOptions<DeleteGoalResponse, DeleteGoalError, Options<DeleteGoalData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteGoal({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

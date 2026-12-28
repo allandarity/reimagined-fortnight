@@ -1,0 +1,46 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { Goal } from '../api/generated'
+import { goalAt } from '../components/charts/goalMarks'
+import { squat } from '../test/fixtures'
+import { describeGoal, doneShare, formatAt, isBehind, isReady } from './goals'
+
+beforeEach(() => vi.useFakeTimers({ now: new Date(2026, 11, 30), toFake: ['Date'] }))
+afterEach(() => vi.useRealTimers())
+
+/** 100 kg for 6 is an estimated 1RM of 120, and half of the time has passed. */
+const goal: Goal = {
+  id: 'a', exercise: squat, weightKg: 100, reps: 6, months: 6, startsOn: '2026-09-30', dueOn: '2027-04-01',
+  targetKg: 120, startKg: 108, currentKg: 111,
+}
+
+it('says how far it is in the kilos of the goal, not of the estimated 1RM', () => {
+  expect(formatAt(goal, goal.currentKg)).toBe('92.5 kg × 6')
+  expect(describeGoal(goal)).toEqual({ left: '7.5 kg to go, 3 months left', pace: '2.5 kg behind pace' })
+  expect(doneShare(goal)).toBe(0.25)
+})
+
+it('does not count an estimate as reached', () => {
+  const ready = { ...goal, currentKg: 121 }
+  expect([isReady(ready), isBehind(ready)]).toEqual([true, false])
+  expect(describeGoal({ ...ready, reachedOn: '2026-12-20' }).left).toBe('Reached on 20 Dec 2026')
+})
+
+it('has nothing done yet for a lift that was past the goal before and slipped', () => {
+  expect(doneShare({ ...goal, startKg: 130, currentKg: 110 })).toBe(0)
+  expect(isBehind({ ...goal, startKg: 130, currentKg: 110 })).toBe(true)
+})
+
+it('goes down for losing weight', () => {
+  const lose: Goal = { ...goal, exercise: undefined, reps: undefined, weightKg: 76, targetKg: 76, startKg: 80, currentKg: 77 }
+  expect(doneShare(lose)).toBe(0.75)
+  expect(describeGoal(lose).pace).toBe('1 kg ahead of pace')
+})
+
+it('draws a way through every goal, or a step for each', () => {
+  const marks = [
+    { from: 0, due: 20, start: 100, target: 130, label: 'later' },
+    { from: 0, due: 10, start: 100, target: 110, label: 'first' },
+  ]
+  expect([5, 10, 15, 25].map((x) => goalAt(marks, 'path', x))).toEqual([105, 110, 120, null])
+  expect([5, 15].map((x) => goalAt(marks, 'steps', x))).toEqual([110, 130])
+})

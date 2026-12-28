@@ -75,6 +75,11 @@
   }
 }
 
+/* Goals have the second colour of the charts in every scheme. That one is otherwise for a friend, whose pages show no goals. */
+:root {
+  --goal: var(--other);
+}
+
 /*
  * Plates: every page has the colour of a competition plate, 20 kg blue, 10 kg green, 15 kg yellow and 25 kg red. AppLayout says which
  * page it is.

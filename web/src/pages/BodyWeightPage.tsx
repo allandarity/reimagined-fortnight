@@ -8,9 +8,6 @@ import {
   getBodyWeightsOptions,
   recordBodyWeightMutation,
 } from '../api/generated/@tanstack/react-query.gen'
-import { ChartCard } from '../components/charts/ChartCard'
-import { DotsAndTrend, dotsAndTrendLegend } from '../components/charts/DotsAndTrend'
-import { Legend } from '../components/charts/parts'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Choice } from '../components/ui/Choice'
@@ -20,14 +17,19 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
 import { Stat, StatRow } from '../components/ui/Stat'
 import { Table } from '../components/ui/Table'
+import { GoalsHere } from '../features/GoalCards'
+import { GoalButton } from '../features/GoalDialog'
+import { firstOfEach, goalTips } from '../features/GoalParts'
+import { BODY_WEIGHT, useGoalsFor } from '../features/goals'
+import { useGoalVersion } from '../features/GoalVersions'
 import { Improve, type Tip, useLifts } from '../features/Improve'
 import { useWeightsChanged } from '../features/WeightDue'
+import { WeightChart } from '../features/WeightChart'
 import {
   addDays,
   formatDay,
   formatShortDay,
   formatWeekday,
-  parseDay,
   type Range,
   ranges,
   toDay,
@@ -108,6 +110,7 @@ function Weights({ series, range, onRange }: { series: BodyWeightSeries; range: 
   const entries = withinRange(series.entries, (entry) => entry.date, range)
   const person = usePerson()
   const last = series.entries.at(-1)!
+  const [version] = useGoalVersion()
   return (
     <>
       <Card>
@@ -123,30 +126,9 @@ function Weights({ series, range, onRange }: { series: BodyWeightSeries; range: 
         </StatRow>
       </Card>
       <WeightTips series={series} />
+      {version === 'charts' && <GoalsHere subject={BODY_WEIGHT} />}
       <Choice label="Period" options={ranges} value={range} onChange={onRange} />
-      <ChartCard
-        title="Body weight"
-        note="Dots are weigh-ins, which swing with food and water. The line shows where you are heading."
-        legend={<Legend items={dotsAndTrendLegend('Weigh-in', 'Trend')} />}
-        rows={entries.toReversed()}
-        rowKey={(entry) => entry.date}
-        columns={[
-          { header: 'Day', cell: (entry) => formatDay(entry.date) },
-          { header: 'Weigh-in', numeric: true, cell: (entry) => formatWeight(entry.weightKg) },
-          { header: 'Trend', numeric: true, cell: (entry) => formatEstimate(entry.trendKg) },
-        ]}
-      >
-        <DotsAndTrend
-          points={entries.map((entry) => ({
-            time: parseDay(entry.date).getTime(),
-            value: entry.weightKg,
-            trend: entry.trendKg,
-          }))}
-          valueLabel="Weigh-in"
-          trendLabel="Trend"
-          format={formatWeight}
-        />
-      </ChartCard>
+      <WeightChart entries={entries} actions={<GoalButton subject={BODY_WEIGHT} />} />
       {!person && <WeighIns entries={entries} />}
     </>
   )
@@ -170,9 +152,10 @@ const FAST_LOSS_PERCENT = -1
 const FAST_GAIN_PERCENT = 0.5
 const STEADY_PERCENT = 0.1
 
-/** Whether body weight and strength go together. It can't know the goal, so it says what fits either. */
+/** Whether body weight and strength go together. Without a goal that is behind, it says what fits either way. */
 function WeightTips({ series }: { series: BodyWeightSeries }) {
   const lifts = useLifts().data
+  const goals = useGoalsFor(BODY_WEIGHT)
   if (!lifts) return null
   const { weeklyChangeKg: change } = series
   if (change == null) {
@@ -183,7 +166,10 @@ function WeightTips({ series }: { series: BodyWeightSeries }) {
   const climbing = lifts.filter((lift) => lift.trend === 'CLIMBING').length
   const slipping = lifts.filter((lift) => lift.trend === 'SLIPPING').length
   const strength = `${climbing} of your lifts are climbing and ${slipping} are slipping`
+  const [forGoal] = goalTips(firstOfEach(goals), lifts, change)
   const rate = `${formatWeightChange(change)} a week is ${formatPercent(percent)} of your weight`
+  const fine = percent >= FAST_LOSS_PERCENT && percent <= FAST_GAIN_PERCENT
+  if (forGoal && fine) return <Improve tips={[forGoal]} />
   const tip: Omit<Tip, 'key'> =
     percent < FAST_LOSS_PERCENT
       ? { title: 'Lose weight a little slower', why: `${rate}. Under 1% a week makes it easier to keep muscle. ${strength}.` }

@@ -8,11 +8,13 @@ import {
   Ellipsis,
   NotebookText,
   Scale,
+  Target,
   Upload,
   Users,
 } from 'lucide-react'
 import { useLayoutEffect } from 'react'
 import { Popover } from '../components/ui/Popover'
+import { useGoalVersion } from './GoalVersions'
 import { Logo } from './Logo'
 import { PersonBanner } from './PersonBanner'
 import { usePhotosDue } from './PhotosDue'
@@ -27,6 +29,7 @@ const pages = [
 ] as const
 /** Behind "More" on a phone. */
 const morePages = [
+  { to: '/goals', label: 'Goals', icon: Target },
   { to: '/muscles', label: 'Muscles', icon: ChartNoAxesColumn },
   { to: '/body-weight', label: 'Weight', icon: Scale },
   { to: '/photos', label: 'Photos', icon: Camera },
@@ -60,6 +63,10 @@ function Tab({ to, label, icon: Icon, due, className = '' }: PageLink & { due?: 
 export function AppLayout() {
   const photosDue = usePhotosDue() !== undefined
   const page = useLocation().pathname.split('/')[1]
+  const [version, versions] = useGoalVersion()
+  // Without a page of their own, goals are on these
+  const more = morePages.filter(({ to }) => to !== '/goals' || version !== 'charts')
+  const hasGoals = ['', 'goals', 'exercises', 'body-weight'].includes(page ?? '')
   // Plates has a colour for every page. On the root, as menus and dialogs are drawn outside of the app
   useLayoutEffect(() => {
     document.documentElement.dataset.page = page
@@ -79,7 +86,7 @@ export function AppLayout() {
           {pages.map((page) => (
             <Tab key={page.to} {...page} />
           ))}
-          {morePages.map((page) => (
+          {more.map((page) => (
             <Tab key={page.to} {...page} due={photosDue && page.to === '/photos'} className="max-md:hidden" />
           ))}
           <span className="md:hidden">
@@ -97,7 +104,7 @@ export function AppLayout() {
             >
               {(close) => (
                 <ul className="min-w-44">
-                  {morePages.map(({ to, label, icon: Icon }) => (
+                  {more.map(({ to, label, icon: Icon }) => (
                     <li key={to}>
                       <Link to={to} onClick={close} className="flex items-center gap-3 rounded px-3 py-2.5 hover:bg-well">
                         <Icon aria-hidden className="size-5 text-muted" />
@@ -128,6 +135,7 @@ export function AppLayout() {
       <div className="min-w-0">
         <PersonBanner />
         <main className="mx-auto flex max-w-[90rem] flex-col gap-4 px-4 py-4 sm:px-6 sm:py-5">
+          {hasGoals && versions}
           <Outlet />
         </main>
       </div>

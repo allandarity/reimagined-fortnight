@@ -9,6 +9,8 @@ import { type Range, ranges } from '../lib/dates'
 import { muscleName } from '../lib/format'
 import { usePerson } from '../lib/person'
 import { SettingsButton } from './ExerciseSettings'
+import { GoalsHere } from './GoalCards'
+import { useGoalVersion } from './GoalVersions'
 import { LiftNumbers } from './LiftNumbers'
 import { NextTargetLine } from './NextTargetLine'
 
@@ -22,6 +24,7 @@ interface Props {
 export function LiftPanel({ lift, range, onRange }: Props) {
   const { exercise, nextTarget } = lift
   const detail = useQuery(getExerciseOptions({ path: { id: exercise.id }, query: { person: usePerson() } }))
+  const [version] = useGoalVersion()
   return (
     <>
       <PageHeader
@@ -41,6 +44,7 @@ export function LiftPanel({ lift, range, onRange }: Props) {
         }
       />
       {nextTarget && <NextTargetLine target={nextTarget} />}
+      {version === 'charts' && <GoalsHere subject={exercise.id} />}
       <QueryView query={detail}>{(all) => <LiftNumbers detail={all} range={range} />}</QueryView>
     </>
   )

@@ -23,6 +23,8 @@ tags:
   - name: friends
     description: Comparing with people you invited, or who invited you
   - name: bodyWeight
+  - name: goals
+    description: What someone wants to reach in 3, 6 or 12 months, which only they can see
   - name: photos
     description: Progress photos, which nobody but the person themselves can see, not even friends
 
@@ -501,6 +503,51 @@ paths:
       operationId: deleteBodyWeight
       tags: [bodyWeight]
       summary: Remove the weigh-in of a day
+      responses:
+        '204':
+          description: Removed
+        '404':
+          $ref: '#/components/responses/Problem'
+
+  /goals:
+    get:
+      operationId: getGoals
+      tags: [goals]
+      summary: All of your own goals and how far you are, the shortest period first
+      responses:
+        '200':
+          description: The goals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Goal'
+    post:
+      operationId: setGoal
+      tags: [goals]
+      summary: Set a goal, in place of the one for the same exercise and period
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoalInput'
+      responses:
+        '204':
+          description: Saved
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+
+  /goals/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    delete:
+      operationId: deleteGoal
+      tags: [goals]
+      summary: Remove a goal
       responses:
         '204':
           description: Removed
@@ -1833,6 +1880,79 @@ components:
           format: double
           nullable: true
           description: Slope of the last 28 days, missing with fewer than three weigh-ins over a week
+
+    GoalInput:
+      type: object
+      required: [weightKg, months, startsOn]
+      properties:
+        exerciseId:
+          type: string
+          format: uuid
+          description: Left out for a goal for body weight
+        weightKg:
+          type: number
+          format: double
+          minimum: 0.25
+          maximum: 1000
+        reps:
+          type: integer
+          minimum: 1
+          maximum: 12
+          description: Only for an exercise. There is no estimated 1RM above 12.
+        months:
+          type: integer
+          description: 3, 6 or 12
+        startsOn:
+          type: string
+          format: date
+          description: The day it counts from, which can be in the past
+
+    Goal:
+      type: object
+      required: [id, weightKg, months, startsOn, dueOn, targetKg]
+      description: |
+        The weight and reps are what was set. How far someone is, is on the scale of the chart it belongs to: estimated 1RM
+        for an exercise and the smoothed trend for body weight.
+      properties:
+        id:
+          type: string
+          format: uuid
+        exercise:
+          $ref: '#/components/schemas/ExerciseRef'
+        weightKg:
+          type: number
+          format: double
+        reps:
+          type: integer
+          nullable: true
+          description: Missing for body weight
+        months:
+          type: integer
+        startsOn:
+          type: string
+          format: date
+        dueOn:
+          type: string
+          format: date
+        targetKg:
+          type: number
+          format: double
+          description: The goal as an estimated 1RM, or as it is for body weight
+        startKg:
+          type: number
+          format: double
+          nullable: true
+          description: Where they were on the first day. Missing without anything to go by.
+        currentKg:
+          type: number
+          format: double
+          nullable: true
+          description: Missing without anything to go by
+        reachedOn:
+          type: string
+          format: date
+          nullable: true
+          description: The day the weight was really lifted for that many reps, or the trend got there. Missing until then.
 
     Pose:
       type: string
