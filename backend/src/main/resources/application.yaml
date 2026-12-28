@@ -18,10 +18,13 @@ spring:
   datasource:
     # Only takes a connection for the first query, so an import doesn't hold one while it reads the file
     connection-fetch: lazy
-    # Rewriting batches makes an import several times faster
-    url: ${DB_URL:jdbc:postgresql://localhost:5434/gym}?reWriteBatchedInserts=true
+    url: ${DB_URL:jdbc:postgresql://localhost:5434/gym}
     username: gym
     password: ${GYM_DB_PASSWORD:}
+    hikari:
+      data-source-properties:
+        # Makes an import several times faster
+        reWriteBatchedInserts: true
   jpa:
     # Flyway makes the tables. This checks at the start that the entities fit them.
     hibernate:
