@@ -10,9 +10,10 @@ import java.util.Objects;
 import java.util.OptionalDouble;
 import java.util.UUID;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 
 /** All sets of one exercise within one workout. */
-public record Session(UUID workoutId, LocalDateTime startedAt, String notes, List<LoggedSet> sets) {
+public record Session(UUID workoutId, LocalDateTime startedAt, @Nullable String notes, List<LoggedSet> sets) {
 
     private static final Comparator<LoggedSet> BY_WEIGHT_THEN_REPS =
             Comparator.comparing(LoggedSet::weightKg).thenComparing(LoggedSet::reps);
@@ -36,7 +37,7 @@ public record Session(UUID workoutId, LocalDateTime startedAt, String notes, Lis
     }
 
     /** The heaviest set, or for exercises without weight the one with most reps. Null for cardio. */
-    public LoggedSet topSet() {
+    public @Nullable LoggedSet topSet() {
         return weightedSets().max(BY_WEIGHT_THEN_REPS)
                 .or(() -> sets.stream().filter(set -> set.isWorking() && set.reps() != null && set.reps() > 0)
                         .max(Comparator.comparing(LoggedSet::reps)))
@@ -44,7 +45,7 @@ public record Session(UUID workoutId, LocalDateTime startedAt, String notes, Lis
     }
 
     /** From the best set of the session, null when no set allows an estimate. */
-    public Double e1rmKg() {
+    public @Nullable Double e1rmKg() {
         return sets.stream().map(OneRepMax::of).filter(Objects::nonNull).max(Comparator.naturalOrder())
                 .orElse(null);
     }
@@ -57,12 +58,12 @@ public record Session(UUID workoutId, LocalDateTime startedAt, String notes, Lis
         return sets.stream().filter(set -> set.isWorking() && set.reps() != null).mapToInt(LoggedSet::reps).sum();
     }
 
-    public Double averageRpe() {
+    public @Nullable Double averageRpe() {
         return averageRpe(sets.stream());
     }
 
     /** Null when none of them has one. */
-    public static Double averageRpe(Stream<LoggedSet> sets) {
+    public static @Nullable Double averageRpe(Stream<LoggedSet> sets) {
         OptionalDouble average = sets.filter(set -> set.isWorking() && set.rpe() != null)
                 .mapToDouble(LoggedSet::rpe).average();
         return average.isPresent() ? average.getAsDouble() : null;

@@ -75,6 +75,8 @@
                 <interfaceOnly>true</interfaceOnly>
                 <skipDefaultInterface>true</skipDefaultInterface>
                 <useTags>true</useTags>
+                <!-- Says what is optional with the same @Nullable as the rest of the code -->
+                <useJspecify>true</useJspecify>
                 <!-- Puts the /api/v1 of the contract on the interfaces -->
                 <requestMappingMode>api_interface</requestMappingMode>
                 <openApiNullable>false</openApiNullable>

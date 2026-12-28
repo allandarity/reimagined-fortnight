@@ -5,6 +5,7 @@ import gym.shared.InvalidRequestException;
 import gym.shared.NotFoundException;
 import gym.shared.UserId;
 import java.time.DayOfWeek;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,7 +38,7 @@ public class KeepPhotos {
 
     /** @param day null when any day will do */
     @Transactional
-    public void setDay(UserId user, DayOfWeek day) {
+    public void setDay(UserId user, @Nullable DayOfWeek day) {
         if (day == null) {
             photoDays.deleteByUserId(user.value());
         } else {

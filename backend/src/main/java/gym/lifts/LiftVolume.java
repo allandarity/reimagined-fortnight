@@ -4,6 +4,7 @@ import gym.log.LoggedSet;
 import gym.log.TrainingLog;
 import java.time.LocalDate;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Weight times reps of one lift, now against before.
@@ -12,7 +13,7 @@ import java.util.List;
  * @param before the four weeks before those, or null when the log doesn't go back that far
  * @param sessionBeforeKg null when there was only one session
  */
-public record LiftVolume(Block recent, Block before, double lastSessionKg, Double sessionBeforeKg) {
+public record LiftVolume(Block recent, @Nullable Block before, double lastSessionKg, @Nullable Double sessionBeforeKg) {
 
     private static final int WEEKS = TrainingLog.RECENT_WEEKS;
 
@@ -41,7 +42,7 @@ public record LiftVolume(Block recent, Block before, double lastSessionKg, Doubl
     }
 
     /** Null when there is nothing to compare with. */
-    public Double changePercent() {
+    public @Nullable Double changePercent() {
         return before == null || before.volumeKg == 0 ? null
                 : Comparison.percentChange(before.volumeKg, recent.volumeKg);
     }

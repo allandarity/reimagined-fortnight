@@ -8,7 +8,7 @@ import gym.log.WorkoutEntity;
 import gym.log.WorkoutRepository;
 import gym.shared.UserId;
 import java.io.InputStream;
-import java.time.Instant;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,7 +31,7 @@ public class ImportWorkouts {
 
     /** @param latestWorkoutId the most recent workout in the file, null when it has none */
     public record Result(ImportRecord record, List<RejectedRow> rejectedRows, List<Exercise> newExercises,
-                         UUID latestWorkoutId) {
+                         @Nullable UUID latestWorkoutId) {
     }
 
     private static final int IMPORTS_SHOWN = 20;
@@ -39,13 +40,15 @@ public class ImportWorkouts {
     private final ImportRepository imports;
     private final WorkoutRepository workouts;
     private final ExerciseRepository exercises;
+    private final Clock clock;
 
     ImportWorkouts(HevyCsvParser parser, ImportRepository imports, WorkoutRepository workouts,
-                   ExerciseRepository exercises) {
+                   ExerciseRepository exercises, Clock clock) {
         this.parser = parser;
         this.imports = imports;
         this.workouts = workouts;
         this.exercises = exercises;
+        this.clock = clock;
     }
 
     @Transactional
@@ -75,7 +78,7 @@ public class ImportWorkouts {
         }
 
         ImportRecord record = new ImportRecord(UUID.randomUUID(), fileName,
-                Instant.now().truncatedTo(ChronoUnit.MILLIS), export.rowsRead(), added, updated,
+                clock.instant().truncatedTo(ChronoUnit.MILLIS), export.rowsRead(), added, updated,
                 export.workouts().size() - added - updated, export.rejectedRows().size());
         imports.save(new ImportEntity(user.value(), record));
         UUID latest = export.workouts().stream().map(Workout::startedAt).max(Comparator.naturalOrder())

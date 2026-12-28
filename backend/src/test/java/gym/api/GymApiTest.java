@@ -15,8 +15,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jose.jwk.RSAKey;
+import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
+import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
+import com.sun.net.httpserver.HttpServer;
 import jakarta.persistence.EntityManagerFactory;
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -30,6 +37,7 @@ import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -37,7 +45,12 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
@@ -66,12 +79,32 @@ class GymApiTest {
     @ServiceConnection
     static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18-alpine");
 
+    /** What Keycloak signs its tokens with. */
+    private static RSAKey key;
+
+    /** Stands in for Keycloak, which the api only asks for this key. */
+    @DynamicPropertySource
+    static void keycloak(DynamicPropertyRegistry registry) throws Exception {
+        key = new RSAKeyGenerator(2048).generate();
+        byte[] keys = new JWKSet(key.toPublicJWK()).toString().getBytes(StandardCharsets.UTF_8);
+        HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+        server.createContext("/", exchange -> {
+            exchange.sendResponseHeaders(200, keys.length);
+            exchange.getResponseBody().write(keys);
+            exchange.close();
+        });
+        server.start();
+        registry.add("KEYCLOAK_URL", () -> "http://localhost:" + server.getAddress().getPort());
+    }
+
     @Autowired
     MockMvc mvc;
     @Autowired
     EntityManagerFactory database;
     @Autowired
     JdbcClient jdbc;
+    @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}")
+    String issuer;
 
     private final String user = UUID.randomUUID().toString();
 
@@ -97,6 +130,20 @@ class GymApiTest {
         mvc.perform(get("/actuator/health")).andExpect(status().isOk());
     }
 
+    /** The other tests sign in with jwt(), which skips every check of a real token. */
+    @Test
+    void tokensHaveToBeMeantForThisApi() throws Exception {
+        mvc.perform(get("/api/v1/friends").header("Authorization", token("gym-api"))).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/friends").header("Authorization", token("account"))).andExpect(status().isUnauthorized());
+    }
+
+    private String token(String audience) {
+        JwtClaimsSet claims = JwtClaimsSet.builder().issuer(issuer).audience(List.of(audience)).subject(user)
+                .expiresAt(Instant.now().plusSeconds(60)).build();
+        return "Bearer " + new NimbusJwtEncoder(new ImmutableJWKSet<>(new JWKSet(key)))
+                .encode(JwtEncoderParameters.from(claims)).getTokenValue();
+    }
+
     @Test
     void anUploadLeadsStraightToFeedback() throws Exception {
         String result = imported(SECOND + FIRST);
@@ -112,7 +159,7 @@ class GymApiTest {
                 .andExpect(jsonPath("$.exercises[0].records[*].kind", contains("BEST_E1RM", "MOST_REPS")))
                 .andExpect(jsonPath("$.exercises[0].nextTarget.reason").value("TOP_OF_RANGE"))
                 .andExpect(jsonPath("$.exercises[0].nextTarget.weightKg").value(82.5))
-                .andExpect(jsonPath("$.exercises[1].nextTarget").isEmpty());
+                .andExpect(jsonPath("$.exercises[1].nextTarget").doesNotHaveJsonPath());
 
         mvc.perform(signedIn(get("/api/v1/progress/week"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.start").value("2026-12-14"))
@@ -218,6 +265,17 @@ class GymApiTest {
     }
 
     @Test
+    void explainsWhatIsWrongWithARequest() throws Exception {
+        mvc.perform(signedIn(put("/api/v1/body-weights/2026-12-16")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"weightKg\": 5}")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail")
+                        .value("Check what you filled in: weightKg must be greater than or equal to 20."));
+        mvc.perform(signedIn(get("/api/v1/progress/weeks").param("weeks", "0"))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Check the address: weeks must be greater than or equal to 1."));
+        mvc.perform(signedIn(get("/api/v1/workouts/f3a1"))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Check the address: \"f3a1\" is no valid id."));
+    }
+
+    @Test
     void peopleOnlySeeTheirOwnTraining() throws Exception {
         String workout = JsonPath.read(imported(FIRST), "$.latestWorkoutId");
         var stranger = jwt().jwt(token -> token.subject(UUID.randomUUID().toString()));
@@ -236,8 +294,12 @@ class GymApiTest {
     }
 
     private String invite() throws Exception {
-        return JsonPath.read(mvc.perform(post("/api/v1/friend-invites").with(person(user, "Alex")))
-                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.token");
+        return invite(person(user, "Alex"));
+    }
+
+    private String invite(JwtRequestPostProcessor from) throws Exception {
+        return JsonPath.read(mvc.perform(post("/api/v1/friend-invites").with(from)).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString(), "$.token");
     }
 
     @Test
@@ -296,6 +358,23 @@ class GymApiTest {
     }
 
     @Test
+    void theFirstInviteCanBeSentTwiceAtTheSameMoment() throws Exception {
+        assertThat(atOnce(this::invite, this::invite)).doesNotHaveDuplicates();
+    }
+
+    @Test
+    void twoPeopleCanAcceptEachOthersInviteAtTheSameMoment() throws Exception {
+        var alex = person(user, "Alex");
+        var sam = person(UUID.randomUUID().toString(), "Sam");
+        String fromAlex = invite(alex);
+        String fromSam = invite(sam);
+        assertThat(atOnce(() -> accepting(fromSam, alex), () -> accepting(fromAlex, sam))).contains(200)
+                .isSubsetOf(200, 409);
+        mvc.perform(get("/api/v1/friends").with(alex)).andExpect(jsonPath("$[*].name", contains("Sam")));
+        mvc.perform(get("/api/v1/friends").with(sam)).andExpect(jsonPath("$[*].name", contains("Alex")));
+    }
+
+    @Test
     void anInviteExpires() throws Exception {
         String token = invite();
         jdbc.sql("UPDATE friend_invite SET expires_at = now() - interval '1 second' WHERE token = ?").param(token).update();
@@ -307,8 +386,11 @@ class GymApiTest {
     }
 
     private int accepting(String token, String name) throws Exception {
-        return mvc.perform(post("/api/v1/friend-invites/{token}", token).with(person(UUID.randomUUID().toString(), name)))
-                .andReturn().getResponse().getStatus();
+        return accepting(token, person(UUID.randomUUID().toString(), name));
+    }
+
+    private int accepting(String token, JwtRequestPostProcessor by) throws Exception {
+        return mvc.perform(post("/api/v1/friend-invites/{token}", token).with(by)).andReturn().getResponse().getStatus();
     }
 
     @Test
@@ -340,6 +422,19 @@ class GymApiTest {
         mvc.perform(signedIn(delete("/api/v1/routines/{id}", id))).andExpect(status().isNoContent());
         mvc.perform(signedIn(get("/api/v1/routines"))).andExpect(jsonPath("$.routines", hasSize(0)));
         mvc.perform(signedIn(get("/api/v1/workouts"))).andExpect(jsonPath("$", hasSize(2)));
+    }
+
+    @Test
+    void aRoutineSetUpTwiceAtTheSameMomentIsKeptOnce() throws Exception {
+        String plan = "{\"name\": \"Push\", \"exercises\": [{\"exerciseId\": \"%s\", \"sets\": 3}]}"
+                .formatted(JsonPath.<String>read(imported(FIRST), "$.newExercises[0].id"));
+        assertThat(atOnce(() -> settingUp(plan), () -> settingUp(plan))).contains(201).isSubsetOf(201, 400, 409);
+        mvc.perform(signedIn(get("/api/v1/routines"))).andExpect(jsonPath("$.routines", hasSize(1)));
+    }
+
+    private int settingUp(String plan) throws Exception {
+        return mvc.perform(signedIn(post("/api/v1/routines")).contentType(MediaType.APPLICATION_JSON).content(plan))
+                .andReturn().getResponse().getStatus();
     }
 
     @Test
@@ -445,7 +540,8 @@ class GymApiTest {
                 .content("{\"weightKg\": 81.9}")).andExpect(status().isNoContent());
 
         mvc.perform(signedIn(get("/api/v1/photos"))).andExpect(jsonPath("$.photos[*].date",
-                        contains("2026-12-09", "2026-12-16"))).andExpect(jsonPath("$.photos[0].weightKg").isEmpty())
+                        contains("2026-12-09", "2026-12-16")))
+                .andExpect(jsonPath("$.photos[0].weightKg").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.photos[1].weightKg").value(81.9))
                 .andExpect(jsonPath("$.photos[1].weekWeightKg").value(81.9))
                 .andExpect(jsonPath("$.dueOn").value("2026-12-23"));
@@ -469,7 +565,7 @@ class GymApiTest {
                 .andExpect(jsonPath("$.dueOn").value("2026-12-20"));
 
         mvc.perform(photoDay("{}")).andExpect(status().isNoContent());
-        mvc.perform(signedIn(get("/api/v1/photos"))).andExpect(jsonPath("$.photoDay").isEmpty())
+        mvc.perform(signedIn(get("/api/v1/photos"))).andExpect(jsonPath("$.photoDay").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.dueOn").value("2026-12-23"));
         mvc.perform(photoDay("{\"day\": \"SOMEDAY\"}")).andExpect(status().isBadRequest());
     }
@@ -509,12 +605,12 @@ class GymApiTest {
         mvc.perform(signedIn(get("/api/v1/progress/weeks"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
         mvc.perform(signedIn(get("/api/v1/progress/week"))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.firstWeek").isEmpty());
+                .andExpect(jsonPath("$.firstWeek").doesNotHaveJsonPath());
         mvc.perform(signedIn(get("/api/v1/progress/muscles"))).andExpect(status().isOk());
         mvc.perform(signedIn(get("/api/v1/progress/lifts"))).andExpect(status().isOk());
         mvc.perform(signedIn(get("/api/v1/body-weights"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.entries", hasSize(0)));
         mvc.perform(signedIn(get("/api/v1/photos"))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.photos", hasSize(0))).andExpect(jsonPath("$.dueOn").isEmpty());
+                .andExpect(jsonPath("$.photos", hasSize(0))).andExpect(jsonPath("$.dueOn").doesNotHaveJsonPath());
     }
 }

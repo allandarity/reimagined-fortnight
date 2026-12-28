@@ -3,6 +3,7 @@ package gym.workouts;
 import gym.lifts.SpareReps;
 import gym.log.StoredWorkout;
 import gym.routines.Routine;
+import org.jspecify.annotations.Nullable;
 
 /**
  * One workout in a list of many.
@@ -12,8 +13,8 @@ import gym.routines.Routine;
  * @param routine null when it isn't part of one
  */
 public record WorkoutSummary(StoredWorkout stored, int exercises, int workingSets, double volumeKg, int records,
-                             int liftsCompared, int liftsImproved, Double averageRpe, SpareReps.Count allOut,
-                             Routine routine) {
+                             int liftsCompared, int liftsImproved, @Nullable Double averageRpe,
+                             SpareReps.Count allOut, @Nullable Routine routine) {
 
     public boolean isRoutineMatched() {
         return routine != null && routine.matched().contains(stored.id());

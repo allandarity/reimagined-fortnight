@@ -13,6 +13,7 @@ import gym.training.ReviewTraining;
 import gym.training.Training;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -28,13 +29,13 @@ class ExercisesController implements ExercisesApi {
     }
 
     @Override
-    public ResponseEntity<List<ExerciseDto>> listExercises(UUID person) {
+    public ResponseEntity<List<ExerciseDto>> listExercises(@Nullable UUID person) {
         return ResponseEntity.ok(training.of(user.id(), person).lifts().mostDoneFirst().stream()
                 .map(LiftDtos::exercise).toList());
     }
 
     @Override
-    public ResponseEntity<ExerciseDetailDto> getExercise(UUID id, UUID person) {
+    public ResponseEntity<ExerciseDetailDto> getExercise(UUID id, @Nullable UUID person) {
         Training theirs = training.of(user.id(), person);
         return ResponseEntity.ok(theirs.lifts().find(id).map(lift -> LiftDtos.exerciseDetail(theirs, lift))
                 .orElseThrow(Exercise::notFound));

@@ -281,6 +281,8 @@ paths:
                 $ref: '#/components/schemas/RoutineRef'
         '400':
           $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
 
   /routines/next-week:
     get:
@@ -341,6 +343,8 @@ paths:
         '400':
           $ref: '#/components/responses/Problem'
         '404':
+          $ref: '#/components/responses/Problem'
+        '409':
           $ref: '#/components/responses/Problem'
     delete:
       operationId: deleteRoutine
@@ -442,6 +446,8 @@ paths:
         '400':
           $ref: '#/components/responses/Problem'
         '404':
+          $ref: '#/components/responses/Problem'
+        '409':
           $ref: '#/components/responses/Problem'
     delete:
       operationId: revokeInvite

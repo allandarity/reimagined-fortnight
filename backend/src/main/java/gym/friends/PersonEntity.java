@@ -16,9 +16,4 @@ class PersonEntity {
 
     protected PersonEntity() {
     }
-
-    PersonEntity(UUID userId, String name) {
-        this.userId = userId;
-        this.name = name;
-    }
 }

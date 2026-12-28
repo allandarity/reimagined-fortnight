@@ -1,6 +1,7 @@
 package gym.lifts;
 
 import gym.log.LoggedSet;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Epley's formula on the reps that were actually done. RPE is left out on purpose: mixing sets with and without a logged
@@ -15,11 +16,11 @@ public final class OneRepMax {
     }
 
     /** Null for a warm-up, a set without weight or one with too many reps to tell. */
-    public static Double of(LoggedSet set) {
+    public static @Nullable Double of(LoggedSet set) {
         return set.isWeighted() ? estimate(set.weightKg(), set.reps()) : null;
     }
 
-    static Double estimate(double weightKg, int reps) {
+    static @Nullable Double estimate(double weightKg, int reps) {
         return reps < 1 || reps > MAX_REPS ? null : epley(weightKg, reps);
     }
 

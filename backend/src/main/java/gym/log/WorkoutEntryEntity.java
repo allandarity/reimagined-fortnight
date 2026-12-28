@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.UUID;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
+import org.jspecify.annotations.Nullable;
 
 /** One exercise within a workout. */
 @Entity
@@ -33,8 +34,8 @@ class WorkoutEntryEntity {
     private int position;
     @ManyToOne(fetch = FetchType.LAZY)
     private ExerciseEntity exercise;
-    private Integer supersetId;
-    private String notes;
+    private @Nullable Integer supersetId;
+    private @Nullable String notes;
 
     /** Whoever asks for the sets of one gets those of all workouts in the same query, instead of a query for each. */
     @ElementCollection

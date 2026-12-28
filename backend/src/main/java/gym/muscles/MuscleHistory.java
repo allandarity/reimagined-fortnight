@@ -12,6 +12,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 
 /** Sets per muscle over the weeks, and lately against before. */
 public record MuscleHistory(List<Week> weeks, List<TrainedMuscle> muscles) {
@@ -23,8 +24,8 @@ public record MuscleHistory(List<Week> weeks, List<TrainedMuscle> muscles) {
      * @param exercises what the recent sets were done with, most sets first
      * @param lastLift the last one with this as its main muscle, or null when there never was one
      */
-    public record TrainedMuscle(MuscleGroup muscle, List<Double> sets, double recentSets, Double earlierSets,
-                                List<Contribution> exercises, Lift lastLift) {
+    public record TrainedMuscle(MuscleGroup muscle, List<Double> sets, double recentSets, @Nullable Double earlierSets,
+                                List<Contribution> exercises, @Nullable Lift lastLift) {
     }
 
     /** @param sets a week for this muscle */
@@ -50,7 +51,7 @@ public record MuscleHistory(List<Week> weeks, List<TrainedMuscle> muscles) {
                         contributions(muscle, log.recent(), lifts), lastLift(muscle, lifts))).toList());
     }
 
-    private static Lift lastLift(MuscleGroup muscle, Lifts lifts) {
+    private static @Nullable Lift lastLift(MuscleGroup muscle, Lifts lifts) {
         return lifts.all().stream().filter(lift -> lift.exercise().muscles().primary() == muscle)
                 .max(Comparator.comparing(Lift::lastTrained)).orElse(null);
     }

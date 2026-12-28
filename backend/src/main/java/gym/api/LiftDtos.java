@@ -33,6 +33,7 @@ import gym.lifts.SpareReps;
 import gym.lifts.Trend;
 import gym.training.Training;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /** Everything about one exercise. */
 final class LiftDtos {
@@ -88,7 +89,7 @@ final class LiftDtos {
         return TrendDto.fromValue(trend.name());
     }
 
-    static LiftVolumeDto volume(LiftVolume volume) {
+    static @Nullable LiftVolumeDto volume(@Nullable LiftVolume volume) {
         if (volume == null) {
             return null;
         }
@@ -101,7 +102,7 @@ final class LiftDtos {
                 .beforeReps(rounded(before.reps()));
     }
 
-    static NextTargetDto nextTarget(NextTarget target) {
+    static @Nullable NextTargetDto nextTarget(@Nullable NextTarget target) {
         return target == null ? null : new NextTargetDto(TargetReasonDto.fromValue(target.reason().name()),
                 rounded(target.weightKg()), target.reps(), repRange(target.range()), target.customRange(),
                 target.basedOn(), target.skippedLightDay(), target.lastSets().stream().map(Dtos::set).toList(),

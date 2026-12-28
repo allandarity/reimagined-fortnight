@@ -5,6 +5,7 @@ import gym.shared.NotFoundException;
 import gym.shared.UserId;
 import java.time.LocalDate;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,7 +22,7 @@ public class TrackBodyWeight {
 
     /** @param person a friend, or null for their own */
     @Transactional(readOnly = true)
-    public BodyWeightTrend trendOf(UserId viewer, UUID person) {
+    public BodyWeightTrend trendOf(UserId viewer, @Nullable UUID person) {
         return BodyWeightTrend.of(weights.findByUserIdOrderByDate(sharing.visibleTo(viewer, person).value()));
     }
 

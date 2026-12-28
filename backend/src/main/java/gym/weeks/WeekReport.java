@@ -8,6 +8,7 @@ import gym.shared.Week;
 import gym.workouts.WorkoutSummary;
 import java.time.LocalDate;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * One week up close.
@@ -17,8 +18,8 @@ import java.util.List;
  * @param lifts biggest gain first
  * @param records newest first
  */
-public record WeekReport(Week week, Week firstWeek, Week lastWeek, WeekTotals totals, WeekTotals previous,
-                         Average typical, List<TrainedMuscle> muscles, List<ComparedLift> lifts,
+public record WeekReport(Week week, @Nullable Week firstWeek, @Nullable Week lastWeek, WeekTotals totals,
+                         WeekTotals previous, Average typical, List<TrainedMuscle> muscles, List<ComparedLift> lifts,
                          List<LiftRecord> records, List<WorkoutSummary> workouts, List<Day> days,
                          List<SetBucket> repZones, List<SetBucket> effort) {
 

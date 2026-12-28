@@ -11,6 +11,7 @@ import gym.exercises.MuscleGroup;
 import gym.exercises.RepRange;
 import gym.log.LoggedSet;
 import gym.muscles.MuscleSets;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The small things that many answers have in common. The classes next to this one turn everything else into what the
@@ -22,7 +23,7 @@ final class Dtos {
     }
 
     /** Two decimals are enough for anything on a bar, and spare the reader 66.66666666666667. */
-    static Double rounded(Double value) {
+    static @Nullable Double rounded(@Nullable Double value) {
         return value == null ? null : Math.round(value * 100) / 100.0;
     }
 
@@ -34,11 +35,11 @@ final class Dtos {
         return new ExerciseRefDto(exercise.id(), exercise.name(), muscle(exercise.muscles().primary()));
     }
 
-    static RepRangeDto repRange(RepRange range) {
+    static @Nullable RepRangeDto repRange(@Nullable RepRange range) {
         return range == null ? null : new RepRangeDto(range.min(), range.max());
     }
 
-    static LoggedSetDto set(LoggedSet set) {
+    static @Nullable LoggedSetDto set(@Nullable LoggedSet set) {
         return set == null ? null : new LoggedSetDto(SetTypeDto.fromValue(set.type().name()))
                 .weightKg(rounded(set.weightKg())).reps(set.reps()).distanceKm(rounded(set.distanceKm()))
                 .durationSeconds(set.durationSeconds()).rpe(set.rpe());

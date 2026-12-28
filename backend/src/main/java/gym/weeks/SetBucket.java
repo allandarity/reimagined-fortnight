@@ -3,6 +3,7 @@ package gym.weeks;
 import gym.log.LoggedSet;
 import java.util.List;
 import java.util.function.Function;
+import org.jspecify.annotations.Nullable;
 
 /**
  * How many sets fall between two values, such as sets of 6 to 8 reps.
@@ -10,11 +11,11 @@ import java.util.function.Function;
  * @param max inclusive, or null when there is no upper end
  * @param typicalSets the mean of the weeks before
  */
-public record SetBucket(double min, Double max, int sets, double typicalSets) {
+public record SetBucket(double min, @Nullable Double max, int sets, double typicalSets) {
 
-    private record Bounds(double min, Double max) {
+    private record Bounds(double min, @Nullable Double max) {
 
-        long count(List<LoggedSet> sets, Function<LoggedSet, Number> value) {
+        long count(List<LoggedSet> sets, Function<LoggedSet, @Nullable Number> value) {
             return sets.stream().map(value).filter(number -> number != null && number.doubleValue() >= min
                     && (max == null || number.doubleValue() <= max)).count();
         }
@@ -36,8 +37,8 @@ public record SetBucket(double min, Double max, int sets, double typicalSets) {
         return buckets.stream().allMatch(bucket -> bucket.sets == 0 && bucket.typicalSets == 0) ? List.of() : buckets;
     }
 
-    private static List<SetBucket> count(List<Bounds> all, Function<LoggedSet, Number> value, List<LoggedSet> sets,
-                                         List<List<LoggedSet>> before) {
+    private static List<SetBucket> count(List<Bounds> all, Function<LoggedSet, @Nullable Number> value,
+                                         List<LoggedSet> sets, List<List<LoggedSet>> before) {
         return all.stream().map(bounds -> new SetBucket(bounds.min, bounds.max, (int) bounds.count(sets, value),
                 before.stream().mapToLong(week -> bounds.count(week, value)).average().orElse(0))).toList();
     }

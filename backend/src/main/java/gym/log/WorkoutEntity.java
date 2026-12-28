@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** A workout in the database. Everything that is worked out uses {@link Workout}, which can't change what was logged. */
 @Entity
@@ -24,7 +25,7 @@ public class WorkoutEntity {
     private UUID id;
     private UUID userId;
     private String title;
-    private String description;
+    private @Nullable String description;
     private LocalDateTime startedAt;
     private LocalDateTime endedAt;
 

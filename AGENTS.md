@@ -31,7 +31,7 @@ Hevy CSV ─> HevyCsvParser ─> ImportWorkouts ─> Postgres (sets as logged)
   routines are worked out on every request, so a changed rule applies to all history at once, without a migration.
   `Training` is where to start reading: it leads to every answer.
 - **The contract comes first.** `api/openapi.yaml` generates the Spring interfaces and DTOs during the Maven build, and the
-  TypeScript client with its TanStack Query options.
+  TypeScript client with its TanStack Query options. An answer leaves out what is null.
 - **An import never deletes.** A workout is recognised by person and start time. New ones are added, edited ones replaced.
 - **Keycloak has the accounts.** The api only checks tokens, and `user_id` is the token's subject. There is no user table.
 - **Friends** are the `person` parameter in the address of every page and in every api request that reads training
@@ -79,6 +79,10 @@ be read one by one.
 
 Use cases have a verb for a name (`ImportWorkouts`, `PlanRoutines`) and hold the transactions. What is worked out from the log
 is plain Java that knows nothing about Spring or the database: a repository turns entities into records first.
+
+Whatever can be missing is `@Nullable`, with a comment on when if the code doesn't show it. Everything else is always there:
+every package says so with `@NullMarked` in its `package-info.java`, so a new one needs that too. Spring Data then refuses a
+null at a repository.
 
 Repositories are Spring Data JPA interfaces, with `@Query` where a method name isn't enough. They extend the empty `Repository`
 and only have what they declare, always with the user in it. `JpaRepository` would add `findById` and `findAll`, which also find

@@ -12,9 +12,11 @@ import gym.routines.PlanRoutines;
 import gym.routines.SavedRoutine;
 import gym.training.ReviewTraining;
 import gym.training.Training;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,26 +27,28 @@ class RoutinesController implements RoutinesApi {
     private final ReviewTraining training;
     private final PlanRoutines routines;
     private final CurrentUser user;
+    private final Clock clock;
 
-    RoutinesController(ReviewTraining training, PlanRoutines routines, CurrentUser user) {
+    RoutinesController(ReviewTraining training, PlanRoutines routines, CurrentUser user, Clock clock) {
         this.training = training;
         this.routines = routines;
         this.user = user;
+        this.clock = clock;
     }
 
     @Override
-    public ResponseEntity<RoutineOverviewDto> listRoutines(UUID person) {
+    public ResponseEntity<RoutineOverviewDto> listRoutines(@Nullable UUID person) {
         return ResponseEntity.ok(RoutineDtos.routineOverview(training.of(user.id(), person).routines()));
     }
 
     @Override
-    public ResponseEntity<WeekPlanDto> getNextWeek(UUID person, LocalDate today) {
+    public ResponseEntity<WeekPlanDto> getNextWeek(@Nullable UUID person, @Nullable LocalDate today) {
         return ResponseEntity.ok(RoutineDtos.weekPlan(training.of(user.id(), person)
-                .nextWeek(today != null ? today : LocalDate.now())));
+                .nextWeek(today != null ? today : LocalDate.now(clock))));
     }
 
     @Override
-    public ResponseEntity<RoutineDetailDto> getRoutine(UUID id, UUID person) {
+    public ResponseEntity<RoutineDetailDto> getRoutine(UUID id, @Nullable UUID person) {
         Training theirs = training.of(user.id(), person);
         return ResponseEntity.ok(theirs.routines().find(id).map(report -> RoutineDtos.routineDetail(theirs, report))
                 .orElseThrow(PlanRoutines::noSuchRoutine));
