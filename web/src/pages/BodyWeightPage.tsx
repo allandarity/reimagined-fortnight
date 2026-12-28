@@ -24,6 +24,7 @@ import { useOwnWeights, useWeightsChanged } from '../features/WeightDue'
 import { WeightChart } from '../features/WeightChart'
 import {
   addDays,
+  EARLIEST_DAY,
   formatDay,
   formatShortDay,
   formatWeekday,
@@ -92,7 +93,14 @@ function WeighIn() {
           />
         </Field>
         <Field label="Day">
-          <Input type="date" required max={today} value={date} onChange={(event) => setDate(event.target.value)} />
+          <Input
+            type="date"
+            required
+            min={EARLIEST_DAY}
+            max={today}
+            value={date}
+            onChange={(event) => setDate(event.target.value)}
+          />
         </Field>
         <Button type="submit" look="primary" disabled={save.isPending} className="h-10">
           Save weight

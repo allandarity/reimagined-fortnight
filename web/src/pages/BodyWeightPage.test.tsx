@@ -16,6 +16,12 @@ it('saves a weigh-in for today and shows it', async () => {
     },
   })
   expect(await screen.findByText('Your first weigh-in starts the chart.')).toBeVisible()
+  const day = screen.getByLabelText('Day')
+  await userEvent.clear(day)
+  await userEvent.type(day, '0026-12-28')
+  expect(day).toBeInvalid()
+  await userEvent.clear(day)
+  await userEvent.type(day, today)
   await userEvent.type(screen.getByLabelText('Weight in kg'), '81.4')
   await userEvent.click(screen.getByRole('button', { name: 'Save weight' }))
   await waitFor(() => expect(screen.getAllByText('81.4 kg').length).toBeGreaterThan(0))
