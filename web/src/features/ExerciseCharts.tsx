@@ -1,7 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import type { ExerciseDetail, ExerciseSession, LoggedSet } from '../api/generated'
-import { getBodyWeightsOptions } from '../api/generated/@tanstack/react-query.gen'
 import { ChartCard } from '../components/charts/ChartCard'
 import { Columns } from '../components/charts/Columns'
 import { Lines } from '../components/charts/Lines'
@@ -14,11 +12,11 @@ import { OneOf } from '../components/ui/OneOf'
 import { Pair } from '../components/ui/Section'
 import { addDays, formatDay, formatShortDay, formatWeekday, parseDay } from '../lib/dates'
 import { formatDecimal, formatSet, formatSets, formatWeight, formatWhole } from '../lib/format'
-import { usePerson } from '../lib/person'
 import { estimateOneRepMax, mean, sum } from '../lib/stats'
 import { AllOutCheck } from './AllOutCheck'
 import { onTheBar, useGoalsFor } from './goals'
 import { trainedWeeks } from './trainedWeeks'
+import { useOwnWeights } from './WeightDue'
 
 const day = (session: ExerciseSession) => session.startedAt.slice(0, 10)
 const time = (session: ExerciseSession) => parseDay(session.startedAt).getTime()
@@ -133,9 +131,9 @@ export function LoadSection({ detail, sessions }: Props) {
   )
 }
 
-/** Only for people who also log what they weigh. */
+/** Only for people who also log what they weigh, and only for themselves. */
 function useRelativeStrength(sessions: ExerciseSession[]) {
-  const weights = useQuery(getBodyWeightsOptions({ query: { person: usePerson() } })).data?.entries ?? []
+  const weights = useOwnWeights().data?.entries ?? []
   const first = weights[0]?.date
   return sessions
     .filter((session) => session.e1rmKg != null && first != null && day(session) >= first)

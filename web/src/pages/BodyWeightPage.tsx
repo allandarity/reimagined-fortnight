@@ -1,18 +1,17 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { Trash2 } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { errorText } from '../api/errors'
 import type { BodyWeightEntry, BodyWeightSeries } from '../api/generated'
 import {
   deleteBodyWeightMutation,
-  getBodyWeightsOptions,
   recordBodyWeightMutation,
 } from '../api/generated/@tanstack/react-query.gen'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Choice } from '../components/ui/Choice'
 import { Field, Input } from '../components/ui/Field'
-import { ErrorNotice } from '../components/ui/Notice'
+import { EmptyState, ErrorNotice } from '../components/ui/Notice'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
 import { Stat, StatRow } from '../components/ui/Stat'
@@ -21,7 +20,7 @@ import { GoalButton } from '../features/GoalDialog'
 import { firstOfEach, goalTips } from '../features/GoalParts'
 import { BODY_WEIGHT, useGoalsFor } from '../features/goals'
 import { Improve, type Tip, useLifts } from '../features/Improve'
-import { useWeightsChanged } from '../features/WeightDue'
+import { useOwnWeights, useWeightsChanged } from '../features/WeightDue'
 import { WeightChart } from '../features/WeightChart'
 import {
   addDays,
@@ -40,16 +39,17 @@ import { mean } from '../lib/stats'
 
 export function BodyWeightPage({ range, onRange }: { range: Range; onRange: (range: Range) => void }) {
   const person = usePerson()
-  const weights = useQuery(getBodyWeightsOptions({ query: { person } }))
+  const weights = useOwnWeights()
   const lifts = useLifts()
+  if (person) return <EmptyState title="Body weight is private">Friends can't see yours, and you can't see theirs.</EmptyState>
   return (
     <>
       <PageHeader title="Body weight" />
-      {!person && <WeighIn />}
+      <WeighIn />
       <QueryView query={weights} waitFor={[lifts]}>
         {(series) =>
           series.entries.length === 0 ? (
-            <p className="text-muted">{person ? 'No weigh-ins yet.' : 'Your first weigh-in starts the chart.'}</p>
+            <p className="text-muted">Your first weigh-in starts the chart.</p>
           ) : (
             <Weights series={series} range={range} onRange={onRange} />
           )
@@ -106,7 +106,6 @@ function WeighIn() {
 
 function Weights({ series, range, onRange }: { series: BodyWeightSeries; range: Range; onRange: (range: Range) => void }) {
   const entries = withinRange(series.entries, (entry) => entry.date, range)
-  const person = usePerson()
   const last = series.entries.at(-1)!
   return (
     <>
@@ -125,7 +124,7 @@ function Weights({ series, range, onRange }: { series: BodyWeightSeries; range: 
       <WeightTips series={series} />
       <Choice label="Period" options={ranges} value={range} onChange={onRange} />
       <WeightChart entries={entries} actions={<GoalButton subject={BODY_WEIGHT} />} />
-      {!person && <WeighIns entries={entries} />}
+      <WeighIns entries={entries} />
     </>
   )
 }

@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcceptInviteData, AcceptInviteErrors, AcceptInviteResponses, CreateInviteData, CreateInviteResponses, CreateRoutineData, CreateRoutineErrors, CreateRoutineResponses, DeleteBodyWeightData, DeleteBodyWeightErrors, DeleteBodyWeightResponses, DeleteGoalData, DeleteGoalErrors, DeleteGoalResponses, DeletePhotoData, DeletePhotoErrors, DeletePhotoResponses, DeleteRoutineData, DeleteRoutineErrors, DeleteRoutineResponses, DeleteWorkoutData, DeleteWorkoutErrors, DeleteWorkoutResponses, GetBodyWeightsData, GetBodyWeightsResponses, GetExerciseData, GetExerciseErrors, GetExerciseResponses, GetGoalsData, GetGoalsResponses, GetInviteData, GetInviteErrors, GetInviteResponses, GetMuscleHistoryData, GetMuscleHistoryResponses, GetNextWeekData, GetNextWeekResponses, GetPhotoData, GetPhotoErrors, GetPhotoResponses, GetPhotosData, GetPhotosResponses, GetRoutineData, GetRoutineErrors, GetRoutineResponses, GetWeekData, GetWeekResponses, GetWorkoutData, GetWorkoutErrors, GetWorkoutResponses, ImportWorkoutsData, ImportWorkoutsErrors, ImportWorkoutsResponses, ListExercisesData, ListExercisesResponses, ListFriendsData, ListFriendsResponses, ListImportsData, ListImportsResponses, ListInvitesData, ListInvitesResponses, ListLiftsData, ListLiftsResponses, ListRoutinesData, ListRoutinesResponses, ListWeeksData, ListWeeksResponses, ListWorkoutsData, ListWorkoutsResponses, RecordBodyWeightData, RecordBodyWeightErrors, RecordBodyWeightResponses, RemoveFriendData, RemoveFriendErrors, RemoveFriendResponses, RevokeInviteData, RevokeInviteErrors, RevokeInviteResponses, SavePhotoData, SavePhotoErrors, SavePhotoResponses, SetGoalData, SetGoalErrors, SetGoalResponses, SetPhotoDayData, SetPhotoDayErrors, SetPhotoDayResponses, UpdateExerciseSettingsData, UpdateExerciseSettingsErrors, UpdateExerciseSettingsResponses, UpdateRoutineData, UpdateRoutineErrors, UpdateRoutineResponses } from './types.gen';
+import type { AcceptInviteData, AcceptInviteErrors, AcceptInviteResponses, CreateInviteData, CreateInviteResponses, CreateRoutineData, CreateRoutineErrors, CreateRoutineResponses, DeleteBodyWeightData, DeleteBodyWeightErrors, DeleteBodyWeightResponses, DeleteGoalData, DeleteGoalErrors, DeleteGoalResponses, DeletePhotoData, DeletePhotoErrors, DeletePhotoResponses, DeleteRoutineData, DeleteRoutineErrors, DeleteRoutineResponses, DeleteStepsData, DeleteStepsErrors, DeleteStepsResponses, DeleteWorkoutData, DeleteWorkoutErrors, DeleteWorkoutResponses, GetBodyWeightsData, GetBodyWeightsResponses, GetExerciseData, GetExerciseErrors, GetExerciseResponses, GetGoalsData, GetGoalsResponses, GetInviteData, GetInviteErrors, GetInviteResponses, GetMuscleHistoryData, GetMuscleHistoryResponses, GetNextWeekData, GetNextWeekResponses, GetPhotoData, GetPhotoErrors, GetPhotoResponses, GetPhotosData, GetPhotosResponses, GetRoutineData, GetRoutineErrors, GetRoutineResponses, GetStepsData, GetStepsResponses, GetWeekData, GetWeekResponses, GetWorkoutData, GetWorkoutErrors, GetWorkoutResponses, ImportWorkoutsData, ImportWorkoutsErrors, ImportWorkoutsResponses, ListExercisesData, ListExercisesResponses, ListFriendsData, ListFriendsResponses, ListImportsData, ListImportsResponses, ListInvitesData, ListInvitesResponses, ListLiftsData, ListLiftsResponses, ListRoutinesData, ListRoutinesResponses, ListWeeksData, ListWeeksResponses, ListWorkoutsData, ListWorkoutsResponses, RecordBodyWeightData, RecordBodyWeightErrors, RecordBodyWeightResponses, RecordStepsData, RecordStepsErrors, RecordStepsResponses, RemoveFriendData, RemoveFriendErrors, RemoveFriendResponses, RevokeInviteData, RevokeInviteErrors, RevokeInviteResponses, SavePhotoData, SavePhotoErrors, SavePhotoResponses, SetGoalData, SetGoalErrors, SetGoalResponses, SetPhotoDayData, SetPhotoDayErrors, SetPhotoDayResponses, SetStepGoalData, SetStepGoalErrors, SetStepGoalResponses, UpdateExerciseSettingsData, UpdateExerciseSettingsErrors, UpdateExerciseSettingsResponses, UpdateRoutineData, UpdateRoutineErrors, UpdateRoutineResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -32,6 +32,7 @@ export const listImports = <ThrowOnError extends boolean = false>(options?: Opti
  *
  * A Hevy export always holds the whole history, so an upload is a sync: new workouts are added, workouts
  * edited in Hevy are replaced and the rest is left alone. Uploading the same file twice changes nothing.
+ * A workout that got another start time in Hevy counts as edited.
  * Rows that can't be read are skipped and reported.
  *
  */
@@ -284,7 +285,7 @@ export const acceptInvite = <ThrowOnError extends boolean = false>(options: Opti
 });
 
 /**
- * All weigh-ins with their smoothed trend, oldest first
+ * All of your own weigh-ins with their smoothed trend, oldest first
  */
 export const getBodyWeights = <ThrowOnError extends boolean = false>(options?: Options<GetBodyWeightsData, ThrowOnError>): RequestResult<GetBodyWeightsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetBodyWeightsResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -315,7 +316,57 @@ export const recordBodyWeight = <ThrowOnError extends boolean = false>(options: 
 });
 
 /**
- * All of your own goals and how far you are, the shortest period first
+ * Steps of every day that was filled in with whether the goal was reached, oldest first
+ */
+export const getSteps = <ThrowOnError extends boolean = false>(options?: Options<GetStepsData, ThrowOnError>): RequestResult<GetStepsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetStepsResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/steps',
+    ...options
+});
+
+/**
+ * Set the daily goal from a day on
+ *
+ * Days before that day keep the goal they had, so what was reached stays reached. The first goal also counts for all
+ * days before it.
+ *
+ */
+export const setStepGoal = <ThrowOnError extends boolean = false>(options: Options<SetStepGoalData, ThrowOnError>): RequestResult<SetStepGoalResponses, SetStepGoalErrors, ThrowOnError> => (options.client ?? client).put<SetStepGoalResponses, SetStepGoalErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/steps/goal',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Remove the steps of a day
+ */
+export const deleteSteps = <ThrowOnError extends boolean = false>(options: Options<DeleteStepsData, ThrowOnError>): RequestResult<DeleteStepsResponses, DeleteStepsErrors, ThrowOnError> => (options.client ?? client).delete<DeleteStepsResponses, DeleteStepsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/steps/{date}',
+    ...options
+});
+
+/**
+ * Record or correct the steps of a day
+ */
+export const recordSteps = <ThrowOnError extends boolean = false>(options: Options<RecordStepsData, ThrowOnError>): RequestResult<RecordStepsResponses, RecordStepsErrors, ThrowOnError> => (options.client ?? client).put<RecordStepsResponses, RecordStepsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/steps/{date}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * All goals and how far someone is, the shortest period first
+ *
+ * Goals for body weight are left out for a friend.
  */
 export const getGoals = <ThrowOnError extends boolean = false>(options?: Options<GetGoalsData, ThrowOnError>): RequestResult<GetGoalsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetGoalsResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

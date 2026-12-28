@@ -15,6 +15,12 @@ import org.jspecify.annotations.Nullable;
 public record Workout(String title, @Nullable String description, LocalDateTime startedAt, LocalDateTime endedAt,
                       List<Entry> entries) {
 
+    /**
+     * How far a workout can move when only its content says that it is the same. A guess: enough to put it on the right day, and
+     * mostly too short for doing a routine again.
+     */
+    private static final Duration FURTHEST_MOVE = Duration.ofDays(3);
+
     /** The title of a workout that has none in the export. */
     public static final String UNTITLED = "Workout";
 
@@ -35,6 +41,17 @@ public record Workout(String title, @Nullable String description, LocalDateTime 
     public Stream<LoggedSet> workingSets(String exercise) {
         return entries.stream().filter(entry -> entry.exerciseName().equals(exercise))
                 .flatMap(entry -> entry.sets().stream()).filter(LoggedSet::isWorking);
+    }
+
+    /**
+     * Whether this is the other one with a changed start time. It is when they overlap: nobody does two at once, so then the sets
+     * may have been edited as well. It also is when they are a few days apart and nothing else is different.
+     */
+    public boolean isMoved(Workout other) {
+        boolean overlaps = startedAt.isBefore(other.endedAt) && other.startedAt.isBefore(endedAt);
+        boolean close = Duration.between(startedAt, other.startedAt).abs().compareTo(FURTHEST_MOVE) <= 0;
+        return overlaps
+                || (close && title.equals(other.title) && minutes() == other.minutes() && entries.equals(other.entries));
     }
 
     public long minutes() {

@@ -748,6 +748,39 @@ export type BodyWeightSeries = {
     weeklyChangeKg?: number | null;
 };
 
+export type StepsInput = {
+    steps: number;
+};
+
+export type StepGoalInput = {
+    steps: number;
+    /**
+     * The first day it counts for, which is today where someone is
+     */
+    startsOn: string;
+};
+
+export type StepDay = {
+    date: string;
+    steps: number;
+    /**
+     * The goal of that day, missing when there never was one
+     */
+    goal?: number | null;
+    /**
+     * Missing without a goal. A day that isn't over can still get there.
+     */
+    reached?: boolean | null;
+};
+
+export type StepDiary = {
+    days: Array<StepDay>;
+    /**
+     * The goal from now on, missing until one is set
+     */
+    goal?: number | null;
+};
+
 export type GoalInput = {
     /**
      * Left out for a goal for body weight
@@ -1492,12 +1525,7 @@ export type AcceptInviteResponse = AcceptInviteResponses[keyof AcceptInviteRespo
 export type GetBodyWeightsData = {
     body?: never;
     path?: never;
-    query?: {
-        /**
-         * Whose training to show, which is your own when left out. Anyone else has to be a friend.
-         */
-        person?: string;
-    };
+    query?: never;
     url: '/body-weights';
 };
 
@@ -1564,10 +1592,115 @@ export type RecordBodyWeightResponses = {
 
 export type RecordBodyWeightResponse = RecordBodyWeightResponses[keyof RecordBodyWeightResponses];
 
+export type GetStepsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Whose training to show, which is your own when left out. Anyone else has to be a friend.
+         */
+        person?: string;
+    };
+    url: '/steps';
+};
+
+export type GetStepsResponses = {
+    /**
+     * The days and the goal
+     */
+    200: StepDiary;
+};
+
+export type GetStepsResponse = GetStepsResponses[keyof GetStepsResponses];
+
+export type SetStepGoalData = {
+    body: StepGoalInput;
+    path?: never;
+    query?: never;
+    url: '/steps/goal';
+};
+
+export type SetStepGoalErrors = {
+    /**
+     * What went wrong, in words that can be shown to people
+     */
+    400: Problem;
+};
+
+export type SetStepGoalError = SetStepGoalErrors[keyof SetStepGoalErrors];
+
+export type SetStepGoalResponses = {
+    /**
+     * Saved
+     */
+    204: void;
+};
+
+export type SetStepGoalResponse = SetStepGoalResponses[keyof SetStepGoalResponses];
+
+export type DeleteStepsData = {
+    body?: never;
+    path: {
+        date: string;
+    };
+    query?: never;
+    url: '/steps/{date}';
+};
+
+export type DeleteStepsErrors = {
+    /**
+     * What went wrong, in words that can be shown to people
+     */
+    404: Problem;
+};
+
+export type DeleteStepsError = DeleteStepsErrors[keyof DeleteStepsErrors];
+
+export type DeleteStepsResponses = {
+    /**
+     * Removed
+     */
+    204: void;
+};
+
+export type DeleteStepsResponse = DeleteStepsResponses[keyof DeleteStepsResponses];
+
+export type RecordStepsData = {
+    body: StepsInput;
+    path: {
+        date: string;
+    };
+    query?: never;
+    url: '/steps/{date}';
+};
+
+export type RecordStepsErrors = {
+    /**
+     * What went wrong, in words that can be shown to people
+     */
+    400: Problem;
+};
+
+export type RecordStepsError = RecordStepsErrors[keyof RecordStepsErrors];
+
+export type RecordStepsResponses = {
+    /**
+     * Saved
+     */
+    204: void;
+};
+
+export type RecordStepsResponse = RecordStepsResponses[keyof RecordStepsResponses];
+
 export type GetGoalsData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Whose training to show, which is your own when left out. Anyone else has to be a friend.
+         */
+        person?: string;
+    };
     url: '/goals';
 };
 

@@ -14,7 +14,10 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Friends see everything of each other: workouts, notes and body weight. So it takes both of them to become friends. */
+/**
+ * Friends see each other's workouts, notes, steps and goals, so it takes both of them to become friends. Photos and body weight
+ * are not shared at all.
+ */
 @Service
 public class ShareTraining {
 

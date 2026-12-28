@@ -10,8 +10,6 @@ import gym.bodyweight.BodyWeight;
 import gym.bodyweight.BodyWeightTrend;
 import gym.bodyweight.TrackBodyWeight;
 import java.time.LocalDate;
-import java.util.UUID;
-import org.jspecify.annotations.Nullable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -27,8 +25,8 @@ class BodyWeightController implements BodyWeightApi {
     }
 
     @Override
-    public ResponseEntity<BodyWeightSeriesDto> getBodyWeights(@Nullable UUID person) {
-        return ResponseEntity.ok(series(bodyWeight.trendOf(user.id(), person)));
+    public ResponseEntity<BodyWeightSeriesDto> getBodyWeights() {
+        return ResponseEntity.ok(series(bodyWeight.trendOf(user.id())));
     }
 
     @Override

@@ -30,13 +30,18 @@ export function GoalsPage() {
       <Plus aria-hidden className="size-4" /> Set a goal
     </Button>
   )
-  if (person) return <EmptyState title="Goals are private">Friends can't see yours, and you can't see theirs.</EmptyState>
   return (
     <>
-      <PageHeader title="Goals" note="What you want to lift or weigh in 3, 6 or 12 months. Only you can see them." actions={add} />
+      <PageHeader
+        title="Goals"
+        note={person ? undefined : 'What you want to lift or weigh in 3, 6 or 12 months. Friends see them too, except for body weight.'}
+        actions={!person && add}
+      />
       <QueryView query={goals} waitFor={waitFor}>
         {(all) =>
-          all.length === 0 ? (
+          all.length === 0 && person ? (
+            <p className="text-muted">No goals yet.</p>
+          ) : all.length === 0 ? (
             <EmptyState title="Where do you want to be in a year?" action={add}>
               Pick a lift or your body weight, a number and 3, 6 or 12 months. Here you then see how far you are and what an even pace
               would be, and your charts show the goal.
@@ -129,6 +134,7 @@ function Board({ goals, onEdit }: Props) {
 }
 
 function GoalRow({ goal, onChange }: { goal: Goal; onChange: () => void }) {
+  const person = usePerson()
   const started = formatAt(goal, goal.startKg)
   return (
     <li className="flex flex-col gap-2">
@@ -137,9 +143,11 @@ function GoalRow({ goal, onChange }: { goal: Goal; onChange: () => void }) {
           <strong className="text-xl font-semibold">{formatGoal(goal)}</strong>
           <span className="text-sm text-muted">by {formatDay(goal.dueOn)}</span>
         </span>
-        <Button className="px-3 py-1" onClick={onChange}>
-          Change <span className="sr-only">{formatGoal(goal)}</span>
-        </Button>
+        {!person && (
+          <Button className="px-3 py-1" onClick={onChange}>
+            Change <span className="sr-only">{formatGoal(goal)}</span>
+          </Button>
+        )}
       </div>
       <GoalBar goal={goal} />
       <div className="flex flex-col text-sm text-muted">

@@ -3,8 +3,8 @@
 import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { acceptInvite, createInvite, createRoutine, deleteBodyWeight, deleteGoal, deletePhoto, deleteRoutine, deleteWorkout, getBodyWeights, getExercise, getGoals, getInvite, getMuscleHistory, getNextWeek, getPhoto, getPhotos, getRoutine, getWeek, getWorkout, importWorkouts, listExercises, listFriends, listImports, listInvites, listLifts, listRoutines, listWeeks, listWorkouts, type Options, recordBodyWeight, removeFriend, revokeInvite, savePhoto, setGoal, setPhotoDay, updateExerciseSettings, updateRoutine } from '../sdk.gen';
-import type { AcceptInviteData, AcceptInviteError, AcceptInviteResponse, CreateInviteData, CreateInviteResponse, CreateRoutineData, CreateRoutineError, CreateRoutineResponse, DeleteBodyWeightData, DeleteBodyWeightError, DeleteBodyWeightResponse, DeleteGoalData, DeleteGoalError, DeleteGoalResponse, DeletePhotoData, DeletePhotoError, DeletePhotoResponse, DeleteRoutineData, DeleteRoutineError, DeleteRoutineResponse, DeleteWorkoutData, DeleteWorkoutError, DeleteWorkoutResponse, GetBodyWeightsData, GetBodyWeightsResponse, GetExerciseData, GetExerciseError, GetExerciseResponse, GetGoalsData, GetGoalsResponse, GetInviteData, GetInviteError, GetInviteResponse, GetMuscleHistoryData, GetMuscleHistoryResponse, GetNextWeekData, GetNextWeekResponse, GetPhotoData, GetPhotoError, GetPhotoResponse, GetPhotosData, GetPhotosResponse, GetRoutineData, GetRoutineError, GetRoutineResponse, GetWeekData, GetWeekResponse, GetWorkoutData, GetWorkoutError, GetWorkoutResponse, ImportWorkoutsData, ImportWorkoutsError, ImportWorkoutsResponse, ListExercisesData, ListExercisesResponse, ListFriendsData, ListFriendsResponse, ListImportsData, ListImportsResponse, ListInvitesData, ListInvitesResponse, ListLiftsData, ListLiftsResponse, ListRoutinesData, ListRoutinesResponse, ListWeeksData, ListWeeksResponse, ListWorkoutsData, ListWorkoutsResponse, RecordBodyWeightData, RecordBodyWeightError, RecordBodyWeightResponse, RemoveFriendData, RemoveFriendError, RemoveFriendResponse, RevokeInviteData, RevokeInviteError, RevokeInviteResponse, SavePhotoData, SavePhotoError, SavePhotoResponse, SetGoalData, SetGoalError, SetGoalResponse, SetPhotoDayData, SetPhotoDayError, SetPhotoDayResponse, UpdateExerciseSettingsData, UpdateExerciseSettingsError, UpdateExerciseSettingsResponse, UpdateRoutineData, UpdateRoutineError, UpdateRoutineResponse } from '../types.gen';
+import { acceptInvite, createInvite, createRoutine, deleteBodyWeight, deleteGoal, deletePhoto, deleteRoutine, deleteSteps, deleteWorkout, getBodyWeights, getExercise, getGoals, getInvite, getMuscleHistory, getNextWeek, getPhoto, getPhotos, getRoutine, getSteps, getWeek, getWorkout, importWorkouts, listExercises, listFriends, listImports, listInvites, listLifts, listRoutines, listWeeks, listWorkouts, type Options, recordBodyWeight, recordSteps, removeFriend, revokeInvite, savePhoto, setGoal, setPhotoDay, setStepGoal, updateExerciseSettings, updateRoutine } from '../sdk.gen';
+import type { AcceptInviteData, AcceptInviteError, AcceptInviteResponse, CreateInviteData, CreateInviteResponse, CreateRoutineData, CreateRoutineError, CreateRoutineResponse, DeleteBodyWeightData, DeleteBodyWeightError, DeleteBodyWeightResponse, DeleteGoalData, DeleteGoalError, DeleteGoalResponse, DeletePhotoData, DeletePhotoError, DeletePhotoResponse, DeleteRoutineData, DeleteRoutineError, DeleteRoutineResponse, DeleteStepsData, DeleteStepsError, DeleteStepsResponse, DeleteWorkoutData, DeleteWorkoutError, DeleteWorkoutResponse, GetBodyWeightsData, GetBodyWeightsResponse, GetExerciseData, GetExerciseError, GetExerciseResponse, GetGoalsData, GetGoalsResponse, GetInviteData, GetInviteError, GetInviteResponse, GetMuscleHistoryData, GetMuscleHistoryResponse, GetNextWeekData, GetNextWeekResponse, GetPhotoData, GetPhotoError, GetPhotoResponse, GetPhotosData, GetPhotosResponse, GetRoutineData, GetRoutineError, GetRoutineResponse, GetStepsData, GetStepsResponse, GetWeekData, GetWeekResponse, GetWorkoutData, GetWorkoutError, GetWorkoutResponse, ImportWorkoutsData, ImportWorkoutsError, ImportWorkoutsResponse, ListExercisesData, ListExercisesResponse, ListFriendsData, ListFriendsResponse, ListImportsData, ListImportsResponse, ListInvitesData, ListInvitesResponse, ListLiftsData, ListLiftsResponse, ListRoutinesData, ListRoutinesResponse, ListWeeksData, ListWeeksResponse, ListWorkoutsData, ListWorkoutsResponse, RecordBodyWeightData, RecordBodyWeightError, RecordBodyWeightResponse, RecordStepsData, RecordStepsError, RecordStepsResponse, RemoveFriendData, RemoveFriendError, RemoveFriendResponse, RevokeInviteData, RevokeInviteError, RevokeInviteResponse, SavePhotoData, SavePhotoError, SavePhotoResponse, SetGoalData, SetGoalError, SetGoalResponse, SetPhotoDayData, SetPhotoDayError, SetPhotoDayResponse, SetStepGoalData, SetStepGoalError, SetStepGoalResponse, UpdateExerciseSettingsData, UpdateExerciseSettingsError, UpdateExerciseSettingsResponse, UpdateRoutineData, UpdateRoutineError, UpdateRoutineResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -62,6 +62,7 @@ export const listImportsOptions = (options?: Options<ListImportsData>) => queryO
  *
  * A Hevy export always holds the whole history, so an upload is a sync: new workouts are added, workouts
  * edited in Hevy are replaced and the rest is left alone. Uploading the same file twice changes nothing.
+ * A workout that got another start time in Hevy counts as edited.
  * Rows that can't be read are skipped and reported.
  *
  */
@@ -564,7 +565,7 @@ export const acceptInviteMutation = (options?: Partial<Options<AcceptInviteData>
 export const getBodyWeightsQueryKey = (options?: Options<GetBodyWeightsData>) => createQueryKey('getBodyWeights', options);
 
 /**
- * All weigh-ins with their smoothed trend, oldest first
+ * All of your own weigh-ins with their smoothed trend, oldest first
  */
 export const getBodyWeightsOptions = (options?: Options<GetBodyWeightsData>) => queryOptions<GetBodyWeightsResponse, DefaultError, GetBodyWeightsResponse, ReturnType<typeof getBodyWeightsQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -613,10 +614,85 @@ export const recordBodyWeightMutation = (options?: Partial<Options<RecordBodyWei
     return mutationOptions;
 };
 
+export const getStepsQueryKey = (options?: Options<GetStepsData>) => createQueryKey('getSteps', options);
+
+/**
+ * Steps of every day that was filled in with whether the goal was reached, oldest first
+ */
+export const getStepsOptions = (options?: Options<GetStepsData>) => queryOptions<GetStepsResponse, DefaultError, GetStepsResponse, ReturnType<typeof getStepsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getSteps({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getStepsQueryKey(options)
+});
+
+/**
+ * Set the daily goal from a day on
+ *
+ * Days before that day keep the goal they had, so what was reached stays reached. The first goal also counts for all
+ * days before it.
+ *
+ */
+export const setStepGoalMutation = (options?: Partial<Options<SetStepGoalData>>): UseMutationOptions<SetStepGoalResponse, SetStepGoalError, Options<SetStepGoalData>> => {
+    const mutationOptions: UseMutationOptions<SetStepGoalResponse, SetStepGoalError, Options<SetStepGoalData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await setStepGoal({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Remove the steps of a day
+ */
+export const deleteStepsMutation = (options?: Partial<Options<DeleteStepsData>>): UseMutationOptions<DeleteStepsResponse, DeleteStepsError, Options<DeleteStepsData>> => {
+    const mutationOptions: UseMutationOptions<DeleteStepsResponse, DeleteStepsError, Options<DeleteStepsData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteSteps({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Record or correct the steps of a day
+ */
+export const recordStepsMutation = (options?: Partial<Options<RecordStepsData>>): UseMutationOptions<RecordStepsResponse, RecordStepsError, Options<RecordStepsData>> => {
+    const mutationOptions: UseMutationOptions<RecordStepsResponse, RecordStepsError, Options<RecordStepsData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await recordSteps({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
 export const getGoalsQueryKey = (options?: Options<GetGoalsData>) => createQueryKey('getGoals', options);
 
 /**
- * All of your own goals and how far you are, the shortest period first
+ * All goals and how far someone is, the shortest period first
+ *
+ * Goals for body weight are left out for a friend.
  */
 export const getGoalsOptions = (options?: Options<GetGoalsData>) => queryOptions<GetGoalsResponse, DefaultError, GetGoalsResponse, ReturnType<typeof getGoalsQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {

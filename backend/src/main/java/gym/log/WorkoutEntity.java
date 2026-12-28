@@ -39,12 +39,12 @@ public class WorkoutEntity {
     /** @param exercises by name, with at least the ones in this workout */
     public WorkoutEntity(UUID userId, Workout workout, Map<String, ExerciseEntity> exercises) {
         this.userId = userId;
-        this.startedAt = workout.startedAt();
         update(workout, exercises);
     }
 
     /** Takes over what was edited in Hevy. The id stays the same, so that links to the workout keep working. */
     public final void update(Workout workout, Map<String, ExerciseEntity> exercises) {
+        startedAt = workout.startedAt();
         title = workout.title();
         description = workout.description();
         endedAt = workout.endedAt();

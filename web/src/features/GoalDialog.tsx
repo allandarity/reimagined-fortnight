@@ -26,19 +26,19 @@ interface Props {
   onClose: () => void
 }
 
-/** On a chart. Leads to the goal once there is one. Not on a friend's pages. */
+/** On a chart. Leads to the goal once there is one. A friend's can only be looked at. */
 export function GoalButton({ subject }: { subject: string }) {
   const person = usePerson()
   const goal = useGoalsFor(subject)[0]
   const [open, setOpen] = useState(false)
-  if (person) return null
   if (goal) {
     return (
       <Link to="/goals" search={{ view: subject }} className="text-sm font-medium hover:underline">
-        See your goal
+        {person ? 'See the goal' : 'See your goal'}
       </Link>
     )
   }
+  if (person) return null
   return (
     <>
       <Button onClick={() => setOpen(true)} className="px-3 py-1">

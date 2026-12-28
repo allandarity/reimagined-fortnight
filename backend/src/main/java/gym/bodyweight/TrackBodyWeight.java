@@ -1,29 +1,24 @@
 package gym.bodyweight;
 
-import gym.friends.ShareTraining;
 import gym.shared.NotFoundException;
 import gym.shared.UserId;
 import java.time.LocalDate;
-import java.util.UUID;
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/** For the person themselves only, so nothing here takes a friend. Whether to share it is to become a setting. */
 @Service
 public class TrackBodyWeight {
 
     private final BodyWeightRepository weights;
-    private final ShareTraining sharing;
 
-    TrackBodyWeight(BodyWeightRepository weights, ShareTraining sharing) {
+    TrackBodyWeight(BodyWeightRepository weights) {
         this.weights = weights;
-        this.sharing = sharing;
     }
 
-    /** @param person a friend, or null for their own */
     @Transactional(readOnly = true)
-    public BodyWeightTrend trendOf(UserId viewer, @Nullable UUID person) {
-        return BodyWeightTrend.of(weights.findByUserIdOrderByDate(sharing.visibleTo(viewer, person).value()));
+    public BodyWeightTrend trendOf(UserId user) {
+        return BodyWeightTrend.of(weights.findByUserIdOrderByDate(user.value()));
     }
 
     @Transactional

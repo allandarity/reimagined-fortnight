@@ -23,8 +23,11 @@ tags:
   - name: friends
     description: Comparing with people you invited, or who invited you
   - name: bodyWeight
+    description: Weigh-ins, which nobody but the person themselves can see for now, not even friends
+  - name: steps
+    description: Steps a day, held against a daily goal
   - name: goals
-    description: What someone wants to reach in 3, 6 or 12 months, which only they can see
+    description: What someone wants to reach in 3, 6 or 12 months. Friends see them too, except for body weight
   - name: photos
     description: Progress photos, which nobody but the person themselves can see, not even friends
 
@@ -37,6 +40,7 @@ paths:
       description: |
         A Hevy export always holds the whole history, so an upload is a sync: new workouts are added, workouts
         edited in Hevy are replaced and the rest is left alone. Uploading the same file twice changes nothing.
+        A workout that got another start time in Hevy counts as edited.
         Rows that can't be read are skipped and reported.
       requestBody:
         required: true
@@ -465,9 +469,7 @@ paths:
     get:
       operationId: getBodyWeights
       tags: [bodyWeight]
-      summary: All weigh-ins with their smoothed trend, oldest first
-      parameters:
-        - $ref: '#/components/parameters/Person'
+      summary: All of your own weigh-ins with their smoothed trend, oldest first
       responses:
         '200':
           description: The weigh-ins
@@ -509,11 +511,82 @@ paths:
         '404':
           $ref: '#/components/responses/Problem'
 
+  /steps:
+    get:
+      operationId: getSteps
+      tags: [steps]
+      summary: Steps of every day that was filled in with whether the goal was reached, oldest first
+      parameters:
+        - $ref: '#/components/parameters/Person'
+      responses:
+        '200':
+          description: The days and the goal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StepDiary'
+
+  /steps/goal:
+    put:
+      operationId: setStepGoal
+      tags: [steps]
+      summary: Set the daily goal from a day on
+      description: |
+        Days before that day keep the goal they had, so what was reached stays reached. The first goal also counts for all
+        days before it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StepGoalInput'
+      responses:
+        '204':
+          description: Saved
+        '400':
+          $ref: '#/components/responses/Problem'
+
+  /steps/{date}:
+    parameters:
+      - name: date
+        in: path
+        required: true
+        schema:
+          type: string
+          format: date
+    put:
+      operationId: recordSteps
+      tags: [steps]
+      summary: Record or correct the steps of a day
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StepsInput'
+      responses:
+        '204':
+          description: Saved
+        '400':
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteSteps
+      tags: [steps]
+      summary: Remove the steps of a day
+      responses:
+        '204':
+          description: Removed
+        '404':
+          $ref: '#/components/responses/Problem'
+
   /goals:
     get:
       operationId: getGoals
       tags: [goals]
-      summary: All of your own goals and how far you are, the shortest period first
+      summary: All goals and how far someone is, the shortest period first
+      description: Goals for body weight are left out for a friend.
+      parameters:
+        - $ref: '#/components/parameters/Person'
       responses:
         '200':
           description: The goals
@@ -1919,6 +1992,59 @@ components:
           format: double
           nullable: true
           description: Slope of the last 28 days, missing with fewer than three weigh-ins over a week
+
+    StepsInput:
+      type: object
+      required: [steps]
+      properties:
+        steps:
+          type: integer
+          minimum: 0
+          maximum: 200000
+
+    StepGoalInput:
+      type: object
+      required: [steps, startsOn]
+      properties:
+        steps:
+          type: integer
+          minimum: 500
+          maximum: 100000
+        startsOn:
+          type: string
+          format: date
+          description: The first day it counts for, which is today where someone is
+
+    StepDay:
+      type: object
+      required: [date, steps]
+      properties:
+        date:
+          type: string
+          format: date
+        steps:
+          type: integer
+        goal:
+          type: integer
+          nullable: true
+          description: The goal of that day, missing when there never was one
+        reached:
+          type: boolean
+          nullable: true
+          description: Missing without a goal. A day that isn't over can still get there.
+
+    StepDiary:
+      type: object
+      required: [days]
+      properties:
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/StepDay'
+        goal:
+          type: integer
+          nullable: true
+          description: The goal from now on, missing until one is set
 
     GoalInput:
       type: object

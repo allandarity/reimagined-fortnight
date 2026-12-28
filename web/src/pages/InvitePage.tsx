@@ -33,15 +33,15 @@ export function InvitePage({ token, onAccepted }: { token: string; onAccepted: (
             <PageHeader title={`${from} wants to compare training with you`} />
             <Card title="What you share when you accept">
               <p>
-                You and {from} both get to see <strong className="font-semibold">everything</strong> of each other:
+                You and {from} both get to see <strong className="font-semibold">all training</strong> of each other:
               </p>
               <ul className="list-disc pl-5">
                 <li>every workout, past and future, with every set and your notes</li>
-                <li>your body weight and how it changes</li>
                 <li>your records, routines and progress</li>
+                <li>your steps and your goals</li>
               </ul>
               <p className="text-muted">
-                You can't change anything for each other, and nobody else gets to see it. Either of you can stop at any
+                Your body weight and photos stay private. You can't change anything for each other, and nobody else gets to see it. Either of you can stop at any
                 time under Friends.
               </p>
               {accept.isError && <ErrorNotice>{errorText(accept.error)}</ErrorNotice>}

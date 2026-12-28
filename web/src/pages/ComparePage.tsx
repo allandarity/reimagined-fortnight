@@ -1,9 +1,8 @@
 import { keepPreviousData, type QueryKey, useQuery, type UseQueryOptions } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
-import type { BodyWeightEntry, ExerciseSession, Friend, LiftStatus, MuscleHistory, WeekTotals } from '../api/generated'
+import type { ExerciseSession, Friend, LiftStatus, MuscleHistory, WeekTotals } from '../api/generated'
 import {
-  getBodyWeightsOptions,
   getExerciseOptions,
   getMuscleHistoryOptions,
   listFriendsOptions,
@@ -77,7 +76,6 @@ function Comparison({ friend, weeks, onWeeks }: { friend: Friend } & Omit<Props,
   }))
   const lately = useBoth(friend, (person) => getMuscleHistoryOptions({ query: { person, weeks: 13 } }))
   const lifts = useBoth(friend, (person) => listLiftsOptions({ query: { person } }))
-  const weights = useBoth(friend, (person) => getBodyWeightsOptions({ query: { person } }))
   return (
     <>
       <div className="flex flex-col gap-1">
@@ -97,7 +95,7 @@ function Comparison({ friend, weeks, onWeeks }: { friend: Friend } & Omit<Props,
           }
         />
       </div>
-      <QueryView query={own} waitFor={[other, ...lately, ...lifts, ...weights]}>
+      <QueryView query={own} waitFor={[other, ...lately, ...lifts]}>
         {(mine) => (
           <QueryView query={other}>
             {(theirs) =>
@@ -112,7 +110,6 @@ function Comparison({ friend, weeks, onWeeks }: { friend: Friend } & Omit<Props,
                     weeks={weeks}
                     totals={[mine, theirs]}
                     shared={sharedLifts(lifts[0].data, lifts[1].data)}
-                    weighIns={[weights[0].data?.entries ?? [], weights[1].data?.entries ?? []]}
                   />
                 </>
               )
@@ -199,8 +196,7 @@ function Numbers({
   weeks,
   totals: sides,
   shared,
-  weighIns,
-}: PartProps & { totals: [WeekTotals[], WeekTotals[]]; shared: SharedLift[]; weighIns: [BodyWeightEntry[], BodyWeightEntry[]] }) {
+}: PartProps & { totals: [WeekTotals[], WeekTotals[]]; shared: SharedLift[] }) {
   const history = useBoth(friend, (person) => ({
     ...getMuscleHistoryOptions({ query: { person, weeks: Number(weeks) } }),
     placeholderData: keepPreviousData,
@@ -213,7 +209,6 @@ function Numbers({
   const muscles = [...new Set(history.flatMap(({ data }) => data?.rows.map((row) => row.muscle) ?? []))]
   const perWeek = (side: 0 | 1, muscle: string) =>
     mean(history[side].data?.rows.find((row) => row.muscle === muscle)?.sets ?? [])
-  const latest = weighIns.map((entries) => entries.at(-1)?.trendKg)
   return (
     <Cockpit
       label="Side by side"
@@ -277,13 +272,6 @@ function Numbers({
           value: shared.length,
           context: 'in the last six weeks',
           content: <Lifts shared={shared} friend={friend} names={names} weeks={weeks} />,
-        },
-        weighIns.some((entries) => entries.length > 0) && {
-          key: 'weight',
-          label: 'Body weight',
-          value: latest[0] == null ? '–' : formatEstimate(latest[0]),
-          context: latest[1] != null && `${friend.name} ${formatEstimate(latest[1])}`,
-          content: <Bodies weighIns={weighIns} names={names} weeks={weeks} />,
         },
       ]}
     />
@@ -427,29 +415,4 @@ function byTime(values: { day: string; side: number; value: number }[]): LinePoi
       title: formatDay(day),
       values: Object.fromEntries(sides.map(({ side, value }) => [side, value])),
     }))
-}
-
-function Bodies({ weighIns, names, weeks }: { weighIns: [BodyWeightEntry[], BodyWeightEntry[]] } & Omit<PartProps, 'friend'>) {
-  const values = weighIns.flatMap((entries, side) =>
-    entries.map((entry) => ({ day: entry.date, side, value: entry.trendKg })),
-  )
-  const last = Math.max(0, ...values.map(({ day }) => parseDay(day).getTime()))
-  const shown = values.filter(({ day }) => parseDay(day).getTime() > last - Number(weeks) * 7 * DAY)
-  if (shown.length === 0) return null
-  return (
-    <ChartCard
-      title="Body weight"
-      help="Without the daily swings."
-      legend={legendOf(names)}
-      rows={shown.toSorted((a, b) => b.day.localeCompare(a.day))}
-      rowKey={({ day, side }) => `${day} ${side}`}
-      columns={[
-        { header: 'Day', cell: ({ day }) => formatDay(day) },
-        { header: 'Who', cell: ({ side }) => names[side] },
-        { header: 'Trend', numeric: true, cell: ({ value }) => formatEstimate(value) },
-      ]}
-    >
-      <Lines series={seriesOf(names)} format={formatEstimate} points={byTime(shown)} />
-    </ChartCard>
-  )
 }

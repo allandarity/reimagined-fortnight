@@ -10,6 +10,7 @@ import gym.goals.GoalProgress;
 import gym.goals.SetGoals;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -25,8 +26,8 @@ class GoalsController implements GoalsApi {
     }
 
     @Override
-    public ResponseEntity<List<GoalDto>> getGoals() {
-        return ResponseEntity.ok(goals.of(user.id()).stream().map(GoalsController::goal).toList());
+    public ResponseEntity<List<GoalDto>> getGoals(@Nullable UUID person) {
+        return ResponseEntity.ok(goals.of(user.id(), person).stream().map(GoalsController::goal).toList());
     }
 
     @Override

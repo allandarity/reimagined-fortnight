@@ -3,6 +3,7 @@ import type { BodyWeightSeries } from '../api/generated'
 import { getExerciseOptions } from '../api/generated/@tanstack/react-query.gen'
 import { QueryView } from '../components/ui/QueryView'
 import { withinRange } from '../lib/dates'
+import { usePerson } from '../lib/person'
 import { StrengthChart } from './StrengthChart'
 import { useOwnWeights } from './WeightDue'
 import { WeightChart } from './WeightChart'
@@ -13,7 +14,7 @@ export function GoalChart({ exercise }: { exercise?: string }) {
 }
 
 function LiftGoal({ id }: { id: string }) {
-  const detail = useQuery(getExerciseOptions({ path: { id }, query: { person: undefined } }))
+  const detail = useQuery(getExerciseOptions({ path: { id }, query: { person: usePerson() } }))
   return (
     <QueryView query={detail}>
       {(all) => (

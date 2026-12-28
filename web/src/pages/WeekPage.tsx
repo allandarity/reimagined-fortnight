@@ -21,6 +21,9 @@ import { PhotosDue } from '../features/PhotosDue'
 import { Reminders } from '../features/Reminder'
 import { useRoutines } from '../features/Routines'
 import { SetBuckets, SetsPerDay, useWeeks, WeekChart, type WeekMeasure, WeekPace, weekShape } from '../features/WeekCharts'
+import { useSteps } from '../features/steps'
+import { StepsDue } from '../features/StepsDue'
+import { StepStrip } from '../features/StepStrip'
 import { WeekPicker } from '../features/WeekPicker'
 import { WeekStrip } from '../features/WeekStrip'
 import { useOwnWeights, WeightDue } from '../features/WeightDue'
@@ -42,7 +45,7 @@ export function WeekPage({ week, onWeek }: Props) {
     placeholderData: keepPreviousData,
   })
   // On a phone all of this is above the numbers
-  const above = [useOwnWeights(), useLifts(), useMuscles(), useNextWeek(), useRoutines()]
+  const above = [useOwnWeights(), useSteps(), useLifts(), useMuscles(), useNextWeek(), useRoutines()]
   return (
     <QueryView query={report} waitFor={above}>
       {(data) => (data.firstWeek ? <Week report={data} onWeek={onWeek} /> : <NoTraining />)}
@@ -79,9 +82,11 @@ function Week({ report, onWeek }: { report: WeekReport; onWeek: (week: string) =
         <Reminders>
           <PhotosDue />
           <WeightDue />
+          <StepsDue />
         </Reminders>
       )}
       <WeekStrip start={report.start} workouts={report.workouts} />
+      <StepStrip start={report.start} />
       {isLast ? (
         <WithRail
           rail={
