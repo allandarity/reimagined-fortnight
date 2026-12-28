@@ -21,6 +21,7 @@ import {
 } from '../lib/format'
 import { mean } from '../lib/stats'
 import { EffortSection, ExerciseCalendar, hasEffort, LoadSection, WorkSection } from './ExerciseCharts'
+import { GoalButton } from './GoalDialog'
 import { StrengthChart } from './StrengthChart'
 import { trainedWeeks } from './trainedWeeks'
 import { VolumeAgainst, VolumeChange } from './VolumeAgainst'
@@ -52,7 +53,9 @@ export function LiftNumbers({ detail, range }: { detail: ExerciseDetail; range: 
           value: status?.currentE1rmKg == null ? '–' : formatEstimate(status.currentE1rmKg),
           context: status && describeBest(status),
           shape: <Sparkline values={latest.flatMap((session) => session.e1rmKg ?? [])} />,
-          content: <StrengthChart detail={detail} sessions={sessions} />,
+          content: (
+            <StrengthChart detail={detail} sessions={sessions} actions={<GoalButton subject={exercise.id} />} />
+          ),
         },
         weighted && {
           key: 'volume',

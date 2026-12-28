@@ -8,6 +8,7 @@ import { ComparePage } from './pages/ComparePage'
 import { ExercisePage } from './pages/ExercisePage'
 import { ExercisesPage, isLiftDisplay, isLiftView, isMuscle, type LiftFilters } from './pages/ExercisesPage'
 import { FriendsPage } from './pages/FriendsPage'
+import { GoalsPage } from './pages/GoalsPage'
 import { InvitePage } from './pages/InvitePage'
 import { MusclesPage } from './pages/MusclesPage'
 import { NewRoutinePage } from './pages/NewRoutinePage'
@@ -201,6 +202,8 @@ const bodyWeightRoute = createRoute({
   },
 })
 
+const goalsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/goals', component: GoalsPage })
+
 const photosRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/photos',
@@ -234,6 +237,7 @@ const routeTree = rootRoute.addChildren([
   routinesRoute,
   newRoutineRoute,
   routineRoute,
+  goalsRoute,
   bodyWeightRoute,
   photosRoute,
   friendsRoute,

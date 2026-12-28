@@ -8,7 +8,7 @@ the evidence behind every training rule.
 
 People upload the CSV export of their [Hevy](https://www.hevyapp.com) training log. The dashboard tells them whether training is
 working and what to do next: a target per exercise, lifts that are stuck and what to try, muscles that get too few sets,
-and a plan for next week. It also tracks body weight and progress photos, learns routines from workout names and compares friends.
+and a plan for next week. It also tracks body weight, goals and progress photos, learns routines from workout names and compares friends.
 
 **Every page has to answer "what can I improve?"** A chart that only shows what happened is not finished.
 Photos is the exception, see below.
@@ -38,6 +38,7 @@ Hevy CSV ─> HevyCsvParser ─> ImportWorkouts ─> Postgres (sets as logged)
   or body weight. Only
   `ShareTraining.visibleTo` decides who sees whom. Never read someone's log around it.
 - **Photos are for the person in them only**, not for friends. So `KeepPhotos` and its endpoints take no `person`. Keep it that way.
+- **Goals are private too**, for now. `SetGoals` takes no `person`, and a friend's pages show none.
 - **Photos are in Postgres**, in two sizes that the web app makes (`web/src/lib/photos.ts`). Drawing them again also takes out
   where they were taken. An `<img>` can't send a token, so `PhotoImage` fetches them through the client.
 
@@ -53,6 +54,7 @@ Hevy CSV ─> HevyCsvParser ─> ImportWorkouts ─> Postgres (sets as logged)
 | A page or its address | `web/src/pages` and `web/src/router.tsx` |
 | Something that knows about training | `web/src/features` |
 | A chart or control that doesn't | `web/src/components`, with a story |
+| Goals: the words, the marks on a chart | `web/src/features/goals.ts`, `web/src/components/charts/goalMarks.tsx` |
 | Tips on a page | `web/src/features/Improve.tsx`, the card all pages share |
 | How a page is laid out | [docs/design.md](docs/design.md), then `Cockpit`, `Browse` and `WithRail` in `web/src/components/ui/Cockpit.tsx` |
 | Colours, and the setting for them | `web/src/colours.css` and `web/src/features/Colours.tsx` |
@@ -66,6 +68,7 @@ be read one by one.
 | Package | What is in it |
 | --- | --- |
 | `api` | One controller per part of the contract, and `…Dtos` that turn answers into what the contract promises |
+| `goals` | What someone wants to lift or weigh in 3, 6 or 12 months, and how far they are |
 | `training` | `Training`, one person's training and the way to everything below. `ReviewTraining` loads it, for them or a friend |
 | `weeks` | How a week went, against the four before it |
 | `workouts` | How a workout went, exercise by exercise |
@@ -104,6 +107,8 @@ what is someone else's.
 | Routine | A name used 3 times. Default Hevy names are matched by their exercises | `RoutineFinder` |
 | Photos due | A week after the last ones, or the photo day closest to that. No reminder before the first | `PhotoDiary` |
 | Weight due | Every day without a weigh-in. No reminder before the first | `WeightDue` in the web app |
+| Goal | A weight and reps, or a body weight, within 3, 6 or 12 months. Measured on estimated 1RM or the trend, reached only by a real set | `GoalProgress` |
+| Behind pace | Under the straight line from the first day of a goal to the last, by more than 1 kg or a quarter of a small goal. Not a prediction | `goals.ts` in the web app |
 | Next week | Usual days, routines in turn, a few sets moved to muscles that get too few | `WeekPlanner` |
 
 - "Recent" counts back from the last workout in the log, not from today. Old exports have to work as well.
@@ -132,6 +137,11 @@ Don't bring these back or undo them without asking:
 - **The menu says it in words when photos are due.** A dot was tried and nobody could tell what it meant.
 - **The colours are Volt or Plates**, as people choose in the account menu. Blue, green and violet tints of one dark design were
   rejected as not daring.
+- **Goals are a board**: a page with a tile for each lift, and all goals of that lift behind it. Two other versions are gone: only on the
+  pages of the lifts, and a year plan with a row for each lift.
+- **A goal on a chart starts on its first day** and goes on until it is due, with the side to get to filled in. A line across the whole
+  chart looked as if the goal had always been there. Only the one to work on now is drawn: all goals up to a year from now squeezed
+  what was lifted into a corner.
 
 Still open: whether to optimise for size or strength, as the app doesn't know the goal.
 

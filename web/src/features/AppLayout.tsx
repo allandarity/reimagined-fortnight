@@ -8,6 +8,7 @@ import {
   Ellipsis,
   NotebookText,
   Scale,
+  Target,
   Upload,
   Users,
 } from 'lucide-react'
@@ -27,6 +28,7 @@ const pages = [
 ] as const
 /** Behind "More" on a phone. */
 const morePages = [
+  { to: '/goals', label: 'Goals', icon: Target },
   { to: '/muscles', label: 'Muscles', icon: ChartNoAxesColumn },
   { to: '/body-weight', label: 'Weight', icon: Scale },
   { to: '/photos', label: 'Photos', icon: Camera },

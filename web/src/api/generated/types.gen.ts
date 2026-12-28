@@ -718,6 +718,60 @@ export type BodyWeightSeries = {
     weeklyChangeKg?: number | null;
 };
 
+export type GoalInput = {
+    /**
+     * Left out for a goal for body weight
+     */
+    exerciseId?: string;
+    weightKg: number;
+    /**
+     * Only for an exercise. There is no estimated 1RM above 12.
+     */
+    reps?: number;
+    /**
+     * 3, 6 or 12
+     */
+    months: number;
+    /**
+     * The day it counts from, which can be in the past
+     */
+    startsOn: string;
+};
+
+/**
+ * The weight and reps are what was set. How far someone is, is on the scale of the chart it belongs to: estimated 1RM
+ * for an exercise and the smoothed trend for body weight.
+ *
+ */
+export type Goal = {
+    id: string;
+    exercise?: ExerciseRef;
+    weightKg: number;
+    /**
+     * Missing for body weight
+     */
+    reps?: number | null;
+    months: number;
+    startsOn: string;
+    dueOn: string;
+    /**
+     * The goal as an estimated 1RM, or as it is for body weight
+     */
+    targetKg: number;
+    /**
+     * Where they were on the first day. Missing without anything to go by.
+     */
+    startKg?: number | null;
+    /**
+     * Missing without anything to go by
+     */
+    currentKg?: number | null;
+    /**
+     * The day the weight was really lifted for that many reps, or the trend got there. Missing until then.
+     */
+    reachedOn?: string | null;
+};
+
 export type Pose = 'FRONT' | 'SIDE' | 'BACK';
 
 export type PhotoSize = 'FULL' | 'SMALL';
@@ -1479,6 +1533,78 @@ export type RecordBodyWeightResponses = {
 };
 
 export type RecordBodyWeightResponse = RecordBodyWeightResponses[keyof RecordBodyWeightResponses];
+
+export type GetGoalsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/goals';
+};
+
+export type GetGoalsResponses = {
+    /**
+     * The goals
+     */
+    200: Array<Goal>;
+};
+
+export type GetGoalsResponse = GetGoalsResponses[keyof GetGoalsResponses];
+
+export type SetGoalData = {
+    body: GoalInput;
+    path?: never;
+    query?: never;
+    url: '/goals';
+};
+
+export type SetGoalErrors = {
+    /**
+     * What went wrong, in words that can be shown to people
+     */
+    400: Problem;
+    /**
+     * What went wrong, in words that can be shown to people
+     */
+    404: Problem;
+};
+
+export type SetGoalError = SetGoalErrors[keyof SetGoalErrors];
+
+export type SetGoalResponses = {
+    /**
+     * Saved
+     */
+    204: void;
+};
+
+export type SetGoalResponse = SetGoalResponses[keyof SetGoalResponses];
+
+export type DeleteGoalData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/goals/{id}';
+};
+
+export type DeleteGoalErrors = {
+    /**
+     * What went wrong, in words that can be shown to people
+     */
+    404: Problem;
+};
+
+export type DeleteGoalError = DeleteGoalErrors[keyof DeleteGoalErrors];
+
+export type DeleteGoalResponses = {
+    /**
+     * Removed
+     */
+    204: void;
+};
+
+export type DeleteGoalResponse = DeleteGoalResponses[keyof DeleteGoalResponses];
 
 export type GetPhotosData = {
     body?: never;

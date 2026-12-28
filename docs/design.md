@@ -35,6 +35,9 @@ People choose in the account menu, and the browser remembers it. Both are in `we
   muscles, green workouts and weight, yellow exercises and friends, red routines and photos. What to do next is black, and white in dark mode.
   Charts don't take the colour of the page, as red would then no longer mean worse.
 
+Goals have the second colour of the charts, violet in Volt and orange in Plates. It is otherwise for a friend, and their pages show no
+goals.
+
 Tints of one dark design were tried first and were too much alike. They are not blended into one, as a colour would then mean two things.
 
 ## Where things went
@@ -49,6 +52,7 @@ Tints of one dark design were tried first and were too much alike. They are not 
 | Workout | A list of its exercises. The whole workout has tiles for lifts up, volume, sets, effort, duration | |
 | Workouts | The list itself, lifts up per routine, volume, sets, time, the last year | |
 | Compare | Each number with your friend's under it, lifts in common, body weight | |
+| Goals | A tile for each lift and for body weight, with the goal that is due first. Behind it are all goals of that lift, and the chart under them has the whole width. There can be more than six, as this is the only place to change them | The next target of that lift, and other goals that are behind |
 | Photos | The two photos with a row of all of them, instead of tiles: they are what someone came for, so on a phone they come first | Weight and training in both weeks, sets in between |
 
 Muscles and body weight only got the new look. They were short already.

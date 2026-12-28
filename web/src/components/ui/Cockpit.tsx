@@ -38,7 +38,8 @@ export function Cockpit({ label, tiles }: { label: string; tiles: (Tile | false 
         role="tablist"
         aria-label={label}
         onKeyDown={step}
-        className="grid grid-cols-2 gap-2 @lg:grid-cols-3 @lg:gap-3 @5xl:grid-cols-6"
+        // Six fit next to each other, and fewer share the width
+        className="grid grid-cols-2 gap-2 @lg:grid-cols-3 @lg:gap-3 @5xl:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]"
       >
         {shown.map((tile) => (
           <button
@@ -77,9 +78,12 @@ function bringUp(panel: HTMLElement | null) {
   if (top > innerHeight * 0.6) scrollBy({ top: top - innerHeight * 0.4, behavior: 'smooth' })
 }
 
-/** The large panel, with what to do about it beside it. On a phone that comes first. */
+/**
+ * The large panel, with what to do about it beside it. On a phone that comes first. Without anything to do, the panel gets all the
+ * room.
+ */
 export const WithRail = ({ rail, children }: { rail: ReactNode; children: ReactNode }) => (
-  <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_21rem]">
+  <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_21rem] xl:has-[>aside:empty]:grid-cols-1">
     <aside className="flex min-w-0 flex-col gap-4 empty:hidden xl:order-last">{rail}</aside>
     <div className="flex min-w-0 flex-col gap-4">{children}</div>
   </div>

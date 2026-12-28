@@ -27,6 +27,7 @@
   --color-danger: var(--danger);
   --color-level: var(--level);
   --color-gold: var(--gold);
+  --color-goal: var(--goal);
 }
 
 /* What you picked: a tile, a line of a list, the workout on screen. All that is inside changes to colours that show up on it. */

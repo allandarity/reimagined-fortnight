@@ -4,6 +4,7 @@ import { type FormEvent, useState } from 'react'
 import { errorText } from '../api/errors'
 import {
   getBodyWeightsOptions,
+  getGoalsQueryKey,
   getPhotosQueryKey,
   recordBodyWeightMutation,
 } from '../api/generated/@tanstack/react-query.gen'
@@ -16,12 +17,14 @@ import { usePerson } from '../lib/person'
 import { skipUntil, useSkipped } from '../lib/skip'
 import { Reminder } from './Reminder'
 
-/** Call it after a weigh-in changed. Photos show the weight of their day. */
+/** Call it after a weigh-in changed. Photos show the weight of their day, and a goal can be about it. */
 export function useWeightsChanged() {
   const queryClient = useQueryClient()
   return () =>
     Promise.all(
-      [getBodyWeightsOptions().queryKey, getPhotosQueryKey()].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      [getBodyWeightsOptions().queryKey, getPhotosQueryKey(), getGoalsQueryKey()].map((queryKey) =>
+        queryClient.invalidateQueries({ queryKey }),
+      ),
     )
 }
 

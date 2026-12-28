@@ -58,7 +58,9 @@ the choice in that browser. Nothing is on trial right now. Once a version wins, 
   "Morning workout", are matched by their exercises. Changing a routine fixes its plan, until you let it learn again.
 - **Friends see everything of each other**: workouts, notes and body weight. It takes an invite link, which works once and for
   a week. Either side can stop at any time. `ShareTraining.visibleTo` is the one place that decides who sees what.
-- **Photos are the exception: only you see your own.** Take one from the front, side or back each week, and put any two next to each
+- **Goals are private.** Set one for a lift or your body weight, for 3, 6 or 12 months. A lift counts as reached once you have done that
+  weight for that many reps, and it can start in the past.
+- **So are photos: only you see your own.** Take one from the front, side or back each week, and put any two next to each
   other with what you weighed and trained. A week after the last ones, the Week page and the menu say it is time for new ones,
   or on a fixed day of the week when you pick one in the account menu. The Week page also asks for your weight until today's is in.
   There is no email or push message.

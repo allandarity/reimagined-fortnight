@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcceptInviteData, AcceptInviteErrors, AcceptInviteResponses, CreateInviteData, CreateInviteResponses, CreateRoutineData, CreateRoutineErrors, CreateRoutineResponses, DeleteBodyWeightData, DeleteBodyWeightErrors, DeleteBodyWeightResponses, DeletePhotoData, DeletePhotoErrors, DeletePhotoResponses, DeleteRoutineData, DeleteRoutineErrors, DeleteRoutineResponses, DeleteWorkoutData, DeleteWorkoutErrors, DeleteWorkoutResponses, GetBodyWeightsData, GetBodyWeightsResponses, GetExerciseData, GetExerciseErrors, GetExerciseResponses, GetInviteData, GetInviteErrors, GetInviteResponses, GetMuscleHistoryData, GetMuscleHistoryResponses, GetNextWeekData, GetNextWeekResponses, GetPhotoData, GetPhotoErrors, GetPhotoResponses, GetPhotosData, GetPhotosResponses, GetRoutineData, GetRoutineErrors, GetRoutineResponses, GetWeekData, GetWeekResponses, GetWorkoutData, GetWorkoutErrors, GetWorkoutResponses, ImportWorkoutsData, ImportWorkoutsErrors, ImportWorkoutsResponses, ListExercisesData, ListExercisesResponses, ListFriendsData, ListFriendsResponses, ListImportsData, ListImportsResponses, ListInvitesData, ListInvitesResponses, ListLiftsData, ListLiftsResponses, ListRoutinesData, ListRoutinesResponses, ListWeeksData, ListWeeksResponses, ListWorkoutsData, ListWorkoutsResponses, RecordBodyWeightData, RecordBodyWeightErrors, RecordBodyWeightResponses, RemoveFriendData, RemoveFriendErrors, RemoveFriendResponses, RevokeInviteData, RevokeInviteErrors, RevokeInviteResponses, SavePhotoData, SavePhotoErrors, SavePhotoResponses, SetPhotoDayData, SetPhotoDayErrors, SetPhotoDayResponses, UpdateExerciseSettingsData, UpdateExerciseSettingsErrors, UpdateExerciseSettingsResponses, UpdateRoutineData, UpdateRoutineErrors, UpdateRoutineResponses } from './types.gen';
+import type { AcceptInviteData, AcceptInviteErrors, AcceptInviteResponses, CreateInviteData, CreateInviteResponses, CreateRoutineData, CreateRoutineErrors, CreateRoutineResponses, DeleteBodyWeightData, DeleteBodyWeightErrors, DeleteBodyWeightResponses, DeleteGoalData, DeleteGoalErrors, DeleteGoalResponses, DeletePhotoData, DeletePhotoErrors, DeletePhotoResponses, DeleteRoutineData, DeleteRoutineErrors, DeleteRoutineResponses, DeleteWorkoutData, DeleteWorkoutErrors, DeleteWorkoutResponses, GetBodyWeightsData, GetBodyWeightsResponses, GetExerciseData, GetExerciseErrors, GetExerciseResponses, GetGoalsData, GetGoalsResponses, GetInviteData, GetInviteErrors, GetInviteResponses, GetMuscleHistoryData, GetMuscleHistoryResponses, GetNextWeekData, GetNextWeekResponses, GetPhotoData, GetPhotoErrors, GetPhotoResponses, GetPhotosData, GetPhotosResponses, GetRoutineData, GetRoutineErrors, GetRoutineResponses, GetWeekData, GetWeekResponses, GetWorkoutData, GetWorkoutErrors, GetWorkoutResponses, ImportWorkoutsData, ImportWorkoutsErrors, ImportWorkoutsResponses, ListExercisesData, ListExercisesResponses, ListFriendsData, ListFriendsResponses, ListImportsData, ListImportsResponses, ListInvitesData, ListInvitesResponses, ListLiftsData, ListLiftsResponses, ListRoutinesData, ListRoutinesResponses, ListWeeksData, ListWeeksResponses, ListWorkoutsData, ListWorkoutsResponses, RecordBodyWeightData, RecordBodyWeightErrors, RecordBodyWeightResponses, RemoveFriendData, RemoveFriendErrors, RemoveFriendResponses, RevokeInviteData, RevokeInviteErrors, RevokeInviteResponses, SavePhotoData, SavePhotoErrors, SavePhotoResponses, SetGoalData, SetGoalErrors, SetGoalResponses, SetPhotoDayData, SetPhotoDayErrors, SetPhotoDayResponses, UpdateExerciseSettingsData, UpdateExerciseSettingsErrors, UpdateExerciseSettingsResponses, UpdateRoutineData, UpdateRoutineErrors, UpdateRoutineResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -312,6 +312,37 @@ export const recordBodyWeight = <ThrowOnError extends boolean = false>(options: 
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * All of your own goals and how far you are, the shortest period first
+ */
+export const getGoals = <ThrowOnError extends boolean = false>(options?: Options<GetGoalsData, ThrowOnError>): RequestResult<GetGoalsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetGoalsResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/goals',
+    ...options
+});
+
+/**
+ * Set a goal, in place of the one for the same exercise and period
+ */
+export const setGoal = <ThrowOnError extends boolean = false>(options: Options<SetGoalData, ThrowOnError>): RequestResult<SetGoalResponses, SetGoalErrors, ThrowOnError> => (options.client ?? client).post<SetGoalResponses, SetGoalErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/goals',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Remove a goal
+ */
+export const deleteGoal = <ThrowOnError extends boolean = false>(options: Options<DeleteGoalData, ThrowOnError>): RequestResult<DeleteGoalResponses, DeleteGoalErrors, ThrowOnError> => (options.client ?? client).delete<DeleteGoalResponses, DeleteGoalErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/goals/{id}',
+    ...options
 });
 
 /**

@@ -13,10 +13,12 @@ interface Props<T> {
   rows: T[]
   rowKey: (row: T, index: number) => string
   legend?: ReactNode
+  /** Next to the button for the table. */
+  actions?: ReactNode
   children: ReactNode
 }
 
-export function ChartCard<T>({ title, note, help, columns, rows, rowKey, legend, children }: Props<T>) {
+export function ChartCard<T>({ title, note, help, columns, rows, rowKey, legend, actions, children }: Props<T>) {
   const [asTable, setAsTable] = useState(false)
   const Icon = asTable ? ChartLine : Table2
   return (
@@ -25,15 +27,18 @@ export function ChartCard<T>({ title, note, help, columns, rows, rowKey, legend,
       note={note}
       help={help}
       actions={
-        <button
-          type="button"
-          aria-label={asTable ? 'Chart' : 'Table'}
-          title={asTable ? 'Show the chart' : 'Show the numbers'}
-          onClick={() => setAsTable(!asTable)}
-          className="rounded p-1 text-muted hover:text-ink"
-        >
-          <Icon aria-hidden className="size-4" />
-        </button>
+        <span className="flex items-center gap-2">
+          {actions}
+          <button
+            type="button"
+            aria-label={asTable ? 'Chart' : 'Table'}
+            title={asTable ? 'Show the chart' : 'Show the numbers'}
+            onClick={() => setAsTable(!asTable)}
+            className="rounded p-1 text-muted hover:text-ink"
+          >
+            <Icon aria-hidden className="size-4" />
+          </button>
+        </span>
       }
     >
       {asTable ? (
