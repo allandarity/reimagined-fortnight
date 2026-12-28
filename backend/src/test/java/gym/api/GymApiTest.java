@@ -15,8 +15,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jose.jwk.RSAKey;
+import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
+import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
+import com.sun.net.httpserver.HttpServer;
 import jakarta.persistence.EntityManagerFactory;
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -30,6 +37,7 @@ import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -37,7 +45,12 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
@@ -66,12 +79,32 @@ class GymApiTest {
     @ServiceConnection
     static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18-alpine");
 
+    /** What Keycloak signs its tokens with. */
+    private static RSAKey key;
+
+    /** Stands in for Keycloak, which the api only asks for this key. */
+    @DynamicPropertySource
+    static void keycloak(DynamicPropertyRegistry registry) throws Exception {
+        key = new RSAKeyGenerator(2048).generate();
+        byte[] keys = new JWKSet(key.toPublicJWK()).toString().getBytes(StandardCharsets.UTF_8);
+        HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+        server.createContext("/", exchange -> {
+            exchange.sendResponseHeaders(200, keys.length);
+            exchange.getResponseBody().write(keys);
+            exchange.close();
+        });
+        server.start();
+        registry.add("KEYCLOAK_URL", () -> "http://localhost:" + server.getAddress().getPort());
+    }
+
     @Autowired
     MockMvc mvc;
     @Autowired
     EntityManagerFactory database;
     @Autowired
     JdbcClient jdbc;
+    @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}")
+    String issuer;
 
     private final String user = UUID.randomUUID().toString();
 
@@ -95,6 +128,20 @@ class GymApiTest {
         mvc.perform(get("/api/v1/exercises")).andExpect(status().isUnauthorized());
         mvc.perform(multipart("/api/v1/imports").file("file", new byte[0])).andExpect(status().isUnauthorized());
         mvc.perform(get("/actuator/health")).andExpect(status().isOk());
+    }
+
+    /** The other tests sign in with jwt(), which skips every check of a real token. */
+    @Test
+    void tokensHaveToBeMeantForThisApi() throws Exception {
+        mvc.perform(get("/api/v1/friends").header("Authorization", token("gym-api"))).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/friends").header("Authorization", token("account"))).andExpect(status().isUnauthorized());
+    }
+
+    private String token(String audience) {
+        JwtClaimsSet claims = JwtClaimsSet.builder().issuer(issuer).audience(List.of(audience)).subject(user)
+                .expiresAt(Instant.now().plusSeconds(60)).build();
+        return "Bearer " + new NimbusJwtEncoder(new ImmutableJWKSet<>(new JWKSet(key)))
+                .encode(JwtEncoderParameters.from(claims)).getTokenValue();
     }
 
     @Test
