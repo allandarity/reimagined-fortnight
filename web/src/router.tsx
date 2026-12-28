@@ -15,6 +15,7 @@ import { NewRoutinePage } from './pages/NewRoutinePage'
 import { isPhotoView, isPose, type PhotoFilters, PhotosPage } from './pages/PhotosPage'
 import { RoutinePage } from './pages/RoutinePage'
 import { RoutinesPage } from './pages/RoutinesPage'
+import { StepsPage } from './pages/StepsPage'
 import { UploadPage } from './pages/UploadPage'
 import { WeekPage } from './pages/WeekPage'
 import { WorkoutPage } from './pages/WorkoutPage'
@@ -202,6 +203,8 @@ const bodyWeightRoute = createRoute({
   },
 })
 
+const stepsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/steps', component: StepsPage })
+
 const goalsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/goals', component: GoalsPage })
 
 const photosRoute = createRoute({
@@ -239,6 +242,7 @@ const routeTree = rootRoute.addChildren([
   routineRoute,
   goalsRoute,
   bodyWeightRoute,
+  stepsRoute,
   photosRoute,
   friendsRoute,
   compareRoute,

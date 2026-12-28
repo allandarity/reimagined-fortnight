@@ -13,11 +13,8 @@ export const periods = [
 ] as const
 export type Period = (typeof periods)[number]['value']
 
-/** Your own, or nothing while you look at a friend: only you can see your goals. */
-export function useGoals() {
-  const person = usePerson()
-  return useQuery({ ...getGoalsOptions(), enabled: !person })
-}
+/** Your own, or those of the friend on screen, which leave out body weight. */
+export const useGoals = () => useQuery(getGoalsOptions({ query: { person: usePerson() } }))
 
 /** What a goal is about: the id of an exercise, or this for body weight. */
 export const BODY_WEIGHT = 'body-weight'
@@ -25,9 +22,8 @@ export const subjectOf = (goal: Goal) => goal.exercise?.id ?? BODY_WEIGHT
 
 /** The goals for one exercise or for body weight, the one that is due first in front. */
 export function useGoalsFor(subject: string) {
-  const person = usePerson()
-  const goals = useGoals().data
-  return person ? [] : (goals ?? []).filter((goal) => subjectOf(goal) === subject).toSorted((a, b) => a.dueOn.localeCompare(b.dueOn))
+  const goals = useGoals().data ?? []
+  return goals.filter((goal) => subjectOf(goal) === subject).toSorted((a, b) => a.dueOn.localeCompare(b.dueOn))
 }
 
 export function useGoalsChanged() {

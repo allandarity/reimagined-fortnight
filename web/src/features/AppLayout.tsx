@@ -6,6 +6,7 @@ import {
   ClipboardList,
   Dumbbell,
   Ellipsis,
+  Footprints,
   NotebookText,
   Scale,
   Target,
@@ -31,6 +32,7 @@ const morePages = [
   { to: '/goals', label: 'Goals', icon: Target },
   { to: '/muscles', label: 'Muscles', icon: ChartNoAxesColumn },
   { to: '/body-weight', label: 'Weight', icon: Scale },
+  { to: '/steps', label: 'Steps', icon: Footprints },
   { to: '/photos', label: 'Photos', icon: Camera },
   { to: '/friends', label: 'Friends', icon: Users },
 ] as const

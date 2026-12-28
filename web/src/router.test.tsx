@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { toDay } from './lib/dates'
-import { lifts, muscleHistory, routines, weekPlan, weekReport } from './test/fixtures'
+import { lifts, muscleHistory, routines, squat, weekPlan, weekReport } from './test/fixtures'
 import { renderApp } from './test/render'
 
 vi.mock('react-oidc-context', () => ({ useAuth: () => ({ user: { profile: { name: 'Alex' } } }) }))
@@ -24,7 +24,8 @@ const training = (person?: string) => {
     [ask('/progress/week')]: () => weekReport,
     [ask('/routines')]: () => routines,
     [ask(`/routines/next-week?today=${today}`)]: () => weekPlan,
-    [ask('/body-weights')]: () => ({ entries: [], trend: [] }),
+    ...(!person && { 'GET /body-weights': () => ({ entries: [] }) }),
+    [ask('/steps')]: () => ({ days: [] }),
   }
 }
 const photos = (more = {}) => ({ 'GET /photos': () => ({ photos: [], ...more }) })
@@ -39,7 +40,11 @@ it('stays with a friend from page to page, until you go back to your own', async
     ...photos(),
     'GET /friends': () => [{ id: SAM, name: 'Sam', since: '2026-12-01T10:00:00Z' }],
   })
-  expect(await screen.findByRole('status')).toHaveTextContent('You are looking at the training of Sam.')
+  // The first one, as a page that is still loading has that role too
+  await vi.waitFor(
+    () => expect(screen.getAllByRole('status')[0]).toHaveTextContent('You are looking at the training of Sam.'),
+    { timeout: 3000 },
+  )
   await userEvent.click(within(await menu()).getByRole('link', { name: 'Exercises' }))
   expect(await screen.findByRole('heading', { name: 'Exercises' })).toBeVisible()
   // For the photo day in your account, and for Sam's name
@@ -48,6 +53,25 @@ it('stays with a friend from page to page, until you go back to your own', async
   await userEvent.click(screen.getByRole('link', { name: 'Back to your own' }))
   await vi.waitFor(() => expect(requests).toContain('GET /progress/week'))
   expect(screen.queryByText(/You are looking at/)).not.toBeInTheDocument()
+})
+
+it("shows a friend's goals without a way to change them, and keeps body weight private", async () => {
+  const goal = {
+    id: '55555555-5555-4555-8555-555555555555', exercise: squat, weightKg: 130, reps: 6, months: 6,
+    startsOn: '2026-10-01', dueOn: '2099-04-01', targetKg: 156, startKg: 145, currentKg: 150,
+  }
+  const { requests } = await renderApp(`/goals?person=${SAM}`, {
+    ...training(SAM),
+    ...photos(),
+    'GET /friends': () => [{ id: SAM, name: 'Sam', since: '2026-12-01T10:00:00Z' }],
+    [`GET /goals?person=${SAM}`]: () => [goal],
+    [`GET /exercises/${squat.id}?person=${SAM}`]: () => ({ exercise: { ...squat, secondaryMuscles: [] }, sessions: [], repBests: [], records: [] }),
+  })
+  expect(await screen.findByRole('tab', { name: /^Squat \(Barbell\) ?130.kg.×.6/ })).toBeVisible()
+  expect(screen.queryByRole('button', { name: /^(Change|Set a goal)/ })).not.toBeInTheDocument()
+  await userEvent.click(within(await menu()).getByRole('link', { name: 'Weight' }))
+  expect(await screen.findByRole('heading', { name: 'Body weight is private' })).toBeVisible()
+  expect(requests.filter((request) => request.includes('body-weights'))).toEqual([])
 })
 
 it('leaves out what it cannot use in an address', async () => {

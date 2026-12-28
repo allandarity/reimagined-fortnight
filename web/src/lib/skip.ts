@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { toDay } from './dates'
 
 /** Reminders someone put off, remembered in this browser. */
-const keys = { photos: 'photos-skipped-until', weight: 'weight-skipped-until' }
+const keys = { photos: 'photos-skipped-until', weight: 'weight-skipped-until', steps: 'steps-skipped-until' }
 type Reminder = keyof typeof keys
 
 /** @param day the first day it shows again, or nothing to show it right away */

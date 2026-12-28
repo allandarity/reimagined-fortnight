@@ -31,7 +31,9 @@ export function useWeightsChanged() {
 /** Your own, or nothing while you look at a friend. */
 export function useOwnWeights() {
   const person = usePerson()
-  return useQuery({ ...getBodyWeightsOptions(), enabled: !person })
+  const own = useQuery({ ...getBodyWeightsOptions(), enabled: !person })
+  // A query that is switched off still has what was loaded before, and that is yours and not your friend's
+  return person ? ({ ...own, data: undefined } as typeof own) : own
 }
 
 /** Asks for the weight of today until it is in. Whoever never weighed in isn't reminded to start. */

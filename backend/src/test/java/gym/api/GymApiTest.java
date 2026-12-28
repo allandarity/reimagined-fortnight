@@ -212,6 +212,26 @@ class GymApiTest {
     }
 
     @Test
+    void importWorkouts_startTimeChangedInHevy_movesTheWorkout() throws Exception {
+        String id = JsonPath.read(imported(FIRST + SECOND), "$.latestWorkoutId");
+        // The first a little later with other sets, the second as it was but on another day
+        String result = imported(FIRST.replace("7 Dec 2026, 10:00", "7 Dec 2026, 10:20").replace("80,10", "85,10")
+                + SECOND.replace("14 Dec", "16 Dec"));
+        assertThat(JsonPath.<Integer>read(result, "$.summary.workoutsAdded")).isZero();
+        assertThat(JsonPath.<Integer>read(result, "$.summary.workoutsUpdated")).isEqualTo(2);
+        assertThat(JsonPath.<String>read(result, "$.latestWorkoutId")).as("links to it keep working").isEqualTo(id);
+        mvc.perform(signedIn(get("/api/v1/workouts"))).andExpect(jsonPath("$[*].startedAt",
+                contains("2026-12-07T10:20:00", "2026-12-16T10:00:00")));
+
+        // The same workout again, in a file that doesn't go back to the ones before
+        imported(SECOND.replace("14 Dec", "18 Dec"));
+        mvc.perform(signedIn(get("/api/v1/workouts"))).andExpect(jsonPath("$", hasSize(3)));
+        // Those were deleted in Hevy, and it was done once more a week later
+        imported(FIRST.replace("7 Dec 2026, 10:00", "7 Dec 2026, 10:20") + SECOND.replace("14 Dec", "25 Dec"));
+        mvc.perform(signedIn(get("/api/v1/workouts"))).andExpect(jsonPath("$", hasSize(4)));
+    }
+
+    @Test
     void importWorkouts_twiceAtTheSameMoment_addsEveryWorkoutOnce() throws Exception {
         List<String> results = atOnce(() -> imported(FIRST + SECOND), () -> imported(FIRST + SECOND));
         assertThat(results).extracting(result -> JsonPath.<Integer>read(result, "$.summary.workoutsAdded"))
@@ -287,7 +307,7 @@ class GymApiTest {
 
     private static final String[] TRAINING = {"/api/v1/progress/week", "/api/v1/progress/weeks", "/api/v1/progress/muscles",
         "/api/v1/progress/lifts", "/api/v1/exercises", "/api/v1/workouts", "/api/v1/routines",
-        "/api/v1/routines/next-week", "/api/v1/body-weights"};
+        "/api/v1/routines/next-week", "/api/v1/steps", "/api/v1/goals"};
 
     private static JwtRequestPostProcessor person(String id, String name) {
         return jwt().jwt(token -> token.subject(id).claim("name", name));
@@ -520,6 +540,33 @@ class GymApiTest {
         mvc.perform(signedIn(delete("/api/v1/body-weights/2026-12-20"))).andExpect(status().isNotFound());
     }
 
+    private void putSteps(String path, String body, int status) throws Exception {
+        mvc.perform(signedIn(put("/api/v1/steps/" + path)).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().is(status));
+    }
+
+    @Test
+    void setStepGoal_laterThanSomeDays_leavesWhatThoseReached() throws Exception {
+        putSteps("2026-12-18", "{\"steps\": 100}", 204);
+        putSteps("2026-12-18", "{\"steps\": 8000}", 204);
+        putSteps("2026-12-20", "{\"steps\": 8000}", 204);
+        mvc.perform(signedIn(get("/api/v1/steps"))).andExpect(jsonPath("$.days", hasSize(2)))
+                .andExpect(jsonPath("$.days[0].reached").doesNotHaveJsonPath());
+
+        putSteps("goal", "{\"steps\": 7000, \"startsOn\": \"2026-12-18\"}", 204);
+        putSteps("goal", "{\"steps\": 12000, \"startsOn\": \"2026-12-21\"}", 204);
+        // From this day on, so also instead of the one that would start later
+        putSteps("goal", "{\"steps\": 9000, \"startsOn\": \"2026-12-20\"}", 204);
+        mvc.perform(signedIn(get("/api/v1/steps"))).andExpect(jsonPath("$.goal").value(9000))
+                .andExpect(jsonPath("$.days[*].goal", contains(7000, 9000)))
+                .andExpect(jsonPath("$.days[*].reached", contains(true, false)));
+
+        putSteps("2026-12-18", "{\"steps\": -1}", 400);
+        putSteps("goal", "{\"steps\": 0, \"startsOn\": \"2026-12-20\"}", 400);
+        mvc.perform(signedIn(delete("/api/v1/steps/2026-12-18"))).andExpect(status().isNoContent());
+        mvc.perform(signedIn(delete("/api/v1/steps/2026-12-18"))).andExpect(status().isNotFound());
+    }
+
     private MockHttpServletRequestBuilder goal(String body) {
         return signedIn(post("/api/v1/goals")).contentType(MediaType.APPLICATION_JSON).content(body);
     }
@@ -554,6 +601,25 @@ class GymApiTest {
                 .andExpect(status().isNotFound());
         mvc.perform(signedIn(delete("/api/v1/goals/{id}", id))).andExpect(status().isNoContent());
         mvc.perform(signedIn(get("/api/v1/goals"))).andExpect(jsonPath("$", hasSize(1)));
+    }
+
+    @Test
+    void getGoals_ofAFriend_leavesOutBodyWeight() throws Exception {
+        String bench = JsonPath.read(imported(FIRST), "$.newExercises[0].id");
+        mvc.perform(goal("{\"exerciseId\": \"%s\", \"weightKg\": 100, \"reps\": 5, \"months\": 3, \"startsOn\": \"2026-12-08\"}"
+                .formatted(bench))).andExpect(status().isNoContent());
+        mvc.perform(goal("{\"weightKg\": 80, \"months\": 3, \"startsOn\": \"2026-12-08\"}")).andExpect(status().isNoContent());
+        mvc.perform(signedIn(put("/api/v1/body-weights/2026-12-20")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"weightKg\": 82.4}")).andExpect(status().isNoContent());
+
+        var friend = person(UUID.randomUUID().toString(), "Sam");
+        mvc.perform(post("/api/v1/friend-invites/{token}", invite()).with(friend)).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/goals").param("person", user).with(friend)).andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].exercise.name").value("Bench Press (Barbell)"))
+                .andExpect(jsonPath("$[0].currentKg").value(106.67));
+        mvc.perform(get("/api/v1/body-weights").param("person", user).with(friend))
+                .andExpect(jsonPath("$.entries", hasSize(0)));
+        mvc.perform(signedIn(get("/api/v1/goals"))).andExpect(jsonPath("$", hasSize(2)));
     }
 
     private MockMultipartHttpServletRequestBuilder photo(String day, byte[] full, byte[] small) {
@@ -620,7 +686,7 @@ class GymApiTest {
         // Friends see all training of each other, but never this
         var friend = person(UUID.randomUUID().toString(), "Sam");
         mvc.perform(post("/api/v1/friend-invites/{token}", invite()).with(friend)).andExpect(status().isOk());
-        mvc.perform(get("/api/v1/body-weights").param("person", user).with(friend)).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/steps").param("person", user).with(friend)).andExpect(status().isOk());
         mvc.perform(get("/api/v1/photos").param("person", user).with(friend))
                 .andExpect(jsonPath("$.photos", hasSize(0)));
         mvc.perform(get("/api/v1/photos/2026-12-16/SIDE").param("person", user).with(friend))
@@ -638,6 +704,8 @@ class GymApiTest {
         mvc.perform(signedIn(get("/api/v1/progress/lifts"))).andExpect(status().isOk());
         mvc.perform(signedIn(get("/api/v1/body-weights"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.entries", hasSize(0)));
+        mvc.perform(signedIn(get("/api/v1/steps"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.days", hasSize(0))).andExpect(jsonPath("$.goal").doesNotHaveJsonPath());
         mvc.perform(signedIn(get("/api/v1/goals"))).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
         mvc.perform(signedIn(get("/api/v1/photos"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.photos", hasSize(0))).andExpect(jsonPath("$.dueOn").doesNotHaveJsonPath());

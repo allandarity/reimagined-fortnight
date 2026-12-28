@@ -16,6 +16,7 @@ const server = {
   'GET /workouts': () => weekReport.workouts,
   'GET /photos': () => ({ photos: [], dueOn: null }),
   'GET /body-weights': () => ({ entries: [] }),
+  'GET /steps': () => ({ days: [] }),
 }
 
 it('leads with how many lifts beat last time', async () => {
@@ -151,6 +152,40 @@ it('asks again tomorrow when you leave your weight for today', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Not today' }))
   expect(screen.queryByText('No weight yet today.')).not.toBeInTheDocument()
   expect(localStorage.getItem('weight-skipped-until')).toBe(addDays(today, 1))
+})
+
+it('asks for the steps of yesterday until they are in', async () => {
+  const yesterday = addDays(toDay(new Date()), -1)
+  const days = [{ date: addDays(yesterday, -1), steps: 9000, goal: 8000, reached: true }]
+  renderPage(<WeekPage onWeek={() => {}} />, {
+    ...server,
+    'GET /steps': () => ({ days, goal: 8000 }),
+    [`PUT /steps/${yesterday}`]: async (request) => {
+      const { steps } = (await request.json()) as { steps: number }
+      days.push({ date: yesterday, steps, goal: 8000, reached: false })
+    },
+  })
+  await userEvent.type(await screen.findByLabelText('Steps yesterday'), '7200')
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(screen.queryByText('How many steps yesterday?')).not.toBeInTheDocument())
+  expect(days).toHaveLength(2)
+})
+
+it('shows the steps of the week with whether each day got to its goal', async () => {
+  renderPage(<WeekPage onWeek={() => {}} />, {
+    ...server,
+    'GET /steps': () => ({
+      goal: 9000,
+      days: [
+        { date: '2026-12-15', steps: 8200, goal: 8000, reached: true },
+        { date: '2026-12-16', steps: 8200, goal: 9000, reached: false },
+      ],
+    }),
+  })
+  const strip = within(await screen.findByRole('list', { name: 'Steps this week' }))
+  expect(strip.getByRole('link', { name: 'Tue, 15 Dec 2026: 8,200 steps, goal 8,000: reached' })).toBeVisible()
+  expect(strip.getByRole('link', { name: 'Wed, 16 Dec 2026: 8,200 steps, goal 9,000: missed' })).toBeVisible()
+  expect(strip.getAllByText(/no steps filled in/)).toHaveLength(5)
 })
 
 it('says what to improve, muscles first and with the exercise to do it with', async () => {

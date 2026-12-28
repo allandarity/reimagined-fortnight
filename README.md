@@ -2,8 +2,8 @@
 
 Upload your [Hevy](https://www.hevyapp.com) export and see whether your training is working: what beat last time, what to
 aim for next session, how your estimated 1RM moves, and which muscles get too few sets. Go from a week to a workout to one
-exercise, follow the routines it learns from your workouts, compare with friends, and keep track of body weight and progress
-photos.
+exercise, follow the routines it learns from your workouts, compare with friends, and keep track of body weight, steps and
+progress photos.
 
 ## Run it
 
@@ -16,8 +16,8 @@ make up
 Then open <http://localhost:5173>, create an account and upload `workouts.csv`. In Hevy the export is under Settings, Export &
 Import Data. The first build takes a few minutes. `make down` stops everything and keeps the data.
 
-Upload the whole export each time. Workouts are matched by start time, so only new and changed ones are saved. Nothing is
-ever deleted by an upload, not even workouts that are gone from the file.
+Upload the whole export each time. Workouts are matched by start time, so only new and changed ones are saved. A workout
+that got another start time in Hevy moves along. Nothing is ever deleted by an upload, not even workouts that are gone from the file.
 
 `make` lists everything else. With Docker instead of podman, run `./scripts/init-env.sh` and `docker compose up -d --build`.
 This has only been tried with podman.
@@ -56,11 +56,13 @@ the choice in that browser. Nothing is on trial right now. Once a version wins, 
 - **Muscle groups are guessed from the exercise name.** Correct them, or set a rep range, with "Muscles and reps" on an exercise.
 - **Routines are learned from workout names** that come back at least three times. Workouts with a default Hevy name, such as
   "Morning workout", are matched by their exercises. Changing a routine fixes its plan, until you let it learn again.
-- **Friends see everything of each other**: workouts, notes and body weight. It takes an invite link, which works once and for
-  a week. Either side can stop at any time. `ShareTraining.visibleTo` is the one place that decides who sees what.
-- **Goals are private.** Set one for a lift or your body weight, for 3, 6 or 12 months. A lift counts as reached once you have done that
+- **Friends see each other's training**: workouts, notes, steps and goals. Body weight stays private, also when it is a goal, and so do
+  photos. It takes an invite link, which works once and for a week. Either side can stop at any time. `ShareTraining.visibleTo` is the one place that decides who sees what.
+- **Steps are filled in by hand**, one total a day, against a daily goal. A new goal counts from the day you set it, so days before it
+  keep their result. A day you leave out doesn't count as missed. The Week page asks for yesterday's when they aren't in.
+- **Set goals** for a lift or your body weight, for 3, 6 or 12 months. A lift counts as reached once you have done that
   weight for that many reps, and it can start in the past.
-- **So are photos: only you see your own.** Take one from the front, side or back each week, and put any two next to each
+- **Only you see your own photos.** Take one from the front, side or back each week, and put any two next to each
   other with what you weighed and trained. A week after the last ones, the Week page and the menu say it is time for new ones,
   or on a fixed day of the week when you pick one in the account menu. The Week page also asks for your weight until today's is in.
   There is no email or push message.

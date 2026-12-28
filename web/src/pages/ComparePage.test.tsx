@@ -16,7 +16,6 @@ const page = (more: Record<string, () => unknown> = {}) =>
         [`GET /progress/muscles?${person}weeks=26`, () => muscleHistory],
         [`GET /progress/muscles?${person}weeks=13`, () => muscleHistory],
         [`GET /progress/lifts${person && `?person=${SAM}`}`, () => lifts],
-        [`GET /body-weights${person && `?person=${SAM}`}`, () => ({ entries: [] })],
       ]),
     ),
     ...more,

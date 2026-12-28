@@ -75,7 +75,7 @@
   }
 }
 
-/* Goals have the second colour of the charts in every scheme. That one is otherwise for a friend, whose pages show no goals. */
+/* Goals have the second colour of the charts in every scheme. That one is for a friend where the two of you are compared, which shows no goals. */
 :root {
   --goal: var(--other);
 }
@@ -90,7 +90,7 @@
   --plate-muted: #d3deff;
   --plate-level: #7f9dee;
 }
-:root[data-colours='plates']:is([data-page='workouts'], [data-page='body-weight']) {
+:root[data-colours='plates']:is([data-page='workouts'], [data-page='body-weight'], [data-page='steps']) {
   --plate: #0b7638;
   --plate-ink: #ffffff;
   --plate-muted: #cdf0da;

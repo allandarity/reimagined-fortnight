@@ -28,7 +28,7 @@ export function FriendsPage() {
     <>
       <PageHeader
         title="Friends"
-        note="Friends see all of each other's training: every workout with its notes, and body weight. Nobody else sees anything."
+        note="Friends see all of each other's training: every workout with its notes, steps and goals. Body weight and photos stay private, and nobody else sees anything."
       />
       <QueryView query={friends} waitFor={[invites]}>
         {(all) => (

@@ -11,7 +11,7 @@ it('says what is shared before anything is, and shares only when asked to', asyn
     'POST /friend-invites/abc': () => ({ id: 'sam', name: 'Sam', since: '2026-12-23T10:00:00Z' }),
   })
   expect(await screen.findByText(/with every set and your notes/)).toBeVisible()
-  expect(screen.getByText(/your body weight/)).toBeVisible()
+  expect(screen.getByText(/Your body weight and photos stay private/)).toBeVisible()
   expect(requests).toEqual(['GET /friend-invites/abc'])
   await userEvent.click(screen.getByRole('button', { name: 'Share with Sam' }))
   await vi.waitFor(() => expect(onAccepted).toHaveBeenCalledWith('sam'))

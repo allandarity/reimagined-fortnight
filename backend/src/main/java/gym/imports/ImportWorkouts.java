@@ -9,11 +9,14 @@ import gym.log.WorkoutRepository;
 import gym.shared.UserId;
 import java.io.InputStream;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -24,7 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Brings the log up to date with an export. Exports hold the whole history, so this adds what is new, replaces what was
- * edited and leaves the rest alone. Nothing is removed: a workout missing from a file is no proof it was deleted.
+ * edited and leaves the rest alone. Nothing is removed: a workout missing from a file is no proof it was deleted. It can have
+ * another start time by now, and then it moves.
  */
 @Service
 public class ImportWorkouts {
@@ -64,10 +68,18 @@ public class ImportWorkouts {
 
         Map<LocalDateTime, WorkoutEntity> log = workouts.findLog(user.value()).stream()
                 .collect(Collectors.toMap(WorkoutEntity::startedAt, Function.identity()));
+        Map<WorkoutEntity, Workout> missing = missingFrom(export.workouts(), log.values());
         int added = 0;
         int updated = 0;
         for (Workout workout : export.workouts()) {
             WorkoutEntity existing = log.get(workout.startedAt());
+            if (existing == null) {
+                existing = movedTo(workout, missing);
+                if (existing != null) {
+                    missing.remove(existing);
+                    log.put(workout.startedAt(), existing);
+                }
+            }
             if (existing == null) {
                 log.put(workout.startedAt(), workouts.save(new WorkoutEntity(user.value(), workout, known)));
                 added++;
@@ -85,6 +97,27 @@ public class ImportWorkouts {
                 .map(startedAt -> log.get(startedAt).id()).orElse(null);
         return new Result(record, export.rejectedRows(), newExercises.stream().map(ExerciseEntity::toExercise).toList(),
                 latest);
+    }
+
+    /**
+     * What is in the log but not in the file, as far back as the file goes. Whoever uploads only a part of their history still has
+     * the rest. A day of room, as the first workout can be the one that moved.
+     */
+    private static Map<WorkoutEntity, Workout> missingFrom(List<Workout> file, Collection<WorkoutEntity> log) {
+        Set<LocalDateTime> starts = file.stream().map(Workout::startedAt).collect(Collectors.toSet());
+        return starts.stream().min(Comparator.naturalOrder()).map(first -> first.minusDays(1))
+                .map(from -> log.stream()
+                        .filter(workout -> !starts.contains(workout.startedAt()) && workout.startedAt().isAfter(from))
+                        .collect(Collectors.toMap(Function.identity(), WorkoutEntity::toWorkout)))
+                .orElseGet(Map::of);
+    }
+
+    /** @return the closest in time when there are more, or null when this one is new */
+    private static @Nullable WorkoutEntity movedTo(Workout workout, Map<WorkoutEntity, Workout> missing) {
+        return missing.entrySet().stream().filter(before -> workout.isMoved(before.getValue()))
+                .min(Comparator.comparing(before ->
+                        Duration.between(before.getValue().startedAt(), workout.startedAt()).abs()))
+                .map(Map.Entry::getKey).orElse(null);
     }
 
     @Transactional(readOnly = true)

@@ -8,7 +8,7 @@ the evidence behind every training rule.
 
 People upload the CSV export of their [Hevy](https://www.hevyapp.com) training log. The dashboard tells them whether training is
 working and what to do next: a target per exercise, lifts that are stuck and what to try, muscles that get too few sets,
-and a plan for next week. It also tracks body weight, goals and progress photos, learns routines from workout names and compares friends.
+and a plan for next week. It also tracks body weight, steps, goals and progress photos, learns routines from workout names and compares friends.
 
 **Every page has to answer "what can I improve?"** A chart that only shows what happened is not finished.
 Photos is the exception, see below.
@@ -32,13 +32,15 @@ Hevy CSV ─> HevyCsvParser ─> ImportWorkouts ─> Postgres (sets as logged)
   `Training` is where to start reading: it leads to every answer.
 - **The contract comes first.** `api/openapi.yaml` generates the Spring interfaces and DTOs during the Maven build, and the
   TypeScript client with its TanStack Query options. An answer leaves out what is null.
-- **An import never deletes.** A workout is recognised by person and start time. New ones are added, edited ones replaced.
+- **An import never deletes.** A workout is recognised by person and start time. New ones are added, edited ones replaced. One that
+  is gone from the file moves to a new start time when a new one there overlaps with it, or is
+  the same in all but the time and at most 3 days away.
 - **Keycloak has the accounts.** The api only checks tokens, and `user_id` is the token's subject. There is no user table.
-- **Friends** are the `person` parameter in the address of every page and in every api request that reads training
-  or body weight. Only
-  `ShareTraining.visibleTo` decides who sees whom. Never read someone's log around it.
+- **Friends** are the `person` parameter in the address of every page and in every api request that reads training,
+  steps or goals. Only `ShareTraining.visibleTo` decides who sees whom. Never read someone's log around it.
 - **Photos are for the person in them only**, not for friends. So `KeepPhotos` and its endpoints take no `person`. Keep it that way.
-- **Goals are private too**, for now. `SetGoals` takes no `person`, and a friend's pages show none.
+- **Body weight is private too**, for now. `TrackBodyWeight` takes no `person`, and `SetGoals` leaves goals for body weight out for a
+  friend, as they say what someone weighs. The same goes for anything worked out from it, such as strength for body weight.
 - **Photos are in Postgres**, in two sizes that the web app makes (`web/src/lib/photos.ts`). Drawing them again also takes out
   where they were taken. An `<img>` can't send a token, so `PhotoImage` fetches them through the client.
 
@@ -54,6 +56,7 @@ Hevy CSV ─> HevyCsvParser ─> ImportWorkouts ─> Postgres (sets as logged)
 | A page or its address | `web/src/pages` and `web/src/router.tsx` |
 | Something that knows about training | `web/src/features` |
 | A chart or control that doesn't | `web/src/components`, with a story |
+| Steps: what a day counts as, and the tips | `web/src/features/steps.ts` |
 | Goals: the words, the marks on a chart | `web/src/features/goals.ts`, `web/src/components/charts/goalMarks.tsx` |
 | Every set to do next, and what differs from last time | `web/src/features/nextSets.ts`, `RoutineSheet.tsx` for the Routines page and `SetLines.tsx` for lists |
 | Tips on a page | `web/src/features/Improve.tsx`, the card all pages share |
@@ -78,7 +81,7 @@ be read one by one.
 | `lifts` | One exercise over time: estimated 1RM, trend, records, volume and the next target |
 | `log` | What was logged: workouts and their sets, and `TrainingLog` to look things up |
 | `exercises` | Exercises, their muscles and rep ranges |
-| `imports`, `photos`, `bodyweight`, `friends` | Each by itself: the use case, its records, entities and repositories |
+| `imports`, `photos`, `bodyweight`, `steps`, `friends` | Each by itself: the use case, its records, entities and repositories |
 | `shared`, `security` | Weeks, medians and errors, and checking tokens |
 
 Use cases have a verb for a name (`ImportWorkouts`, `PlanRoutines`) and hold the transactions. What is worked out from the log
@@ -109,6 +112,9 @@ what is someone else's.
 | Routine | A name used 3 times. Default Hevy names are matched by their exercises | `RoutineFinder` |
 | Photos due | A week after the last ones, or the photo day closest to that. No reminder before the first | `PhotoDiary` |
 | Weight due | Every day without a weigh-in. No reminder before the first | `WeightDue` in the web app |
+| Step goal | Steps a day, from a day on. Each day is held against the goal of that time, and the first goal also goes for the days before it | `StepDiary` |
+| Reached, missed | At the goal of that day or under it. Today is neither until it gets there, and a day that wasn't filled in is never a miss | `steps.ts` in the web app |
+| Steps due | Yesterday, when it isn't filled in. No reminder before the first day | `StepsDue` in the web app |
 | Goal | A weight and reps, or a body weight, within 3, 6 or 12 months. Measured on estimated 1RM or the trend, reached only by a real set | `GoalProgress` |
 | Behind pace | Under the straight line from the first day of a goal to the last, by more than 1 kg or a quarter of a small goal. Not a prediction | `goals.ts` in the web app |
 | Next week | Usual days, routines in turn, a few sets moved to muscles that get too few | `WeekPlanner` |
@@ -147,6 +153,8 @@ Don't bring these back or undo them without asking:
 - **A routine is shown set by set**: a box for every set, also the lighter ones, with what it was last time. "4 × … 10, 9" left people
   guessing whether that is 4 sets or 2. Two other versions are gone: the whole week side by side, and only what to change in Hevy.
 - **An extra set never asks for as many reps as the set to failure before it.**
+- **Friends see steps and goals, but not body weight.** To do: a setting for whether friends see your body weight. Until then it stays
+  hidden.
 
 Still open: whether to optimise for size or strength, as the app doesn't know the goal.
 

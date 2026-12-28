@@ -19,6 +19,7 @@ themselves are in `backend/src/main/java/gym`, by topic.
 | How much did I lift, and what changed? | Volume against the time before and the four weeks before, split into sets, reps and weight | Exercises, Routines, Workout, Week |
 | Could that set have been better? | Sets at RPE 10 held against the sets after them | Workout, each exercise |
 | Is more work paying off? | A map of strength against volume | Exercises |
+| Do I walk enough, and on which days not? | Days that got to the goal, then the weekday that falls short with the steps it lacks | Steps, Week |
 | Whose turn is it, and what is in it? | The routine done longest ago, with a target per exercise | Week, Routines |
 | How do I compare with a friend? | Both on one scale, and progress since the start of the period | Friends |
 | Will I get where I want to be? | How far ahead of an even pace or behind it, and on the chart where to be by when | Goals, Exercise, Weight |
@@ -222,6 +223,22 @@ through the last 28 days.
 The weekly average is the plain mean from Monday to Sunday, of the week of the last weigh-in. It says the same as the line, in a number that
 is easy to check and to compare with the week before.
 
+## Steps
+
+Every day is held against the goal of that day. A day that wasn't filled in says nothing, so it is left out and never a miss.
+
+- **It starts at 7,000 a day**, and that is only a suggestion. In 57 studies most of the benefit was there between 5,000 and 7,000: people
+  who walked 7,000 steps had a 47% lower risk of dying than those with 2,000 ([Ding et al. 2025][ding]). That is what goes together and
+  not what causes what, as healthy people walk more. So the app never asks to raise a goal past it.
+- **A goal that is mostly missed gets a lower one**, when it was reached on fewer than a quarter of the last 14 days. The new one is what
+  someone gets to on about two days in five, as in trials with goals that move along. In one, 64 people lost 390 steps a day over ten weeks
+  instead of 1,350 with a fixed 10,000 ([Zhou et al. 2018][zhou]). In another with 96 people a fixed goal did more at first, and faded more
+  than twice as fast ([Adams et al. 2017][adams]). The quarter is a guess, and so is raising it after 85% of the days.
+- **The lowest weekday** is the average of the last eight weeks, once there are three of that day. Both numbers are a judgement.
+- **100 steps are a minute of walking**: a common rule for a moderate pace, from a review of 38 studies ([Tudor-Locke et al.
+  2018][cadence]).
+- **The reminder asks for yesterday**, as today isn't over yet. For the same reason today isn't a miss before midnight.
+
 ## Goals
 
 A goal is a weight and reps, or a body weight, within 3, 6 or 12 months. It says how far someone is and where an even pace would be
@@ -296,3 +313,7 @@ None of this comes from research. It is how the owner wants it, or a judgement:
 [garthe]: https://pubmed.ncbi.nlm.nih.gov/21896944/
 [iraki]: https://pubmed.ncbi.nlm.nih.gov/31247944/
 [hackers]: https://www.fourmilab.ch/hackdiet/
+[ding]: https://pubmed.ncbi.nlm.nih.gov/40713949/
+[zhou]: https://pmc.ncbi.nlm.nih.gov/articles/PMC5806006/
+[adams]: https://pmc.ncbi.nlm.nih.gov/articles/PMC5372290/
+[cadence]: https://pubmed.ncbi.nlm.nih.gov/29858465/
