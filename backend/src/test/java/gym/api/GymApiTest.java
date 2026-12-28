@@ -441,6 +441,10 @@ class GymApiTest {
                 .andExpect(jsonPath("$.workouts", hasSize(2)));
         mvc.perform(signedIn(post("/api/v1/routines")).contentType(MediaType.APPLICATION_JSON)
                 .content(plan.formatted(exercise, 3))).andExpect(status().isBadRequest());
+        // As in an export, a character that can't be stored doesn't count
+        mvc.perform(signedIn(post("/api/v1/routines")).contentType(MediaType.APPLICATION_JSON)
+                        .content(plan.formatted(exercise, 3).replace("push", "Pu\\u0000sh"))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("You already have a routine called Push."));
 
         mvc.perform(signedIn(put("/api/v1/routines/{id}", id)).contentType(MediaType.APPLICATION_JSON)
                 .content(plan.formatted(exercise, 5))).andExpect(status().isNoContent());
