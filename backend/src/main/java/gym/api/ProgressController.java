@@ -8,6 +8,7 @@ import gym.api.generated.model.WeekTotalsDto;
 import gym.shared.Week;
 import gym.training.ReviewTraining;
 import gym.training.Training;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -19,17 +20,19 @@ class ProgressController implements ProgressApi {
 
     private final ReviewTraining training;
     private final CurrentUser user;
+    private final Clock clock;
 
-    ProgressController(ReviewTraining training, CurrentUser user) {
+    ProgressController(ReviewTraining training, CurrentUser user, Clock clock) {
         this.training = training;
         this.user = user;
+        this.clock = clock;
     }
 
     @Override
     public ResponseEntity<WeekReportDto> getWeek(UUID person, LocalDate start) {
         Training theirs = training.of(user.id(), person);
         Week week = start != null ? Week.of(start)
-                : theirs.log().lastWeek().orElseGet(() -> Week.of(LocalDate.now()));
+                : theirs.log().lastWeek().orElseGet(() -> Week.of(LocalDate.now(clock)));
         return ResponseEntity.ok(WeekDtos.weekReport(theirs.weeks().report(week)));
     }
 

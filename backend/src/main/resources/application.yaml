@@ -47,8 +47,3 @@ spring:
           audiences: gym-api
 server:
   port: ${API_PORT:8088}
-management:
-  endpoint:
-    health:
-      probes:
-        enabled: true

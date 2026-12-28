@@ -8,7 +8,7 @@ import gym.log.WorkoutEntity;
 import gym.log.WorkoutRepository;
 import gym.shared.UserId;
 import java.io.InputStream;
-import java.time.Instant;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
@@ -39,13 +39,15 @@ public class ImportWorkouts {
     private final ImportRepository imports;
     private final WorkoutRepository workouts;
     private final ExerciseRepository exercises;
+    private final Clock clock;
 
     ImportWorkouts(HevyCsvParser parser, ImportRepository imports, WorkoutRepository workouts,
-                   ExerciseRepository exercises) {
+                   ExerciseRepository exercises, Clock clock) {
         this.parser = parser;
         this.imports = imports;
         this.workouts = workouts;
         this.exercises = exercises;
+        this.clock = clock;
     }
 
     @Transactional
@@ -75,7 +77,7 @@ public class ImportWorkouts {
         }
 
         ImportRecord record = new ImportRecord(UUID.randomUUID(), fileName,
-                Instant.now().truncatedTo(ChronoUnit.MILLIS), export.rowsRead(), added, updated,
+                clock.instant().truncatedTo(ChronoUnit.MILLIS), export.rowsRead(), added, updated,
                 export.workouts().size() - added - updated, export.rejectedRows().size());
         imports.save(new ImportEntity(user.value(), record));
         UUID latest = export.workouts().stream().map(Workout::startedAt).max(Comparator.naturalOrder())

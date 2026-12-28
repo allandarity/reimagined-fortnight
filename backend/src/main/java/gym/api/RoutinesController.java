@@ -12,6 +12,7 @@ import gym.routines.PlanRoutines;
 import gym.routines.SavedRoutine;
 import gym.training.ReviewTraining;
 import gym.training.Training;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -25,11 +26,13 @@ class RoutinesController implements RoutinesApi {
     private final ReviewTraining training;
     private final PlanRoutines routines;
     private final CurrentUser user;
+    private final Clock clock;
 
-    RoutinesController(ReviewTraining training, PlanRoutines routines, CurrentUser user) {
+    RoutinesController(ReviewTraining training, PlanRoutines routines, CurrentUser user, Clock clock) {
         this.training = training;
         this.routines = routines;
         this.user = user;
+        this.clock = clock;
     }
 
     @Override
@@ -40,7 +43,7 @@ class RoutinesController implements RoutinesApi {
     @Override
     public ResponseEntity<WeekPlanDto> getNextWeek(UUID person, LocalDate today) {
         return ResponseEntity.ok(RoutineDtos.weekPlan(training.of(user.id(), person)
-                .nextWeek(today != null ? today : LocalDate.now())));
+                .nextWeek(today != null ? today : LocalDate.now(clock))));
     }
 
     @Override

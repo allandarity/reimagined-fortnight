@@ -23,13 +23,14 @@ public class ShareTraining {
     private final PersonRepository people;
     private final FriendshipRepository friendships;
     private final InviteRepository invites;
-    private final Clock clock = Clock.systemUTC();
+    private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
-    ShareTraining(PersonRepository people, FriendshipRepository friendships, InviteRepository invites) {
+    ShareTraining(PersonRepository people, FriendshipRepository friendships, InviteRepository invites, Clock clock) {
         this.people = people;
         this.friendships = friendships;
         this.invites = invites;
+        this.clock = clock;
     }
 
     /**
