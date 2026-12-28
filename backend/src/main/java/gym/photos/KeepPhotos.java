@@ -5,6 +5,7 @@ import gym.shared.InvalidRequestException;
 import gym.shared.NotFoundException;
 import gym.shared.UserId;
 import java.time.DayOfWeek;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,12 +57,14 @@ public class KeepPhotos {
 
     @Transactional(readOnly = true)
     public byte[] full(UserId user, ProgressPhoto photo) {
-        return photos.findFullImage(user.value(), photo.takenOn(), photo.pose()).orElseThrow(KeepPhotos::noSuchPhoto);
+        return Optional.ofNullable(photos.findFullImage(user.value(), photo.takenOn(), photo.pose()))
+                .orElseThrow(KeepPhotos::noSuchPhoto);
     }
 
     @Transactional(readOnly = true)
     public byte[] small(UserId user, ProgressPhoto photo) {
-        return photos.findSmallImage(user.value(), photo.takenOn(), photo.pose()).orElseThrow(KeepPhotos::noSuchPhoto);
+        return Optional.ofNullable(photos.findSmallImage(user.value(), photo.takenOn(), photo.pose()))
+                .orElseThrow(KeepPhotos::noSuchPhoto);
     }
 
     @Transactional

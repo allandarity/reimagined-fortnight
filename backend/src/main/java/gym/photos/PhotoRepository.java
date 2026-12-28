@@ -2,8 +2,8 @@ package gym.photos;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
@@ -13,11 +13,13 @@ interface PhotoRepository extends Repository<PhotoEntity, PhotoEntity.Key> {
 
     List<ProgressPhoto> findByUserIdOrderByTakenOnAscPoseAsc(UUID userId);
 
+    /** @return null when there is none. Spring Data copies an image into an Optional byte by byte, which is slow. */
     @Query("select p.fullImage from PhotoEntity p where p.userId = :userId and p.takenOn = :takenOn and p.pose = :pose")
-    Optional<byte[]> findFullImage(UUID userId, LocalDate takenOn, Pose pose);
+    byte @Nullable [] findFullImage(UUID userId, LocalDate takenOn, Pose pose);
 
+    /** @return null when there is none */
     @Query("select p.smallImage from PhotoEntity p where p.userId = :userId and p.takenOn = :takenOn and p.pose = :pose")
-    Optional<byte[]> findSmallImage(UUID userId, LocalDate takenOn, Pose pose);
+    byte @Nullable [] findSmallImage(UUID userId, LocalDate takenOn, Pose pose);
 
     /** Replaces the photo of that day and pose when there is one. */
     @Modifying
