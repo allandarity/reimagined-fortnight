@@ -26,6 +26,7 @@ import java.util.TreeSet;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /** Reads the file from Hevy's "Export workouts": one row per set, repeating the workout on each of them. */
@@ -94,7 +95,8 @@ class HevyCsvParser {
         return new ParsedExport(workouts.values().stream().map(WorkoutRows::toWorkout).toList(), rows, rejected);
     }
 
-    private record SetRow(String exercise, Integer supersetId, String notes, int index, LoggedSet set) {
+    private record SetRow(String exercise, @Nullable Integer supersetId, @Nullable String notes, int index,
+                          LoggedSet set) {
 
         static SetRow from(CSVRecord row) {
             Double weightKg = row.isMapped("weight_kg") ? number(row, "weight_kg")
@@ -115,12 +117,13 @@ class HevyCsvParser {
     private static final class WorkoutRows {
 
         private final String title;
-        private final String description;
+        private final @Nullable String description;
         private final LocalDateTime startedAt;
         private final LocalDateTime endedAt;
         private final List<List<SetRow>> entries = new ArrayList<>();
 
-        private WorkoutRows(String title, String description, LocalDateTime startedAt, LocalDateTime endedAt) {
+        private WorkoutRows(String title, @Nullable String description, LocalDateTime startedAt,
+                            LocalDateTime endedAt) {
             this.title = title;
             this.description = description;
             this.startedAt = startedAt;
@@ -184,12 +187,12 @@ class HevyCsvParser {
         };
     }
 
-    private static Double number(CSVRecord row, String column) {
+    private static @Nullable Double number(CSVRecord row, String column) {
         BigDecimal value = decimal(row, column);
         return value == null ? null : value.doubleValue();
     }
 
-    private static Integer wholeNumber(CSVRecord row, String column) {
+    private static @Nullable Integer wholeNumber(CSVRecord row, String column) {
         BigDecimal value = decimal(row, column);
         try {
             return value == null ? null : value.intValueExact();
@@ -198,7 +201,7 @@ class HevyCsvParser {
         }
     }
 
-    private static BigDecimal decimal(CSVRecord row, String column) {
+    private static @Nullable BigDecimal decimal(CSVRecord row, String column) {
         String value = text(row, column);
         if (value == null) {
             return null;
@@ -219,7 +222,7 @@ class HevyCsvParser {
         return number;
     }
 
-    private static Double converted(Double value, double factor) {
+    private static @Nullable Double converted(@Nullable Double value, double factor) {
         return value == null ? null : value * factor;
     }
 
@@ -232,7 +235,7 @@ class HevyCsvParser {
     }
 
     /** Null when the column or its value is missing. */
-    private static String text(CSVRecord row, String column) {
+    private static @Nullable String text(CSVRecord row, String column) {
         if (!row.isSet(column)) {
             return null;
         }

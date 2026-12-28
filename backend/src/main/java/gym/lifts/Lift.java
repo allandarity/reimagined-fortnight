@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 
 /** An exercise with everything that was ever logged for it. */
 public final class Lift {
@@ -20,10 +21,10 @@ public final class Lift {
     /** Where the session of a workout is in the list. */
     private final Map<UUID, Integer> places = new HashMap<>();
     // Worked out when a page first asks for them, as most pages need only some
-    private Progress progress;
-    private NextTarget nextTarget;
-    private List<PersonalRecord> records;
-    private Map<UUID, List<PersonalRecord>> recordsByWorkout;
+    private @Nullable Progress progress;
+    private @Nullable NextTarget nextTarget;
+    private @Nullable List<PersonalRecord> records;
+    private @Nullable Map<UUID, List<PersonalRecord>> recordsByWorkout;
 
     /** @param sessions at least one, oldest first */
     public Lift(Exercise exercise, List<Session> sessions) {
@@ -57,7 +58,7 @@ public final class Lift {
     }
 
     /** Null for exercises without a weight. */
-    public Double heaviestKg() {
+    public @Nullable Double heaviestKg() {
         return sessions.stream().flatMap(Session::weightedSets).map(LoggedSet::weightKg)
                 .max(Comparator.naturalOrder()).orElse(null);
     }
@@ -75,7 +76,7 @@ public final class Lift {
     }
 
     /** Null when the last session had no sets with a weight. */
-    public NextTarget nextTarget() {
+    public @Nullable NextTarget nextTarget() {
         if (nextTarget == null) {
             nextTarget = DoubleProgression.nextTarget(sessions, exercise.customRepRange());
         }
@@ -123,7 +124,7 @@ public final class Lift {
     }
 
     /** The target as it stood after this workout, or null if the exercise was trained again since. */
-    public NextTarget targetAfter(UUID workoutId) {
+    public @Nullable NextTarget targetAfter(UUID workoutId) {
         return sessions.getLast().workoutId().equals(workoutId) ? nextTarget() : null;
     }
 }

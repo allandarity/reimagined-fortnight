@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,7 +40,7 @@ public class ShareTraining {
      * @param person null for their own
      */
     @Transactional(readOnly = true)
-    public UserId visibleTo(UserId viewer, UUID person) {
+    public UserId visibleTo(UserId viewer, @Nullable UUID person) {
         if (person == null || person.equals(viewer.value())) {
             return viewer;
         }

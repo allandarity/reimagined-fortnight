@@ -2,9 +2,11 @@ package gym.lifts;
 
 import gym.log.LoggedSet;
 import java.time.LocalDate;
+import org.jspecify.annotations.Nullable;
 
 /** What was lifted now against what was lifted before. Everything about "before" is null the first time. */
-public record Comparison(Verdict verdict, Double changePercent, Performance current, Performance previous) {
+public record Comparison(Verdict verdict, @Nullable Double changePercent, Performance current,
+                         @Nullable Performance previous) {
 
     public enum Verdict {
         UP,
@@ -14,7 +16,7 @@ public record Comparison(Verdict verdict, Double changePercent, Performance curr
     }
 
     /** The best of one session, or of all sessions in one week. */
-    public record Performance(LocalDate date, Double e1rmKg, double volumeKg, LoggedSet topSet) {
+    public record Performance(LocalDate date, @Nullable Double e1rmKg, double volumeKg, @Nullable LoggedSet topSet) {
 
         public static Performance of(Session session) {
             return new Performance(session.date(), session.e1rmKg(), session.volumeKg(), session.topSet());
@@ -25,7 +27,7 @@ public record Comparison(Verdict verdict, Double changePercent, Performance curr
     private static final double NOTICEABLE_PERCENT = 0.1;
 
     /** @param previous null the first time */
-    public static Comparison between(Performance current, Performance previous) {
+    public static Comparison between(Performance current, @Nullable Performance previous) {
         if (previous == null) {
             return new Comparison(Verdict.FIRST, null, current, null);
         }
@@ -43,7 +45,7 @@ public record Comparison(Verdict verdict, Double changePercent, Performance curr
     }
 
     /** For high reps and exercises without weight, where only a set that is better in every way counts as better. */
-    private static Verdict compareTopSets(LoggedSet current, LoggedSet previous) {
+    private static Verdict compareTopSets(@Nullable LoggedSet current, @Nullable LoggedSet previous) {
         if (current == null || previous == null) {
             return Verdict.SAME;
         }

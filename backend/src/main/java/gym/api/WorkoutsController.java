@@ -6,6 +6,7 @@ import gym.api.generated.model.WorkoutSummaryDto;
 import gym.training.ReviewTraining;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -21,13 +22,13 @@ class WorkoutsController implements WorkoutsApi {
     }
 
     @Override
-    public ResponseEntity<List<WorkoutSummaryDto>> listWorkouts(UUID person) {
+    public ResponseEntity<List<WorkoutSummaryDto>> listWorkouts(@Nullable UUID person) {
         return ResponseEntity.ok(training.of(user.id(), person).workouts().all().stream()
                 .map(WorkoutDtos::workoutSummary).toList());
     }
 
     @Override
-    public ResponseEntity<WorkoutReviewDto> getWorkout(UUID id, UUID person) {
+    public ResponseEntity<WorkoutReviewDto> getWorkout(UUID id, @Nullable UUID person) {
         return ResponseEntity.ok(training.of(user.id(), person).workouts().review(id)
                 .map(WorkoutDtos::workoutReview).orElseThrow(ReviewTraining::noSuchWorkout));
     }

@@ -24,6 +24,7 @@ import gym.routines.RoutineReport;
 import gym.routines.Routines;
 import gym.routines.WeekPlan;
 import gym.training.Training;
+import org.jspecify.annotations.Nullable;
 
 /** Routines, and the week they are planned in. */
 final class RoutineDtos {
@@ -31,7 +32,7 @@ final class RoutineDtos {
     private RoutineDtos() {
     }
 
-    static RoutineRefDto routineRef(Routine routine) {
+    static @Nullable RoutineRefDto routineRef(@Nullable Routine routine) {
         return routine == null ? null : new RoutineRefDto(routine.id(), routine.name());
     }
 

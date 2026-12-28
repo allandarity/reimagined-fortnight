@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.TreeMap;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** @param value kilograms, or reps for {@link Kind#MOST_REPS} */
 public record PersonalRecord(Kind kind, UUID workoutId, LocalDate date, LoggedSet set, double value,
@@ -48,7 +49,7 @@ public record PersonalRecord(Kind kind, UUID workoutId, LocalDate date, LoggedSe
      * @param e1rmBefore null when no set allowed an estimate yet
      */
     private static void addRecords(List<PersonalRecord> records, Session session, List<LoggedSet> sets,
-                                   TreeMap<Double, Integer> mostRepsBefore, Double e1rmBefore) {
+                                   TreeMap<Double, Integer> mostRepsBefore, @Nullable Double e1rmBefore) {
         double heaviestBefore = mostRepsBefore.lastKey();
         LoggedSet top = session.topSet();
         if (top.weightKg() > heaviestBefore) {
@@ -72,7 +73,7 @@ public record PersonalRecord(Kind kind, UUID workoutId, LocalDate date, LoggedSe
         return Collections.max(mostReps.tailMap(weightKg).values());
     }
 
-    private static LoggedSet strongest(List<LoggedSet> sets) {
+    private static @Nullable LoggedSet strongest(List<LoggedSet> sets) {
         return sets.stream().filter(set -> OneRepMax.of(set) != null)
                 .max(Comparator.comparing(OneRepMax::of)).orElse(null);
     }

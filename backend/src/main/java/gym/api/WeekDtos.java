@@ -27,6 +27,7 @@ import gym.weeks.WeekReport;
 import gym.weeks.WeekTotals;
 import java.time.LocalDate;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /** Weeks, by themselves and in a row. */
 final class WeekDtos {
@@ -56,7 +57,7 @@ final class WeekDtos {
                 .effort(buckets(report.effort()));
     }
 
-    private static LocalDate startOf(Week week) {
+    private static @Nullable LocalDate startOf(@Nullable Week week) {
         return week == null ? null : week.start();
     }
 

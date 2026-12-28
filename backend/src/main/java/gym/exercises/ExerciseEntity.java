@@ -11,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** Everyone has their own exercises, because the names are free and the settings are personal. */
 @Entity
@@ -25,7 +26,7 @@ public class ExerciseEntity {
 
     /** Null while the muscles are guessed. A guess isn't stored, so that a better one applies right away. */
     @Enumerated(EnumType.STRING)
-    private MuscleGroup primaryMuscle;
+    private @Nullable MuscleGroup primaryMuscle;
     @Enumerated(EnumType.STRING)
     private List<MuscleGroup> secondaryMuscles = List.of();
 
@@ -33,7 +34,7 @@ public class ExerciseEntity {
     @Embedded
     @AttributeOverride(name = "min", column = @Column(name = "rep_range_min"))
     @AttributeOverride(name = "max", column = @Column(name = "rep_range_max"))
-    private RepRange repRange;
+    private @Nullable RepRange repRange;
 
     protected ExerciseEntity() {
     }
@@ -51,7 +52,7 @@ public class ExerciseEntity {
      * @param muscles the guess when someone leaves them as they are, for example to set only a rep range
      * @param repRange null to go back to the range derived from recent sets
      */
-    public void update(Muscles muscles, RepRange repRange) {
+    public void update(Muscles muscles, @Nullable RepRange repRange) {
         boolean guessed = muscles.equals(MuscleGuess.forExercise(name));
         this.primaryMuscle = guessed ? null : muscles.primary();
         this.secondaryMuscles = guessed ? List.of() : muscles.secondary();

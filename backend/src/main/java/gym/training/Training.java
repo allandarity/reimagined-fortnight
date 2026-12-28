@@ -14,6 +14,7 @@ import gym.workouts.WorkoutReviews;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The training of one person, and the way to everything there is to say about it. Each part builds on the ones before it
@@ -23,11 +24,11 @@ public final class Training {
 
     private final TrainingLog log;
     private final Collection<SavedRoutine> saved;
-    private Lifts lifts;
-    private MuscleSets muscles;
-    private Routines routines;
-    private WorkoutReviews workouts;
-    private WeekReports weeks;
+    private @Nullable Lifts lifts;
+    private @Nullable MuscleSets muscles;
+    private @Nullable Routines routines;
+    private @Nullable WorkoutReviews workouts;
+    private @Nullable WeekReports weeks;
 
     /** @param exercises every exercise that the workouts and plans mention, by name */
     public Training(Collection<StoredWorkout> logged, Map<String, Exercise> exercises, Collection<SavedRoutine> saved) {

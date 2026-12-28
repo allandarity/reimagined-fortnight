@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Works out the next target of a lift: a rep more at the same weight until the best set reaches the top of the rep range,
@@ -57,7 +58,7 @@ final class DoubleProgression {
     /** The sessions in a row at that weight, up to this one. */
     private final List<Reps> soFar;
 
-    private DoubleProgression(List<Session> sessions, Session base, RepRange customRange) {
+    private DoubleProgression(List<Session> sessions, Session base, @Nullable RepRange customRange) {
         this.sessions = sessions;
         this.base = base;
         this.customRange = customRange != null;
@@ -69,7 +70,7 @@ final class DoubleProgression {
     }
 
     /** @return null when the last session had no weighted sets */
-    static NextTarget nextTarget(List<Session> sessions, RepRange customRange) {
+    static @Nullable NextTarget nextTarget(List<Session> sessions, @Nullable RepRange customRange) {
         Session base = toBuildOn(sessions);
         return base.straightSets().isEmpty() ? null : new DoubleProgression(sessions, base, customRange).next();
     }

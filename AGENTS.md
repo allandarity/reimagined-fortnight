@@ -80,6 +80,10 @@ be read one by one.
 Use cases have a verb for a name (`ImportWorkouts`, `PlanRoutines`) and hold the transactions. What is worked out from the log
 is plain Java that knows nothing about Spring or the database: a repository turns entities into records first.
 
+Whatever can be missing is `@Nullable`, with a comment on when if the code doesn't show it. Everything else is always there:
+every package says so with `@NullMarked` in its `package-info.java`, so a new one needs that too. Spring Data then refuses a
+null at a repository.
+
 Repositories are Spring Data JPA interfaces, with `@Query` where a method name isn't enough. They extend the empty `Repository`
 and only have what they declare, always with the user in it. `JpaRepository` would add `findById` and `findAll`, which also find
 what is someone else's.

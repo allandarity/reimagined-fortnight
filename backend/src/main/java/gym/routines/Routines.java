@@ -17,6 +17,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 
 /** The routines someone trains by, whether they set them up or we learned them from the names of their workouts. */
 public final class Routines {
@@ -50,7 +51,7 @@ public final class Routines {
     }
 
     /** The routine that a workout was part of, or null. */
-    public Routine of(StoredWorkout stored) {
+    public @Nullable Routine of(StoredWorkout stored) {
         return byWorkout.get(stored.id());
     }
 

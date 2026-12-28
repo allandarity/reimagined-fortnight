@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 
 /** The same log, but by exercise instead of by workout. */
 public final class Lifts {
@@ -69,7 +70,7 @@ public final class Lifts {
     }
 
     /** Null when it was never done, or when all workouts with it were removed. */
-    public Lift named(String exercise) {
+    public @Nullable Lift named(String exercise) {
         return lifts.get(exercise);
     }
 

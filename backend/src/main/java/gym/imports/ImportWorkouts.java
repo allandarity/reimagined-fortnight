@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,7 +31,7 @@ public class ImportWorkouts {
 
     /** @param latestWorkoutId the most recent workout in the file, null when it has none */
     public record Result(ImportRecord record, List<RejectedRow> rejectedRows, List<Exercise> newExercises,
-                         UUID latestWorkoutId) {
+                         @Nullable UUID latestWorkoutId) {
     }
 
     private static final int IMPORTS_SHOWN = 20;

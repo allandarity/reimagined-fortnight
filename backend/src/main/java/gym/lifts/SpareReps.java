@@ -4,6 +4,7 @@ import gym.log.LoggedSet;
 import gym.log.SetType;
 import java.util.List;
 import java.util.stream.IntStream;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Checks sets that were logged as all-out, RPE 10, against the sets after them. The next set is done tired, so whoever
@@ -32,7 +33,7 @@ public final class SpareReps {
     }
 
     /** At least how many reps a set had left. Null when it wasn't logged as all-out or no later set can tell. */
-    static Integer in(List<LoggedSet> sets, int index) {
+    static @Nullable Integer in(List<LoggedSet> sets, int index) {
         LoggedSet set = sets.get(index);
         if (!isStraight(set) || set.rpe() == null || set.rpe() < ALL_OUT_RPE) {
             return null;

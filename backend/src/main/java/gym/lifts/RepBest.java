@@ -6,13 +6,14 @@ import java.util.List;
 import java.util.Objects;
 import java.util.TreeMap;
 import java.util.stream.IntStream;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The heaviest weight for at least this many reps.
  *
  * @param recentWeightKg the same over the last three months, null when there was none
  */
-public record RepBest(int reps, double weightKg, LocalDate date, Double recentWeightKg) {
+public record RepBest(int reps, double weightKg, LocalDate date, @Nullable Double recentWeightKg) {
 
     private static final int RECENT_DAYS = 90;
 
@@ -22,7 +23,7 @@ public record RepBest(int reps, double weightKg, LocalDate date, Double recentWe
                 .filter(Objects::nonNull).toList();
     }
 
-    private static RepBest of(int reps, List<Session> sessions, LocalDate recentFrom) {
+    private static @Nullable RepBest of(int reps, List<Session> sessions, LocalDate recentFrom) {
         // Keyed by weight, keeping the first day it was reached
         TreeMap<Double, LocalDate> weights = new TreeMap<>();
         Double recent = null;

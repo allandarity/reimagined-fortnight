@@ -4,13 +4,14 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Body weight swings by a kilo or more from water and food alone, so a smoothed line shows what is really going on.
  *
  * @param weeklyChangeKg null with too few weigh-ins to tell
  */
-public record BodyWeightTrend(List<Point> points, Double weeklyChangeKg) {
+public record BodyWeightTrend(List<Point> points, @Nullable Double weeklyChangeKg) {
 
     public record Point(BodyWeight entry, double trendKg) {
     }
@@ -38,7 +39,7 @@ public record BodyWeightTrend(List<Point> points, Double weeklyChangeKg) {
     }
 
     /** Least squares slope through the recent weigh-ins, which unlike the smoothed line does not lag behind. */
-    private static Double weeklyChange(List<BodyWeight> entries) {
+    private static @Nullable Double weeklyChange(List<BodyWeight> entries) {
         if (entries.isEmpty()) {
             return null;
         }

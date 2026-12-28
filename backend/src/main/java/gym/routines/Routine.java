@@ -10,6 +10,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Workouts that belong together, such as "Upper A".
@@ -37,12 +38,12 @@ public record Routine(UUID id, String name, boolean saved, boolean learnable, Li
         return name.strip().toLowerCase(Locale.ROOT);
     }
 
-    public LocalDate lastDone() {
+    public @Nullable LocalDate lastDone() {
         return workouts.isEmpty() ? null : workouts.getLast().date();
     }
 
     /** The median of the last few times, or null before the second time. */
-    public Integer daysBetween() {
+    public @Nullable Integer daysBetween() {
         List<StoredWorkout> recent = recentWorkouts();
         List<Double> gaps = IntStream.range(1, recent.size())
                 .mapToObj(i -> (double) ChronoUnit.DAYS.between(recent.get(i - 1).date(), recent.get(i).date())).toList();

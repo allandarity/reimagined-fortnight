@@ -14,6 +14,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Finds the routines in a training log. People give the workouts of a programme the same name every time, so a name that
@@ -37,7 +38,8 @@ final class RoutineFinder {
     private RoutineFinder() {
     }
 
-    private record Draft(String name, SavedRoutine saved, List<StoredWorkout> named, List<StoredWorkout> matched) {
+    private record Draft(String name, @Nullable SavedRoutine saved, List<StoredWorkout> named,
+                         List<StoredWorkout> matched) {
     }
 
     /** @param workouts oldest first */

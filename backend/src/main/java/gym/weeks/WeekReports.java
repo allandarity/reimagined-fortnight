@@ -65,7 +65,8 @@ public final class WeekReports {
     }
 
     private static Performance bestOf(List<Session> sessions) {
-        return Performance.of(new Session(null, sessions.getLast().startedAt(), null,
+        Session last = sessions.getLast();
+        return Performance.of(new Session(last.workoutId(), last.startedAt(), last.notes(),
                 sessions.stream().flatMap(session -> session.sets().stream()).toList()));
     }
 

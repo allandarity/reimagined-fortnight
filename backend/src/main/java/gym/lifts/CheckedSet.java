@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.IntStream;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A set with what the numbers say about it.
@@ -13,7 +14,7 @@ import java.util.stream.IntStream;
  * @param spareReps at least how many reps a set logged at RPE 10 had left, null when nothing can tell
  * @param expectedReps what the sessions before pointed to, only when the best set stayed clearly below that
  */
-public record CheckedSet(LoggedSet set, Integer spareReps, Integer expectedReps) {
+public record CheckedSet(LoggedSet set, @Nullable Integer spareReps, @Nullable Integer expectedReps) {
 
     private static final int SESSIONS_TO_COMPARE = 3;
     /** One rep fewer happens to everyone. */
@@ -30,7 +31,7 @@ public record CheckedSet(LoggedSet set, Integer spareReps, Integer expectedReps)
     }
 
     /** Only for an all-out set, because staying below what is possible is no surprise otherwise. */
-    private static Integer expectedReps(LoggedSet best, List<Session> before) {
+    private static @Nullable Integer expectedReps(LoggedSet best, List<Session> before) {
         List<Double> estimates = before.reversed().stream().map(Session::e1rmKg).filter(Objects::nonNull)
                 .limit(SESSIONS_TO_COMPARE).toList();
         if (best.rpe() == null || best.rpe() < ALL_OUT_RPE || estimates.size() < SESSIONS_TO_COMPARE) {

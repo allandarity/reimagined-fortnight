@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.IntStream;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Where a lift is heading.
@@ -13,8 +14,9 @@ import java.util.stream.IntStream;
  * @param currentE1rmKg the best of the last few sessions
  * @param recentE1rmKg oldest first
  */
-public record Progress(Trend trend, Double changePercent, Double currentE1rmKg, Double bestE1rmKg, LocalDate bestE1rmDate,
-                       int sessionsSinceBest, List<Double> recentE1rmKg) {
+public record Progress(Trend trend, @Nullable Double changePercent, @Nullable Double currentE1rmKg,
+                       @Nullable Double bestE1rmKg, @Nullable LocalDate bestE1rmDate, int sessionsSinceBest,
+                       List<Double> recentE1rmKg) {
 
     private static final int SESSIONS_PER_SIDE = 4;
     private static final int SESSIONS_TO_TELL = 6;
