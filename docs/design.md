@@ -16,7 +16,7 @@ dig where one of them asks for it.
 4. **What to do is always in sight.** What to improve, the next target and the next routine are beside the panel (`WithRail`). On a phone
    they come first.
 5. **Cards next to each other are as high as each other** when they are of the same kind, like the next target and what to improve.
-6. **A row opens for the rest** (`PlanRows`). Closed it has what to do and the volume to beat.
+6. **A row opens for the rest** (`PlanRows`, `RoutineSheet`). Closed it has every set to do and the volume to beat.
 7. **The page is darker than its panels**, so they need no borders.
 8. **How to read something is behind a question mark** (`help`). A `note` is for a fact about your own numbers.
 9. **Colour goes on whole surfaces**, and always means the same: the menu, the page you are on, what you picked (`picked`) and what to do
@@ -47,7 +47,7 @@ Tints of one dark design were tried first and were too much alike. They are not 
 | Week | Lifts up, volume, sets, muscles, effort, records | What to improve, the next routine |
 | Exercise | Estimated 1RM, volume, heaviest set, sets, effort, sessions with records and the calendar | Next target |
 | Exercises | Every lift by muscle. Nothing picked shows all muscles, a muscle shows its lifts, a lift shows everything its own page has | |
-| Routines | A list of routines and next week, with the plan of the one you pick | |
+| Routines | A list of routines and next week. The one you pick has a box for every set, coloured when it differs from last time, and its volume with this plan next to the last six times | |
 | Routine | The plan, lifts up, volume, sets, duration, how often | What to improve |
 | Workout | A list of its exercises. The whole workout has tiles for lifts up, volume, sets, effort, duration | |
 | Workouts | The list itself, lifts up per routine, volume, sets, time, the last year | |

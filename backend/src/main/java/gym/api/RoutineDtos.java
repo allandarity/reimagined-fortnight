@@ -9,6 +9,7 @@ import static gym.api.LiftDtos.trend;
 import static gym.api.LiftDtos.volume;
 
 import gym.api.generated.model.AttendanceDto;
+import gym.api.generated.model.NextSetDto;
 import gym.api.generated.model.PlannedExerciseDto;
 import gym.api.generated.model.PlannedMuscleDto;
 import gym.api.generated.model.PlannedWorkoutDto;
@@ -18,12 +19,14 @@ import gym.api.generated.model.RoutineOverviewDto;
 import gym.api.generated.model.RoutineRefDto;
 import gym.api.generated.model.SuggestedExerciseDto;
 import gym.api.generated.model.WeekPlanDto;
+import gym.lifts.Lift;
 import gym.lifts.Progress;
 import gym.routines.Routine;
 import gym.routines.RoutineReport;
 import gym.routines.Routines;
 import gym.routines.WeekPlan;
 import gym.training.Training;
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /** Routines, and the week they are planned in. */
@@ -58,7 +61,8 @@ final class RoutineDtos {
     }
 
     private static PlannedExerciseDto plannedExercise(RoutineReport.PlannedLift planned, int possible) {
-        PlannedExerciseDto dto = new PlannedExerciseDto(exerciseRef(planned.exercise()), planned.sets())
+        PlannedExerciseDto dto = new PlannedExerciseDto(exerciseRef(planned.exercise()), planned.sets(),
+                nextSets(planned.lift(), planned.sets(), planned.sets()))
                 .timesDone(planned.timesDone())
                 .timesPossible(possible);
         if (planned.lift() == null) {
@@ -91,7 +95,12 @@ final class RoutineDtos {
     }
 
     private static SuggestedExerciseDto suggestion(WeekPlan.PlannedLift planned) {
-        return new SuggestedExerciseDto(exerciseRef(planned.exercise()), planned.sets(), planned.usualSets())
+        return new SuggestedExerciseDto(exerciseRef(planned.exercise()), planned.sets(), planned.usualSets(),
+                nextSets(planned.lift(), planned.usualSets(), planned.sets()))
                 .nextTarget(planned.lift() == null ? null : nextTarget(planned.lift().nextTarget()));
+    }
+
+    private static List<NextSetDto> nextSets(@Nullable Lift lift, int usual, int sets) {
+        return lift == null ? List.of() : lift.nextSets(usual, sets).stream().map(LiftDtos::nextSet).toList();
     }
 }

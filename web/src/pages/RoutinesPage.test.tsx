@@ -6,13 +6,14 @@ import { lifts, press, routines, weekPlan } from '../test/fixtures'
 import { renderPage } from '../test/render'
 import { RoutinesPage } from './RoutinesPage'
 
+const heavy = { kind: 'TARGET', type: 'NORMAL', weightKg: 50, reps: 9 } as const
 const lower = routines.routines[0]!
 const upper = {
   ...lower,
   id: '66666666-6666-4666-8666-666666666666',
   name: 'Upper A',
   lastDone: '2026-12-08',
-  exercises: [{ exercise: press, sets: 2, volume: lifts[0]!.volume, nextTarget: lifts[0]!.nextTarget }],
+  exercises: [{ exercise: press, sets: 2, volume: lifts[0]!.volume, nextTarget: lifts[0]!.nextTarget, nextSets: [heavy] }],
 }
 const server = {
   'GET /routines': () => ({
@@ -32,22 +33,22 @@ it('has every routine to pick, the next one first and open', async () => {
   expect(screen.getByRole('list', { name: 'What to do in Lower B' })).toBeVisible()
 })
 
-it('works the changes and the volume to beat into each routine', async () => {
+it('shows every set, with what it was last time and what the plan adds', async () => {
   renderPage(<RoutinesPage />, server)
   const plan = await screen.findByRole('list', { name: 'What to do in Lower B' })
-  expect(await within(plan).findByText('+1 set')).toBeVisible()
-  expect(plan.closest('section')).toHaveTextContent(
-    '12,000 kg last time, +2,000 kg (+20%) against the time before. Usually 11,000 kg.',
+  const [first, second] = within(plan).getAllByRole('listitem')
+  expect(first).toHaveTextContent('Squat (Barbell)3 sets, 1,250 kg last time')
+  expect(first).toHaveTextContent('102.5 kg × 11was 100 kg × 12102.5 kg × 11was 100 kg × 1280 kg × 14to failure')
+  expect(second).toHaveTextContent('4 sets, 1,250 kg last time')
+  expect(second).toHaveTextContent('50 kg × 9was 840 kg × 10the same40 kg × 10extra set25 kg × 8drop set')
+  expect(second).not.toHaveTextContent('expect fewer reps')
+  // The bars have their numbers and say what they are
+  expect(screen.getByRole('list', { name: 'Volume in kg, the last times and with this plan' })).toHaveTextContent(
+    '10k2 ago12klast time4.8kthis plan',
   )
-  expect(plan).toHaveTextContent('3 × Squat (Barbell)more weight102.5 kg × 11, 11')
-  expect(plan).toHaveTextContent('4 × Overhead Press (Barbell)+1 set50 kg × 91,250 kg last time, +250 kg (+25%)')
-  // Folded away until you open it
-  expect(plan).toHaveTextContent('Last time50 kg × 8WhyOne rep more. More weight once you get 12.')
   await userEvent.click(screen.getByRole('button', { name: /^Upper A/ }))
   // Not in next week's plan, so it stays as it is
-  expect(await screen.findByRole('list', { name: 'What to do in Upper A' })).toHaveTextContent(
-    '2 × Overhead Press (Barbell)50 kg × 9',
-  )
+  expect(await screen.findByRole('list', { name: 'What to do in Upper A' })).toHaveTextContent('50 kg × 9was 8')
 })
 
 it('lays out next week and says why sets change', async () => {

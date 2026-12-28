@@ -1255,6 +1255,35 @@ components:
           items:
             type: integer
 
+    NextSetKind:
+      type: string
+      description: |
+        TARGET - one of the heaviest sets, which the next target is about.
+        SAME - a lighter set or a drop set, as it was last time.
+        EXTRA - one more than last time, like the last regular set. When that one was all-out, this one has fewer reps.
+      enum: [TARGET, SAME, EXTRA]
+
+    NextSet:
+      type: object
+      required: [kind, type, reps]
+      properties:
+        kind:
+          $ref: '#/components/schemas/NextSetKind'
+        type:
+          $ref: '#/components/schemas/SetType'
+        weightKg:
+          type: number
+          format: double
+          nullable: true
+          description: Missing for exercises without a weight
+        reps:
+          type: integer
+        doneOn:
+          type: string
+          format: date
+          nullable: true
+          description: The day a set that stays the same comes from. It can be before the last one, when it was skipped then
+
     Trend:
       type: string
       description: |
@@ -1628,7 +1657,7 @@ components:
 
     PlannedExercise:
       type: object
-      required: [exercise, sets]
+      required: [exercise, sets, nextSets]
       properties:
         exercise:
           $ref: '#/components/schemas/ExerciseRef'
@@ -1649,6 +1678,11 @@ components:
           $ref: '#/components/schemas/LiftVolume'
         nextTarget:
           $ref: '#/components/schemas/NextTarget'
+        nextSets:
+          type: array
+          description: Every set in order, the lighter ones included. Empty when the exercise was never done, and for cardio
+          items:
+            $ref: '#/components/schemas/NextSet'
 
     RoutineOverview:
       type: object
@@ -1702,7 +1736,7 @@ components:
 
     SuggestedExercise:
       type: object
-      required: [exercise, sets, usualSets]
+      required: [exercise, sets, usualSets, nextSets]
       properties:
         exercise:
           $ref: '#/components/schemas/ExerciseRef'
@@ -1713,6 +1747,11 @@ components:
           description: What the routine has now, so the difference is the suggestion
         nextTarget:
           $ref: '#/components/schemas/NextTarget'
+        nextSets:
+          type: array
+          description: Every set in order, the lighter ones included. Empty when the exercise was never done, and for cardio
+          items:
+            $ref: '#/components/schemas/NextSet'
 
     PlannedMuscle:
       type: object
