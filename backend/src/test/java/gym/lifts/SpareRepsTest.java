@@ -21,14 +21,14 @@ class SpareRepsTest {
     }
 
     @Test
-    void aTenThatTheNextSetMatchesHadARepLeft() {
+    void in_nextSetMatchesATen_hadARepLeft() {
         assertThat(spare(set(60, 8, 10), set(60, 8, 10))).containsExactly(1, null);
         assertThat(spare(set(60, 8, 10), set(60, 9, 10), set(60, 7, 10))).containsExactly(2, 0, null);
         assertThat(spare(set(60, 8, 10), set(60, 6, 10))).containsExactly(0, null);
     }
 
     @Test
-    void saysNothingAboutSetsThatCannotBeCompared() {
+    void in_setsThatCannotBeCompared_saysNothing() {
         assertThat(spare(set(60, 8, 9), set(60, 8, 9))).containsOnlyNulls();
         assertThat(spare(set(60, 8, 10), set(50, 12, 10))).containsOnlyNulls();
         assertThat(spare(set(60, 8, 10), set(70, 4, 10))).containsOnlyNulls();
@@ -38,7 +38,7 @@ class SpareRepsTest {
     }
 
     @Test
-    void countsWhatCouldBeCheckedAndWhatHadMore() {
+    void of_severalSessions_countsWhatCouldBeCheckedAndWhatHadMore() {
         Session matched = session(set(60, 8, 10), set(60, 8, 10));
         Session fewer = session(set(60, 8, 10), set(60, 6, 10), set(60, 6, 9));
         assertThat(SpareReps.Count.of(List.of(matched, fewer, session(set(60, 8)))))
@@ -47,7 +47,7 @@ class SpareRepsTest {
     }
 
     @Test
-    void noticesAnAllOutSetFarBelowTheSessionsBefore() {
+    void checkedSets_allOutSetFarBelowTheSessionsBefore_expectsMoreReps() {
         Session[] sessions = Stream.concat(
                 IntStream.range(0, 3).mapToObj(i -> session(MONDAY.plusDays(i), set(60, 10, 9))),
                 Stream.of(session(MONDAY.plusDays(4), set(60, 7, 10), set(60, 5, 10)))).toArray(Session[]::new);

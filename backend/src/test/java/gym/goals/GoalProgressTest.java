@@ -21,7 +21,7 @@ class GoalProgressTest {
     }
 
     @Test
-    void startsWhereTheLiftWasOnTheFirstDay() {
+    void of_liftTrainedBeforeTheGoal_startsWhereItWasOnTheFirstDay() {
         var lift = lift(session(MONDAY.minusWeeks(2), set(100, 1)), session(MONDAY, set(105, 1)),
                 session(MONDAY.plusWeeks(1), set(110, 1)));
         var progress = GoalProgress.of(squat(100, 6, MONDAY.minusDays(1)), lift);
@@ -33,7 +33,7 @@ class GoalProgressTest {
     }
 
     @Test
-    void isOnlyReachedOnceTheWeightWasLifted() {
+    void of_estimateReachesTheGoal_isNotReachedUntilTheWeightIsLifted() {
         var before = session(MONDAY.minusWeeks(1), set(100, 5));
         var estimate = session(MONDAY, set(90, 12), warmUp(100, 5), set(100, 4));
         assertThat(GoalProgress.of(squat(100, 5, MONDAY), lift(before, estimate)).reachedOn()).isNull();
@@ -43,7 +43,7 @@ class GoalProgressTest {
     }
 
     @Test
-    void bodyWeightCanGoBothWays() {
+    void of_bodyWeightGoal_canGoUpOrDown() {
         var trend = BodyWeightTrend.of(List.of(new BodyWeight(MONDAY, 80), new BodyWeight(MONDAY.plusDays(60), 75)));
         assertThat(GoalProgress.of(new Goal(UUID.randomUUID(), null, 76, null, 3, MONDAY), trend).reachedOn())
                 .isEqualTo(MONDAY.plusDays(60));

@@ -42,7 +42,7 @@ class RoutinesTest {
     }
 
     @Test
-    void aNameThatKeepsComingBackIsARoutine() {
+    void find_nameThatKeepsComingBack_isARoutine() {
         List<Routine> routines = routines(programme());
         assertThat(routines).extracting(Routine::name).containsExactly("Push", "Legs");
         assertThat(routines.getFirst().workouts()).hasSize(3);
@@ -50,24 +50,24 @@ class RoutinesTest {
     }
 
     @Test
-    void aNameUsedOnceOrTwiceIsNot() {
+    void find_nameUsedTwice_isNoRoutine() {
         assertThat(routines(List.of(session("Test day", 0, BENCH), session("Test day", 7, BENCH)))).isEmpty();
     }
 
     @Test
-    void defaultNamesAreNoRoutineHoweverOftenTheyComeBack() {
+    void find_defaultName_isNoRoutineHoweverOftenItComesBack() {
         assertThat(routines(Stream.of(0, 7, 14, 21)
                 .map(day -> session("Morning workout \u2600\uFE0F", day, BENCH, PRESS, FLY)).toList())).isEmpty();
     }
 
     @Test
-    void workoutsWithoutANameAreNoRoutineEither() {
+    void find_workoutsWithoutAName_areNoRoutine() {
         assertThat(routines(Stream.of(0, 7, 14).map(day -> session(Workout.UNTITLED, day, BENCH, PRESS, FLY)).toList()))
                 .isEmpty();
     }
 
     @Test
-    void aWorkoutWithADefaultNameIsRecognisedByItsExercises() {
+    void find_workoutWithADefaultName_isRecognisedByItsExercises() {
         List<StoredWorkout> workouts = programme();
         StoredWorkout unnamed = session("Evening workout", 18, PRESS, BENCH, FLY, CURL);
         workouts.add(unnamed);
@@ -77,7 +77,7 @@ class RoutinesTest {
     }
 
     @Test
-    void leavesWorkoutsAloneThatFitNowhereOrCameMonthsLater() {
+    void find_workoutsThatFitNowhereOrCameMonthsLater_areLeftAlone() {
         List<StoredWorkout> workouts = programme();
         workouts.add(session("Evening workout", 18, "Running", "Rowing Machine", "Plank"));
         workouts.add(session("Evening workout", 19, BENCH));
@@ -86,7 +86,7 @@ class RoutinesTest {
     }
 
     @Test
-    void plansWhatIsDoneAtLeastHalfOfTheTimeInTheUsualOrder() {
+    void find_learnedRoutine_plansWhatIsDoneAtLeastHalfOfTheTimeInTheUsualOrder() {
         List<StoredWorkout> workouts = programme();
         workouts.add(session("Push", 21, CALVES, BENCH, PRESS, FLY));
         assertThat(routines(workouts).getFirst().plan()).containsExactly(new Routine.Planned(BENCH, 2),
@@ -94,7 +94,7 @@ class RoutinesTest {
     }
 
     @Test
-    void aSavedPlanReplacesTheLearnedOneAndKeepsItsHistory() {
+    void find_savedPlan_replacesTheLearnedOneAndKeepsItsHistory() {
         SavedRoutine saved = SavedRoutine.named("PUSH", List.of(new Routine.Planned(BENCH, 5)));
         Routine push = routines(programme(), saved).getFirst();
         assertThat(push.saved()).isTrue();
@@ -104,7 +104,7 @@ class RoutinesTest {
     }
 
     @Test
-    void aSavedPlanFindsWorkoutsThatWereNeverNamed() {
+    void find_savedPlan_findsWorkoutsThatWereNeverNamed() {
         SavedRoutine saved = SavedRoutine.named("Push", List.of(new Routine.Planned(BENCH, 3),
                 new Routine.Planned(PRESS, 3), new Routine.Planned(FLY, 3)));
         List<StoredWorkout> unnamed = Stream.of(0, 7).map(day -> session("Morning workout", day, BENCH, PRESS, FLY))
@@ -118,7 +118,7 @@ class RoutinesTest {
     }
 
     @Test
-    void theOneDoneLongestAgoIsNext() {
+    void inTurn_twoRoutines_startsWithTheOneDoneLongestAgo() {
         List<StoredWorkout> workouts = programme();
         assertThat(next(workouts)).isEqualTo("Push");
         workouts.add(session("Push", 21, BENCH, PRESS, FLY));

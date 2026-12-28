@@ -124,7 +124,7 @@ class GymApiTest {
     }
 
     @Test
-    void nothingIsAvailableWithoutSigningIn() throws Exception {
+    void anyRequest_withoutSigningIn_isUnauthorized() throws Exception {
         mvc.perform(get("/api/v1/exercises")).andExpect(status().isUnauthorized());
         mvc.perform(multipart("/api/v1/imports").file("file", new byte[0])).andExpect(status().isUnauthorized());
         mvc.perform(get("/actuator/health")).andExpect(status().isOk());
@@ -132,7 +132,7 @@ class GymApiTest {
 
     /** The other tests sign in with jwt(), which skips every check of a real token. */
     @Test
-    void tokensHaveToBeMeantForThisApi() throws Exception {
+    void anyRequest_tokenForAnotherApi_isUnauthorized() throws Exception {
         mvc.perform(get("/api/v1/friends").header("Authorization", token("gym-api"))).andExpect(status().isOk());
         mvc.perform(get("/api/v1/friends").header("Authorization", token("account"))).andExpect(status().isUnauthorized());
     }
@@ -145,7 +145,7 @@ class GymApiTest {
     }
 
     @Test
-    void anUploadLeadsStraightToFeedback() throws Exception {
+    void importWorkouts_newWorkouts_leadsStraightToFeedback() throws Exception {
         String result = imported(SECOND + FIRST);
         assertThat(JsonPath.<Integer>read(result, "$.summary.workoutsAdded")).isEqualTo(2);
         assertThat(JsonPath.<String>read(result, "$.newExercises[0].primaryMuscle")).isEqualTo("CHEST");
@@ -169,7 +169,7 @@ class GymApiTest {
     }
 
     @Test
-    void uploadingTheSameFileAgainChangesNothing() throws Exception {
+    void importWorkouts_sameFileAgain_changesNothing() throws Exception {
         String first = imported(FIRST + SECOND);
         String again = imported(FIRST + SECOND);
         assertThat(JsonPath.<Integer>read(again, "$.summary.workoutsAdded")).isZero();
@@ -182,7 +182,7 @@ class GymApiTest {
     }
 
     @Test
-    void workoutsEditedInHevyAreReplaced() throws Exception {
+    void importWorkouts_workoutEditedInHevy_replacesIt() throws Exception {
         imported(FIRST);
         String result = imported(FIRST.replace("80,10", "85,10") + SECOND);
         assertThat(JsonPath.<Integer>read(result, "$.summary.workoutsUpdated")).isEqualTo(1);
@@ -192,7 +192,7 @@ class GymApiTest {
     }
 
     @Test
-    void anEditedWorkoutCanGainAndLoseExercisesAndSets() throws Exception {
+    void importWorkouts_editedWorkout_gainsAndLosesExercisesAndSets() throws Exception {
         String id = JsonPath.read(imported(SECOND), "$.latestWorkoutId");
         String workout = "Push,\"14 Dec 2026, 10:00\",\"14 Dec 2026, 11:00\",,";
         imported(workout + "Squat (Barbell),,Felt good,0,normal,100,5,,,\n"
@@ -212,7 +212,7 @@ class GymApiTest {
     }
 
     @Test
-    void uploadingTwiceAtTheSameMomentAddsEveryWorkoutOnce() throws Exception {
+    void importWorkouts_twiceAtTheSameMoment_addsEveryWorkoutOnce() throws Exception {
         List<String> results = atOnce(() -> imported(FIRST + SECOND), () -> imported(FIRST + SECOND));
         assertThat(results).extracting(result -> JsonPath.<Integer>read(result, "$.summary.workoutsAdded"))
                 .containsExactlyInAnyOrder(2, 0);
@@ -232,7 +232,7 @@ class GymApiTest {
 
     /** A query for every workout is quick when there are two, and slow with the hundreds that people have. */
     @Test
-    void aLongLogTakesNoMoreQueriesThanAShortOne() throws Exception {
+    void getWeek_longLog_takesNoMoreQueriesThanAShortOne() throws Exception {
         imported(FIRST + SECOND);
         long queries = queriesFor("/api/v1/progress/week");
         imported(IntStream.range(1, 28).mapToObj(day -> """
@@ -251,21 +251,21 @@ class GymApiTest {
     }
 
     @Test
-    void reportsRowsItSkipped() throws Exception {
+    void importWorkouts_unreadableRow_reportsWhereItIs() throws Exception {
         String result = imported(FIRST + "Push,yesterday,today,,Curl,,,0,normal,20,10,,,\n");
         assertThat(JsonPath.<Integer>read(result, "$.summary.rowsRejected")).isEqualTo(1);
         assertThat(JsonPath.<Integer>read(result, "$.rejectedRows[0].line")).isEqualTo(4);
     }
 
     @Test
-    void explainsWhatIsWrongWithAFile() throws Exception {
+    void importWorkouts_notAnExport_explainsWhatIsWrong() throws Exception {
         mvc.perform(upload("a,b\n1,2\n")).andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.detail", containsString("doesn't look like a Hevy workout export")));
     }
 
     @Test
-    void explainsWhatIsWrongWithARequest() throws Exception {
+    void anyRequest_invalidValue_explainsWhatIsWrong() throws Exception {
         mvc.perform(signedIn(put("/api/v1/body-weights/2026-12-16")).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"weightKg\": 5}")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail")
                         .value("Check what you filled in: weightKg must be greater than or equal to 20."));
@@ -276,7 +276,7 @@ class GymApiTest {
     }
 
     @Test
-    void peopleOnlySeeTheirOwnTraining() throws Exception {
+    void getWorkout_ofSomeoneElse_isNotFound() throws Exception {
         String workout = JsonPath.read(imported(FIRST), "$.latestWorkoutId");
         var stranger = jwt().jwt(token -> token.subject(UUID.randomUUID().toString()));
         mvc.perform(get("/api/v1/exercises").with(stranger)).andExpect(jsonPath("$", hasSize(0)));
@@ -303,7 +303,7 @@ class GymApiTest {
     }
 
     @Test
-    void trainingIsOnlyVisibleToFriendsAndOnlyForAsLongAsTheyAre() throws Exception {
+    void acceptInvite_newFriend_seesTrainingUntilRemoved() throws Exception {
         String workout = JsonPath.read(imported(FIRST), "$.latestWorkoutId");
         String friendId = UUID.randomUUID().toString();
         var friend = person(friendId, "Sam");
@@ -337,7 +337,7 @@ class GymApiTest {
     }
 
     @Test
-    void anInviteWorksOnceAndNotForYourself() throws Exception {
+    void acceptInvite_usedBeforeOrYourOwn_isRefused() throws Exception {
         String token = invite();
         mvc.perform(post("/api/v1/friend-invites/{token}", token).with(person(user, "Alex")))
                 .andExpect(status().isBadRequest());
@@ -358,12 +358,12 @@ class GymApiTest {
     }
 
     @Test
-    void theFirstInviteCanBeSentTwiceAtTheSameMoment() throws Exception {
+    void createInvite_twiceAtTheSameMoment_createsTwo() throws Exception {
         assertThat(atOnce(this::invite, this::invite)).doesNotHaveDuplicates();
     }
 
     @Test
-    void twoPeopleCanAcceptEachOthersInviteAtTheSameMoment() throws Exception {
+    void acceptInvite_eachOthersAtTheSameMoment_makesThemFriends() throws Exception {
         var alex = person(user, "Alex");
         var sam = person(UUID.randomUUID().toString(), "Sam");
         String fromAlex = invite(alex);
@@ -375,7 +375,7 @@ class GymApiTest {
     }
 
     @Test
-    void anInviteExpires() throws Exception {
+    void acceptInvite_expired_isNotFound() throws Exception {
         String token = invite();
         jdbc.sql("UPDATE friend_invite SET expires_at = now() - interval '1 second' WHERE token = ?").param(token).update();
         mvc.perform(signedIn(get("/api/v1/friend-invites"))).andExpect(jsonPath("$", hasSize(0)));
@@ -394,7 +394,7 @@ class GymApiTest {
     }
 
     @Test
-    void routinesCanBeSetUpChangedAndForgotten() throws Exception {
+    void createRoutine_changedAndDeletedLater_countsUntilThen() throws Exception {
         String exercise = JsonPath.read(imported(FIRST + SECOND), "$.newExercises[0].id");
         mvc.perform(signedIn(get("/api/v1/routines"))).andExpect(jsonPath("$.routines", hasSize(0)));
 
@@ -425,7 +425,7 @@ class GymApiTest {
     }
 
     @Test
-    void aRoutineSetUpTwiceAtTheSameMomentIsKeptOnce() throws Exception {
+    void createRoutine_twiceAtTheSameMoment_isKeptOnce() throws Exception {
         String plan = "{\"name\": \"Push\", \"exercises\": [{\"exerciseId\": \"%s\", \"sets\": 3}]}"
                 .formatted(JsonPath.<String>read(imported(FIRST), "$.newExercises[0].id"));
         assertThat(atOnce(() -> settingUp(plan), () -> settingUp(plan))).contains(201).isSubsetOf(201, 400, 409);
@@ -438,7 +438,7 @@ class GymApiTest {
     }
 
     @Test
-    void aRoutineNeedsANameAndEveryExerciseOnce() throws Exception {
+    void createRoutine_withoutANameOrWithAnExerciseTwice_isRefused() throws Exception {
         String line = "{\"exerciseId\": \"%s\", \"sets\": 3}"
                 .formatted(JsonPath.<String>read(imported(FIRST), "$.newExercises[0].id"));
         String plan = "{\"name\": \"%s\", \"exercises\": [%s]}";
@@ -454,7 +454,7 @@ class GymApiTest {
     }
 
     @Test
-    void exerciseSettingsAreUsedFromThenOn() throws Exception {
+    void updateExerciseSettings_musclesAndRepRange_areUsedFromThenOn() throws Exception {
         String id = JsonPath.read(imported(FIRST), "$.newExercises[0].id");
         mvc.perform(signedIn(put("/api/v1/exercises/{id}", id)).contentType(MediaType.APPLICATION_JSON).content("""
                 {"primaryMuscle": "TRICEPS", "secondaryMuscles": ["CHEST"], "repRange": {"min": 5, "max": 8}}
@@ -470,7 +470,7 @@ class GymApiTest {
     }
 
     @Test
-    void settingOnlyARepRangeLeavesTheMusclesToTheGuess() throws Exception {
+    void updateExerciseSettings_onlyARepRange_leavesTheMusclesToTheGuess() throws Exception {
         String id = JsonPath.read(imported(FIRST), "$.newExercises[0].id");
         mvc.perform(signedIn(put("/api/v1/exercises/{id}", id)).contentType(MediaType.APPLICATION_JSON).content("""
                 {"primaryMuscle": "CHEST", "secondaryMuscles": ["TRICEPS", "SHOULDERS"], "repRange": {"min": 5, "max": 8}}
@@ -481,7 +481,7 @@ class GymApiTest {
     }
 
     @Test
-    void nextWeekStartsWhenItDoesWhereSomeoneIs() throws Exception {
+    void getNextWeek_todayWhereSomeoneIs_decidesWhenItStarts() throws Exception {
         imported(FIRST + SECOND + SECOND.replace("14 Dec", "16 Dec"));
         for (String[] days : new String[][] {{"2026-12-20", "2026-12-21"}, {"2026-12-21", "2026-12-28"}}) {
             mvc.perform(signedIn(get("/api/v1/routines/next-week").param("today", days[0]))).andExpect(status().isOk())
@@ -490,7 +490,7 @@ class GymApiTest {
     }
 
     @Test
-    void showsTheVolumeNextToWhatItWasBefore() throws Exception {
+    void getExercise_trainedBefore_showsTheVolumeNextToWhatItWas() throws Exception {
         String id = JsonPath.read(imported(FIRST + SECOND.replace("14 Dec", "13 Oct")), "$.newExercises[0].id");
         mvc.perform(signedIn(get("/api/v1/exercises/{id}", id))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status.volume.recentKg").value(360.0))
@@ -501,7 +501,7 @@ class GymApiTest {
     }
 
     @Test
-    void removedWorkoutsNoLongerCount() throws Exception {
+    void deleteWorkout_latestWorkout_noLongerCounts() throws Exception {
         String latest = JsonPath.read(imported(FIRST + SECOND), "$.latestWorkoutId");
         mvc.perform(signedIn(delete("/api/v1/workouts/{id}", latest))).andExpect(status().isNoContent());
         mvc.perform(signedIn(get("/api/v1/workouts"))).andExpect(jsonPath("$", hasSize(1)));
@@ -509,7 +509,7 @@ class GymApiTest {
     }
 
     @Test
-    void keepsOneBodyWeightPerDay() throws Exception {
+    void recordBodyWeight_twiceOnADay_keepsTheLast() throws Exception {
         for (String weight : new String[] {"82.4", "81.9"}) {
             mvc.perform(signedIn(put("/api/v1/body-weights/2026-12-20")).contentType(MediaType.APPLICATION_JSON)
                     .content("{\"weightKg\": " + weight + "}")).andExpect(status().isNoContent());
@@ -525,7 +525,7 @@ class GymApiTest {
     }
 
     @Test
-    void keepsOneGoalPerPeriodForTheirOwner() throws Exception {
+    void setGoal_twiceForAPeriod_keepsTheLastForItsOwner() throws Exception {
         String bench = JsonPath.read(imported(FIRST + SECOND), "$.newExercises[0].id");
         String goal = "{\"exerciseId\": \"%s\", \"weightKg\": %s, \"reps\": 5, \"months\": 3, \"startsOn\": \"2026-12-08\"}";
         for (String weight : new String[] {"100", "90"}) {
@@ -568,7 +568,7 @@ class GymApiTest {
     }
 
     @Test
-    void keepsOnePhotoPerDayAndPoseWithTheWeightOfThatDay() throws Exception {
+    void savePhoto_sameDayAndPoseAgain_keepsTheLastWithTheWeightOfThatDay() throws Exception {
         mvc.perform(photo("2026-12-16/FRONT", jpeg(1), jpeg(2))).andExpect(status().isNoContent());
         mvc.perform(photo("2026-12-16/FRONT", jpeg(3), jpeg(4))).andExpect(status().isNoContent());
         mvc.perform(photo("2026-12-09/BACK", jpeg(5), jpeg(6))).andExpect(status().isNoContent());
@@ -592,7 +592,7 @@ class GymApiTest {
     }
 
     @Test
-    void remembersTheDayForNewPhotos() throws Exception {
+    void setPhotoDay_anotherDay_changesWhenPhotosAreDue() throws Exception {
         // A Wednesday
         mvc.perform(photo("2026-12-16/FRONT", jpeg(1), jpeg(2))).andExpect(status().isNoContent());
         mvc.perform(photoDay("{\"day\": \"MONDAY\"}")).andExpect(status().isNoContent());
@@ -611,7 +611,7 @@ class GymApiTest {
     }
 
     @Test
-    void onlyTakesPhotosAndKeepsThemToTheirOwner() throws Exception {
+    void savePhoto_anythingButAPhoto_isRefusedAndFriendsSeeNone() throws Exception {
         mvc.perform(photo("2026-12-16/FRONT", "<script>".getBytes(StandardCharsets.UTF_8), jpeg(2)))
                 .andExpect(status().isBadRequest());
         mvc.perform(photo("2026-12-16/SIDEWAYS", jpeg(1), jpeg(2))).andExpect(status().isBadRequest());
@@ -629,15 +629,7 @@ class GymApiTest {
     }
 
     @Test
-    void refusesValuesOutsideTheContract() throws Exception {
-        mvc.perform(signedIn(put("/api/v1/body-weights/2026-12-20")).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"weightKg\": 5}")).andExpect(status().isBadRequest());
-        mvc.perform(signedIn(get("/api/v1/progress/weeks").param("weeks", "0"))).andExpect(status().isBadRequest());
-        mvc.perform(signedIn(get("/api/v1/workouts/{id}", "nonsense"))).andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void newPeopleGetAnswersInsteadOfErrors() throws Exception {
+    void anyRequest_newPerson_getsAnAnswerInsteadOfAnError() throws Exception {
         mvc.perform(signedIn(get("/api/v1/progress/weeks"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
         mvc.perform(signedIn(get("/api/v1/progress/week"))).andExpect(status().isOk())

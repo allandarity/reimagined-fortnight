@@ -23,7 +23,7 @@ class ComparisonTest {
     }
 
     @Test
-    void oneRepMoreIsBetter() {
+    void between_oneRepMore_isBetter() {
         assertThat(compare(set(60, 10), set(60, 11)).verdict()).isEqualTo(Verdict.UP);
         assertThat(compare(set(60, 10), set(60, 11)).changePercent()).isEqualTo(2.5, within(0.001));
         assertThat(compare(set(60, 10), set(60, 10)).verdict()).isEqualTo(Verdict.SAME);
@@ -31,7 +31,7 @@ class ComparisonTest {
     }
 
     @Test
-    void withTooManyRepsForAnEstimateASetHasToBeBetterInEveryWay() {
+    void between_tooManyRepsForAnEstimate_hasToBeBetterInEveryWay() {
         assertThat(compare(set(20, 15), set(20, 16)).verdict()).isEqualTo(Verdict.UP);
         assertThat(compare(set(20, 15), set(22.5, 15)).verdict()).isEqualTo(Verdict.UP);
         assertThat(compare(set(20, 15), set(20, 14)).verdict()).isEqualTo(Verdict.DOWN);
@@ -40,20 +40,20 @@ class ComparisonTest {
     }
 
     @Test
-    void countsRepsWithoutWeight() {
+    void between_setsWithoutWeight_comparesReps() {
         assertThat(compare(withoutWeight(8), withoutWeight(9)).verdict()).isEqualTo(Verdict.UP);
         assertThat(compare(withoutWeight(8), withoutWeight(7)).verdict()).isEqualTo(Verdict.DOWN);
         assertThat(compare(withoutWeight(8), set(10, 8)).verdict()).as("first time with a weight").isEqualTo(Verdict.UP);
     }
 
     @Test
-    void doesNotJudgeCardio() {
+    void between_cardio_isNotJudged() {
         LoggedSet run = new LoggedSet(SetType.NORMAL, null, null, 5.0, 1500, null);
         assertThat(compare(run, run).verdict()).isEqualTo(Verdict.SAME);
     }
 
     @Test
-    void theFirstTimeIsNoImprovement() {
+    void between_nothingBefore_isNoImprovement() {
         Comparison first = Comparison.between(Performance.of(session(set(60, 10))), null);
         assertThat(first.verdict()).isEqualTo(Verdict.FIRST);
         assertThat(first.hasPrevious()).isFalse();

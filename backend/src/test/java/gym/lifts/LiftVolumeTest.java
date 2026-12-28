@@ -26,7 +26,7 @@ class LiftVolumeTest {
             session(TODAY, set(60, 10), set(60, 10), set(60, 10)));
 
     @Test
-    void averagesFourWeeksAndTheFourBefore() {
+    void of_eightWeeks_averagesTheLastFourAndTheFourBefore() {
         LiftVolume volume = LiftVolume.of(SESSIONS, BEFORE.minusDays(1), TODAY);
         assertThat(volume.recent()).isEqualTo(new LiftVolume.Block(2400 / 4.0, 4 / 4.0, 40 / 4.0));
         assertThat(volume.before()).isEqualTo(new LiftVolume.Block(1600 / 4.0, 3 / 4.0, 32 / 4.0));
@@ -36,7 +36,7 @@ class LiftVolumeTest {
     }
 
     @Test
-    void hasNothingToCompareWithInAShortLog() {
+    void of_shortLog_hasNothingToCompareWith() {
         LiftVolume volume = LiftVolume.of(SESSIONS.subList(4, 5), BEFORE.plusDays(1), TODAY);
         assertThat(volume.before()).isNull();
         assertThat(volume.changePercent()).isNull();
@@ -44,7 +44,7 @@ class LiftVolumeTest {
     }
 
     @Test
-    void aNewLiftInALongLogDidNotGrowEndlessly() {
+    void of_newLiftInALongLog_hasNoChangePercent() {
         LiftVolume volume = LiftVolume.of(SESSIONS.subList(4, 5), BEFORE, TODAY);
         assertThat(volume.before()).isEqualTo(new LiftVolume.Block(0, 0, 0));
         assertThat(volume.changePercent()).isNull();

@@ -14,7 +14,7 @@ class PhotoDiaryTest {
     private static final ProgressPhoto PHOTO = new ProgressPhoto(MONDAY.plusDays(2), Pose.FRONT);
 
     @Test
-    void showsWhatSomeoneWeighedThatDayAndThatWeek() {
+    void of_weighInsThatWeek_showsTheWeightOfThatDayAndThatWeek() {
         var diary = PhotoDiary.of(List.of(PHOTO), List.of(new BodyWeight(MONDAY.minusDays(1), 90),
                 new BodyWeight(MONDAY, 82), new BodyWeight(PHOTO.takenOn(), 81), new BodyWeight(MONDAY.plusDays(6), 80),
                 new BodyWeight(MONDAY.plusDays(7), 70)), null);
@@ -22,7 +22,7 @@ class PhotoDiaryTest {
     }
 
     @Test
-    void leavesTheWeightOutWithoutAWeighIn() {
+    void of_noWeighIn_leavesTheWeightOut() {
         var otherDay = PhotoDiary.of(List.of(PHOTO), List.of(new BodyWeight(MONDAY, 82)), null);
         assertThat(otherDay.entries()).containsExactly(new PhotoDiary.Entry(PHOTO, null, 82.0));
         var otherWeek = PhotoDiary.of(List.of(PHOTO), List.of(new BodyWeight(MONDAY.minusDays(1), 82)), null);
@@ -30,7 +30,7 @@ class PhotoDiaryTest {
     }
 
     @Test
-    void newOnesAreDueAWeekAfterTheLast() {
+    void of_noPhotoDay_newPhotosAreDueAWeekAfterTheLast() {
         var earlier = new ProgressPhoto(MONDAY.minusDays(20), Pose.BACK);
         assertThat(PhotoDiary.of(List.of(earlier, PHOTO), List.of(), null).dueOn())
                 .isEqualTo(PHOTO.takenOn().plusDays(7));
@@ -39,7 +39,7 @@ class PhotoDiaryTest {
     }
 
     @Test
-    void orOnThePhotoDayClosestToThat() {
+    void of_photoDaySet_newPhotosAreDueOnTheOneClosestToAWeekLater() {
         LocalDate sunday = MONDAY.minusDays(1);
         assertThat(dueOnSundayAfter(sunday)).isEqualTo(sunday.plusDays(7));
         assertThat(dueOnSundayAfter(sunday.minusDays(1))).as("a day early").isEqualTo(sunday.plusDays(7));

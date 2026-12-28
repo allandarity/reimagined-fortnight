@@ -188,6 +188,12 @@ requests it doesn't know. `renderApp` opens the whole app at an address, for wha
 page is behind a tile, so a test picks that tile first. `stories.test.tsx` draws every story once. A chart draws nothing in jsdom
 until `pretendSize` gives it a size.
 
+A Java test is named `method_whatHappens_expectedOutcome`, as in `nextTarget_repsStoppedMoving_addsWeight`:
+
+- The method is the one the test calls for its answer, or `constructor`.
+- In `GymApiTest` it is the `operationId` from the contract, or `anyRequest` for what goes for all of them.
+- Tests of the web app are sentences: `it('says when more sets hardly help')`.
+
 ### Looking at it in a browser
 
 Playwright is not a dependency, so install it outside the repository (`npm i playwright`, then
