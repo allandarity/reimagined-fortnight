@@ -74,8 +74,8 @@ public class ShareTraining {
         Invite invite = new Invite(Base64.getUrlEncoder().withoutPadding().encodeToString(token), user, name,
                 now.plus(INVITE_LASTS));
         invites.deleteExpired(now);
-        invites.save(new InviteEntity(invite.token(), people.save(new PersonEntity(user.value(), name)),
-                invite.expiresAt()));
+        people.save(user.value(), name);
+        invites.save(new InviteEntity(invite.token(), people.getReferenceById(user.value()), invite.expiresAt()));
         return invite;
     }
 
@@ -94,7 +94,7 @@ public class ShareTraining {
         if (invites.delete(token, invite.from().value()) == 0) {
             throw noSuchInvite();
         }
-        people.save(new PersonEntity(user.value(), name));
+        people.save(user.value(), name);
         befriend(user.value(), invite.from().value());
         return friendsOf(user).stream().filter(friend -> friend.id().equals(invite.from())).findFirst().orElseThrow();
     }

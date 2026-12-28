@@ -1105,6 +1105,10 @@ export type CreateRoutineErrors = {
      * What went wrong, in words that can be shown to people
      */
     400: Problem;
+    /**
+     * What went wrong, in words that can be shown to people
+     */
+    409: Problem;
 };
 
 export type CreateRoutineError = CreateRoutineErrors[keyof CreateRoutineErrors];
@@ -1220,6 +1224,10 @@ export type UpdateRoutineErrors = {
      * What went wrong, in words that can be shown to people
      */
     404: Problem;
+    /**
+     * What went wrong, in words that can be shown to people
+     */
+    409: Problem;
 };
 
 export type UpdateRoutineError = UpdateRoutineErrors[keyof UpdateRoutineErrors];
@@ -1380,6 +1388,10 @@ export type AcceptInviteErrors = {
      * What went wrong, in words that can be shown to people
      */
     404: Problem;
+    /**
+     * What went wrong, in words that can be shown to people
+     */
+    409: Problem;
 };
 
 export type AcceptInviteError = AcceptInviteErrors[keyof AcceptInviteErrors];

@@ -283,8 +283,12 @@ class GymApiTest {
     }
 
     private String invite() throws Exception {
-        return JsonPath.read(mvc.perform(post("/api/v1/friend-invites").with(person(user, "Alex")))
-                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.token");
+        return invite(person(user, "Alex"));
+    }
+
+    private String invite(JwtRequestPostProcessor from) throws Exception {
+        return JsonPath.read(mvc.perform(post("/api/v1/friend-invites").with(from)).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString(), "$.token");
     }
 
     @Test
@@ -343,6 +347,23 @@ class GymApiTest {
     }
 
     @Test
+    void theFirstInviteCanBeSentTwiceAtTheSameMoment() throws Exception {
+        assertThat(atOnce(this::invite, this::invite)).doesNotHaveDuplicates();
+    }
+
+    @Test
+    void twoPeopleCanAcceptEachOthersInviteAtTheSameMoment() throws Exception {
+        var alex = person(user, "Alex");
+        var sam = person(UUID.randomUUID().toString(), "Sam");
+        String fromAlex = invite(alex);
+        String fromSam = invite(sam);
+        assertThat(atOnce(() -> accepting(fromSam, alex), () -> accepting(fromAlex, sam))).contains(200)
+                .isSubsetOf(200, 409);
+        mvc.perform(get("/api/v1/friends").with(alex)).andExpect(jsonPath("$[*].name", contains("Sam")));
+        mvc.perform(get("/api/v1/friends").with(sam)).andExpect(jsonPath("$[*].name", contains("Alex")));
+    }
+
+    @Test
     void anInviteExpires() throws Exception {
         String token = invite();
         jdbc.sql("UPDATE friend_invite SET expires_at = now() - interval '1 second' WHERE token = ?").param(token).update();
@@ -354,8 +375,11 @@ class GymApiTest {
     }
 
     private int accepting(String token, String name) throws Exception {
-        return mvc.perform(post("/api/v1/friend-invites/{token}", token).with(person(UUID.randomUUID().toString(), name)))
-                .andReturn().getResponse().getStatus();
+        return accepting(token, person(UUID.randomUUID().toString(), name));
+    }
+
+    private int accepting(String token, JwtRequestPostProcessor by) throws Exception {
+        return mvc.perform(post("/api/v1/friend-invites/{token}", token).with(by)).andReturn().getResponse().getStatus();
     }
 
     @Test
@@ -387,6 +411,19 @@ class GymApiTest {
         mvc.perform(signedIn(delete("/api/v1/routines/{id}", id))).andExpect(status().isNoContent());
         mvc.perform(signedIn(get("/api/v1/routines"))).andExpect(jsonPath("$.routines", hasSize(0)));
         mvc.perform(signedIn(get("/api/v1/workouts"))).andExpect(jsonPath("$", hasSize(2)));
+    }
+
+    @Test
+    void aRoutineSetUpTwiceAtTheSameMomentIsKeptOnce() throws Exception {
+        String plan = "{\"name\": \"Push\", \"exercises\": [{\"exerciseId\": \"%s\", \"sets\": 3}]}"
+                .formatted(JsonPath.<String>read(imported(FIRST), "$.newExercises[0].id"));
+        assertThat(atOnce(() -> settingUp(plan), () -> settingUp(plan))).contains(201).isSubsetOf(201, 400, 409);
+        mvc.perform(signedIn(get("/api/v1/routines"))).andExpect(jsonPath("$.routines", hasSize(1)));
+    }
+
+    private int settingUp(String plan) throws Exception {
+        return mvc.perform(signedIn(post("/api/v1/routines")).contentType(MediaType.APPLICATION_JSON).content(plan))
+                .andReturn().getResponse().getStatus();
     }
 
     @Test
