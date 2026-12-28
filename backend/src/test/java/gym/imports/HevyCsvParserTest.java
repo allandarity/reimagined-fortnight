@@ -28,7 +28,7 @@ class HevyCsvParserTest {
     }
 
     @Test
-    void groupsRowsIntoWorkoutsAndExercises() {
+    void parse_rowsOfTwoWorkouts_groupsThemIntoWorkoutsAndExercises() {
         ParsedExport export = parse(HEADER
                 + WORKOUT + "\"Overhead Press (Barbell)\",,\"\",0,\"warmup\",20,12,,,6\n"
                 + WORKOUT + "\"Overhead Press (Barbell)\",,\"\",1,\"normal\",42.5,10,,,8.5\n"
@@ -53,7 +53,7 @@ class HevyCsvParserTest {
     }
 
     @Test
-    void keepsTheSameExerciseTwiceInARowApart() {
+    void parse_sameExerciseTwiceInARow_keepsThemApart() {
         ParsedExport export = parse(HEADER
                 + WORKOUT + "\"Curl\",,\"\",0,\"normal\",20,12,,,\n"
                 + WORKOUT + "\"Curl\",,\"\",1,\"normal\",20,12,,,\n"
@@ -62,7 +62,7 @@ class HevyCsvParserTest {
     }
 
     @Test
-    void skipsRowsItCannotReadAndSaysWhere() {
+    void parse_unreadableRows_skipsThemAndSaysWhere() {
         ParsedExport export = parse(HEADER
                 + WORKOUT + "\"Curl\",,\"Notes over\ntwo lines\",0,\"normal\",20,12,,,\n"
                 + WORKOUT + "\"Curl\",,\"\",1,\"normal\",heavy,12,,,\n"
@@ -78,7 +78,7 @@ class HevyCsvParserTest {
     }
 
     @Test
-    void explainsEveryKindOfRowItCannotRead() {
+    void parse_everyKindOfUnreadableRow_explainsWhatIsWrong() {
         String endsFirst = WORKOUT.replace("11:38", "09:00");
         ParsedExport export = parse(HEADER
                 + WORKOUT + "\"Curl\",,\"\",,\"normal\",20,12,,,\n"
@@ -96,7 +96,7 @@ class HevyCsvParserTest {
     }
 
     @Test
-    void knowsEveryTypeOfSet() {
+    void parse_everyTypeOfSet_isRecognised() {
         ParsedExport export = parse(HEADER
                 + WORKOUT + "\"Curl\",,\"\",0,\"warmup\",10,12,,,\n"
                 + WORKOUT + "\"Curl\",,\"\",1,\"normal\",20,12,,,\n"
@@ -107,21 +107,21 @@ class HevyCsvParserTest {
     }
 
     @Test
-    void aWorkoutNeedsNoTitle() {
+    void parse_workoutWithoutATitle_isUntitled() {
         ParsedExport export = parse(HEADER + WORKOUT.replace("Push ☀️", "") + "\"Curl\",,\"\",0,\"normal\",20,12,,,\n");
         assertThat(export.workouts().getFirst().title()).isEqualTo(Workout.UNTITLED);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"-5", "NaN", "1e999999999", "1e-999999999", "99999999"})
-    void rejectsImpossibleNumbers(String weight) {
+    void parse_impossibleNumber_rejectsTheRow(String weight) {
         ParsedExport export = parse(HEADER + WORKOUT + "\"Curl\",,\"\",0,\"normal\"," + weight + ",12,,,\n");
         assertThat(export.rejectedRows()).hasSize(1);
         assertThat(export.workouts()).isEmpty();
     }
 
     @Test
-    void convertsPoundsAndMiles() {
+    void parse_poundsAndMiles_convertsToKilosAndKilometres() {
         ParsedExport export = parse(HEADER.replace("weight_kg", "weight_lbs").replace("distance_km", "distance_miles")
                 + WORKOUT + "\"Curl\",,\"\",0,\"normal\",100,12,1,,\n");
         LoggedSet set = export.workouts().getFirst().entries().getFirst().sets().getFirst();
@@ -130,13 +130,13 @@ class HevyCsvParserTest {
     }
 
     @Test
-    void acceptsAFileThatWentThroughASpreadsheet() {
+    void parse_fileSavedByASpreadsheet_isAccepted() {
         String csv = HEADER + WORKOUT + "\"Curl\",,\"\",0,\"normal\",20,12,,,\n";
         assertThat(parse("\uFEFF" + csv.replace("\n", "\r\n")).workouts()).hasSize(1);
     }
 
     @Test
-    void refusesFilesThatAreNotAnExport() {
+    void parse_notAnExport_throws() {
         assertThatThrownBy(() -> parse("name,age\nAnna,30\n")).isInstanceOf(InvalidRequestException.class)
                 .hasMessageContaining("Missing columns: end_time, exercise_title");
         assertThatThrownBy(() -> parse("")).isInstanceOf(InvalidRequestException.class);

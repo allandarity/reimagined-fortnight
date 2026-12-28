@@ -47,7 +47,7 @@ class WeekPlannerTest {
     }
 
     @Test
-    void nextWeekHasTheUsualWorkoutsOnTheUsualDaysInTurn() {
+    void nextWeek_twoRoutines_plansThemOnTheUsualDaysInTurn() {
         WeekPlan plan = twoRoutines(4, 3).nextWeek(MONDAY.plusWeeks(3).plusDays(4));
         assertThat(plan.week().start()).isEqualTo(MONDAY.plusWeeks(4));
         assertThat(plan.workouts()).extracting(workout -> workout.routine().name()).containsExactly("Push", "Legs");
@@ -56,7 +56,7 @@ class WeekPlannerTest {
     }
 
     @Test
-    void aWeekThatFellShortIsNotMadeUpForAtTheEnd() {
+    void nextWeek_weekThatFellShort_isNotMadeUpForAtTheEnd() {
         Training withoutLegs = training(pushAndLegs(4, 3).subList(0, 7));
         // On Thursday legs can still come. After that they are what next week starts with
         assertThat(withoutLegs.nextWeek(MONDAY.plusWeeks(3).plusDays(3)).workouts())
@@ -66,7 +66,7 @@ class WeekPlannerTest {
     }
 
     @Test
-    void aRoutineThatComesBackInTheWeekIsPlannedOnce() {
+    void nextWeek_routineThatComesBackInTheWeek_isPlannedOnce() {
         WeekPlan plan = training(IntStream.range(0, 12).mapToObj(i -> workout("Full body", MONDAY.plusDays(i * 7L / 2),
                 entry(BENCH, sets(6, 60)), entry(CALVES, sets(3, 40)))).toList()).nextWeek(MONDAY.plusDays(39));
         assertThat(plan.workouts()).hasSize(2);
@@ -75,7 +75,7 @@ class WeekPlannerTest {
     }
 
     @Test
-    void addsASetWhereAMuscleFallsShort() {
+    void nextWeek_muscleFallsShort_addsASet() {
         WeekPlan plan = twoRoutines(12, 3).nextWeek(MONDAY.plusWeeks(3));
         assertThat(lifts(plan)).filteredOn(lift -> lift.exercise().name().equals(CALVES))
                 .extracting(PlannedLift::usualSets, PlannedLift::sets).containsExactly(tuple(3, 4));
@@ -86,7 +86,7 @@ class WeekPlannerTest {
     }
 
     @Test
-    void addsNoMoreThanTwoSetsToAWorkout() {
+    void nextWeek_severalMusclesFallShort_addsNoMoreThanTwoSetsToAWorkout() {
         WeekPlan plan = training(IntStream.range(0, 4).boxed().flatMap(week -> Stream.of(
                 workout("Push", MONDAY.plusWeeks(week), entry(BENCH, sets(15, 60))),
                 workout("Legs", MONDAY.plusWeeks(week).plusDays(3), entry(SQUAT, sets(12, 80)),
@@ -97,26 +97,26 @@ class WeekPlannerTest {
     }
 
     @Test
-    void addsNothingToAnExerciseThatAlreadyHasFiveSets() {
+    void nextWeek_exerciseAlreadyHasFiveSets_addsNothing() {
         assertThat(lifts(twoRoutines(12, 5).nextWeek(MONDAY.plusWeeks(3))))
                 .filteredOn(lift -> lift.exercise().name().equals(CALVES)).allMatch(lift -> lift.sets() == 5);
     }
 
     @Test
-    void takesASetAwayWhereAMuscleGetsMoreThanItCanUse() {
+    void nextWeek_muscleGetsMoreThanItCanUse_takesASetAway() {
         WeekPlan plan = twoRoutines(22, 3).nextWeek(MONDAY.plusWeeks(3));
         assertThat(lifts(plan)).filteredOn(lift -> lift.exercise().name().equals(BENCH))
                 .allMatch(lift -> lift.sets() == 21);
     }
 
     @Test
-    void restsBetweenWorkoutsWhenTheDaysAreEquallyUsual() {
+    void usualDays_equallyUsualDays_restsInBetween() {
         assertThat(WeekPlanner.usualDays(3, new int[] {1, 1, 1, 1, 1, 1, 1})).containsExactly(0, 2, 4);
         assertThat(WeekPlanner.usualDays(2, new int[] {5, 4, 0, 1, 0, 0, 0})).containsExactly(0, 1);
     }
 
     @Test
-    void aFirstWeekWithMoreRoutinesThanDaysGetsOneADay() {
+    void nextWeek_moreRoutinesThanDays_plansOneADay() {
         SavedRoutine[] eight = IntStream.range(0, 8).mapToObj(number -> SavedRoutine.named("Routine " + number,
                 List.of(new Routine.Planned(BENCH, 3)))).toArray(SavedRoutine[]::new);
         assertThat(training(List.of(workout(MONDAY, entry(BENCH, set(60, 10)))), eight).nextWeek(MONDAY).workouts())
@@ -124,7 +124,7 @@ class WeekPlannerTest {
     }
 
     @Test
-    void thereIsNoPlanWithoutRoutines() {
+    void nextWeek_noRoutines_plansNothing() {
         assertThat(training().nextWeek(MONDAY).workouts()).isEmpty();
         assertThat(training(workout(MONDAY, entry(BENCH, set(60, 10)))).nextWeek(MONDAY).workouts()).isEmpty();
     }

@@ -19,7 +19,7 @@ class MuscleHistoryTest {
     private static final String BENCH = "Bench Press (Barbell)";
 
     @Test
-    void comparesTheLastFourWeeksOfAMuscleWithTheTimeBefore() {
+    void history_eightWeeks_comparesTheLastFourWithTheTimeBefore() {
         MuscleHistory history = training(IntStream.range(0, 8).mapToObj(week -> workout(MONDAY.plusWeeks(week),
                 entry(BENCH, Collections.nCopies(week < 4 ? 4 : 8, set(60, 10)).toArray(LoggedSet[]::new)))).toList())
                 .muscles().history(8);
@@ -32,7 +32,7 @@ class MuscleHistoryTest {
     }
 
     @Test
-    void remembersWhatTrainedAMuscleThatGetsNothingNow() {
+    void history_muscleThatGetsNothingNow_remembersWhatTrainedIt() {
         MuscleHistory history = training(
                 workout(MONDAY.minusWeeks(30), entry("Plank", set(10, 10))),
                 workout(MONDAY.minusWeeks(20), entry("Crunch (Machine)", set(40, 12))),

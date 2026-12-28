@@ -88,12 +88,12 @@ class MuscleGuessTest {
             Lying Neck Curls,                         OTHER
             Stretching,                               OTHER
             """)
-    void goesByTheName(String name, MuscleGroup muscle) {
+    void forExercise_nameFromHevy_returnsItsMainMuscle(String name, MuscleGroup muscle) {
         assertThat(main(name)).isEqualTo(muscle);
     }
 
     @Test
-    void knowsWhatAssists() {
+    void forExercise_compoundLift_returnsTheMusclesThatAssist() {
         assertThat(MuscleGuess.forExercise("Bench Press (Barbell)").secondary())
                 .containsExactly(MuscleGroup.TRICEPS, MuscleGroup.SHOULDERS);
         assertThat(MuscleGuess.forExercise("Upright Row (Barbell)").secondary())
@@ -102,19 +102,19 @@ class MuscleGuessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"bench press", "BENCH  PRESS", "Bench-Press", "Paused bench presses", "Bankdrücken / Bench Press"})
-    void looksPastCapitalsPunctuationAndPlurals(String name) {
+    void forExercise_otherCapitalsPunctuationOrPlurals_returnsTheSameMuscle(String name) {
         assertThat(main(name)).isEqualTo(MuscleGroup.CHEST);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"Physio Exercise 1", "Something new", "", "🏋️"})
-    void doesNotGuessWhenItCannotTell(String name) {
+    void forExercise_unknownName_returnsOther(String name) {
         assertThat(MuscleGuess.forExercise(name)).isEqualTo(new Muscles(MuscleGroup.OTHER, List.of()));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"curl,BICEP", "curl", "curl,,"})
-    void saysWhichLineOfTheTableIsWrong(String line) {
+    void rule_invalidLine_throwsWithTheLineNumber(String line) {
         assertThatThrownBy(() -> MuscleGuess.rule(line, 12)).isInstanceOf(IllegalStateException.class)
                 .hasMessageStartingWith("Line 12 of /muscles.csv").hasMessageEndingWith(line);
     }

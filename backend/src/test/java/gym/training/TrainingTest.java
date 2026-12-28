@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class TrainingTest {
 
     @Test
-    void anEmptyLogHasAnswersToo() {
+    void constructor_emptyLog_hasAnswersToo() {
         Training training = training();
         assertThat(training.lifts().current()).isEmpty();
         assertThat(training.muscles().history(12).weeks()).isEmpty();

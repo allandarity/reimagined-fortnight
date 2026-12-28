@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 class WorkoutReviewsTest {
 
     @Test
-    void onlyTheLatestSessionOfAnExerciseGetsATarget() {
+    void review_exerciseInTwoWorkouts_onlyTheLatestGetsATarget() {
         StoredWorkout first = workout(MONDAY, entry("Squat (Barbell)", set(100, 5)));
         StoredWorkout second = workout(MONDAY.plusDays(2), entry("Squat (Barbell)", set(100, 6)));
         WorkoutReviews reviews = training(first, second).workouts();
@@ -25,7 +25,7 @@ class WorkoutReviewsTest {
     }
 
     @Test
-    void showsHowTheSameRoutineWentUpToThen() {
+    void review_routineDoneManyTimes_showsItsHistoryUpToThen() {
         List<StoredWorkout> workouts = IntStream.range(0, 14).mapToObj(day -> workout(day % 7 == 6 ? "Run" : "Legs",
                 MONDAY.plusDays(day), entry("Squat (Barbell)", set(100, 5)))).toList();
         WorkoutReviews reviews = training(workouts).workouts();
@@ -38,7 +38,7 @@ class WorkoutReviewsTest {
     }
 
     @Test
-    void anExerciseDoneTwiceInAWorkoutIsOneSession() {
+    void all_sameExerciseTwiceInAWorkout_countsAsOneSession() {
         Training training = training(workout(MONDAY, entry("Squat (Barbell)", set(100, 5)),
                 entry("Bench Press (Barbell)", set(80, 5)), entry("Squat (Barbell)", set(80, 10))));
         assertThat(training.lifts().all()).hasSize(2);
