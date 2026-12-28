@@ -468,12 +468,12 @@ class GymApiTest {
     }
 
     @Test
-    void createRoutine_withoutANameOrWithAnExerciseTwice_isRefused() throws Exception {
+    void createRoutine_withoutANameOrWithABadExercise_isRefused() throws Exception {
         String line = "{\"exerciseId\": \"%s\", \"sets\": 3}"
                 .formatted(JsonPath.<String>read(imported(FIRST), "$.newExercises[0].id"));
         String plan = "{\"name\": \"%s\", \"exercises\": [%s]}";
         for (String refused : List.of(plan.formatted("  ", line), plan.formatted("Push", line + "," + line),
-                plan.formatted("Push", ""))) {
+                plan.formatted("Push", ""), plan.formatted("Push", "null"))) {
             mvc.perform(signedIn(post("/api/v1/routines")).contentType(MediaType.APPLICATION_JSON).content(refused))
                     .andExpect(status().isBadRequest());
         }

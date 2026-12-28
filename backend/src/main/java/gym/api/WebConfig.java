@@ -1,7 +1,10 @@
 package gym.api;
 
+import com.fasterxml.jackson.annotation.Nulls;
 import java.time.DateTimeException;
 import java.time.LocalDate;
+import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.format.FormatterRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -9,6 +12,12 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 /** Refuses what the contract has no room for, and Spring would let through. */
 @Configuration
 class WebConfig implements WebMvcConfigurer {
+
+    /** The generated classes check what is in a list, but not that there is something. */
+    @Bean
+    JsonMapperBuilderCustomizer noNullsInLists() {
+        return mapper -> mapper.changeDefaultNullHandling(nulls -> nulls.withContentNulls(Nulls.FAIL));
+    }
 
     @Override
     public void addFormatters(FormatterRegistry registry) {
