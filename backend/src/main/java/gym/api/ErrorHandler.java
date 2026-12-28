@@ -16,6 +16,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 /** The web app shows the details to people as they are. Comes before the handler of Spring, which says less. */
 @RestControllerAdvice
@@ -50,6 +51,13 @@ class ErrorHandler {
     @ExceptionHandler
     ProblemDetail invalid(MethodArgumentTypeMismatchException e) {
         return invalid("Check the address: ", Stream.of("\"" + e.getValue() + "\" is no valid " + e.getName()));
+    }
+
+    /** The limit is in application.yaml. In front of the api, nginx says the same. */
+    @ExceptionHandler
+    ProblemDetail tooBig(MaxUploadSizeExceededException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONTENT_TOO_LARGE,
+                "This file is too big. It can be 20 MB at most.");
     }
 
     private static ProblemDetail invalid(String advice, Stream<String> reasons) {
