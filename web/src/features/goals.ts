@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import type { ExerciseSession, Goal } from '../api/generated'
+import type { Goal } from '../api/generated'
 import { getGoalsOptions } from '../api/generated/@tanstack/react-query.gen'
 import type { ChartGoal } from '../components/charts/goalMarks'
 import { daysBetween, formatDay, parseDay, toDay } from '../lib/dates'
@@ -69,23 +69,37 @@ const onGoalScale = (goal: Goal, kg: number) => (kg * goal.weightKg) / goal.targ
 export const formatAt = (goal: Goal, kg?: number | null) =>
   kg == null ? null : `${formatEstimate(onGoalScale(goal, kg))}${goal.reps ? ` × ${goal.reps}` : ''}`
 
-/** Kilos to go, and how far ahead of an even pace someone is, or behind it when that is negative. */
+/** Where someone would be today on a straight line from the first day to the last. */
+const evenPace = (goal: Goal, start: number) => start + (goal.targetKg - start) * timeShare(goal)
+
+/** As exact as it is shown, so the difference between two numbers on screen is what people get when they subtract them. */
+const tenth = (kg: number) => Math.round(kg * 10) / 10
+const shown = (goal: Goal, kg: number) => tenth(onGoalScale(goal, kg))
+
+/** This close to an even pace counts as on it. Less for a small goal, or half of the time could pass before anyone is behind. */
+const MARGIN_KG = 1
+const MARGIN_SHARE = 1 / 4
+
+/**
+ * Kilos to go, how far ahead of an even pace someone is, or behind it when that is negative, and how much of that is too little to
+ * matter.
+ */
 function distance(goal: Goal) {
   const { currentKg, targetKg } = goal
   const start = startOf(goal)
   if (start == null || currentKg == null) return null
   const direction = targetKg < start ? -1 : 1
-  const planned = start + (targetKg - start) * timeShare(goal)
   return {
     toGo: onGoalScale(goal, targetKg - currentKg) * direction,
-    ahead: onGoalScale(goal, currentKg - planned) * direction,
+    ahead: tenth(shown(goal, currentKg) - shown(goal, evenPace(goal, start))) * direction,
+    margin: tenth(Math.min(MARGIN_KG, Math.abs(onGoalScale(goal, targetKg - start)) * MARGIN_SHARE)),
   }
 }
 
-/** Less than this rounds to nothing. */
-const EVEN = 0.05
-
-export const isBehind = (goal: Goal) => !goal.reachedOn && !isReady(goal) && (distance(goal)?.ahead ?? 0) < -EVEN
+export function isBehind(goal: Goal) {
+  const far = distance(goal)
+  return !goal.reachedOn && !isReady(goal) && far != null && far.ahead < -far.margin
+}
 
 const DAYS_SHOWN = 60
 const DAYS_A_MONTH = 30.4
@@ -103,29 +117,42 @@ export function describeGoal(goal: Goal): { left: string; pace: string } {
   if (!far) return { left: goal.exercise ? 'No sets of 12 reps or fewer yet' : 'No weigh-ins yet', pace: by }
   if (isReady(goal)) return { left: 'Your numbers say you can', pace: by }
   const left = `${formatEstimate(Math.max(far.toGo, 0))} to go, ${by}`
-  if (goal.dueOn < today) return { left, pace: '' }
-  if (Math.abs(far.ahead) < EVEN) return { left, pace: 'right on pace' }
+  // On the first day everyone is right on it, which says nothing
+  if (goal.dueOn < today || goal.startsOn >= today) return { left, pace: '' }
+  if (far.ahead === 0) return { left, pace: 'right on pace' }
+  if (Math.abs(far.ahead) <= far.margin) return { left, pace: `on pace, give or take ${formatEstimate(far.margin)}` }
   return { left, pace: `${formatEstimate(Math.abs(far.ahead))} ${far.ahead > 0 ? 'ahead of' : 'behind'} pace` }
+}
+
+/** What the pace is based on. Null when there is none to speak of. */
+export function describePace(goal: Goal) {
+  const start = startOf(goal)
+  if (goal.reachedOn || start == null || goal.currentKg == null) return null
+  if (goal.startsOn >= toDay(new Date())) return 'Starts today, so there is no pace to go by yet.'
+  const now = `Now ${formatAt(goal, goal.currentKg)}.`
+  if (isReady(goal)) return `${now} It counts once you have lifted ${formatGoal(goal)}.`
+  const { pace } = describeGoal(goal)
+  return pace ? `${now} An even pace would be ${formatAt(goal, evenPace(goal, start))} today, so you are ${pace}.` : now
 }
 
 const time = (day: string) => parseDay(day).getTime()
 
-/** For a chart of estimated 1RM or body weight, where the goal and the line are on one scale. */
-export const onTrend = (goals: Goal[]): ChartGoal[] =>
-  goals.map((goal) => ({
-    from: time(goal.startsOn),
-    due: time(goal.dueOn),
-    start: startOf(goal) ?? goal.targetKg,
-    target: goal.targetKg,
-    label: formatGoal(goal),
-  }))
+const markAt = (goal: Goal, target: number): ChartGoal => ({
+  from: time(goal.startsOn),
+  due: time(goal.reachedOn ?? goal.dueOn),
+  target,
+  // The line is at the weight already, and more words would be on top of the numbers around it
+  label: goal.reachedOn ? 'Reached' : `${formatGoal(goal)} by ${formatDay(goal.dueOn)}`,
+  reached: !!goal.reachedOn,
+  below: !goal.exercise && goal.startKg != null && goal.targetKg < goal.startKg,
+})
+
+/** The one to work on now: due first and not reached yet. */
+export const nextOf = (goals: Goal[]) => goals.find((goal) => !goal.reachedOn)
+
+/** For a chart of estimated 1RM or body weight, where the goal and the line are on one scale. Pace is measured on that scale too. */
+export const onTrend = (goals: Goal[]) =>
+  goals.map((goal) => ({ ...markAt(goal, goal.targetKg), start: goal === nextOf(goals) ? startOf(goal) : null }))
 
 /** For a chart of the weight on the bar, whatever the reps. */
-export function onTheBar(goals: Goal[], sessions: ExerciseSession[]): ChartGoal[] {
-  const weights = sessions.flatMap(({ startedAt, topSet }) => (topSet?.weightKg ? [{ day: startedAt.slice(0, 10), kg: topSet.weightKg }] : []))
-  return onTrend(goals).map((mark, index) => {
-    const { startsOn, weightKg } = goals[index]!
-    const start = weights.findLast(({ day }) => day <= startsOn) ?? weights[0]
-    return { ...mark, start: start?.kg ?? weightKg, target: weightKg }
-  })
-}
+export const onTheBar = (goals: Goal[]) => goals.map((goal) => markAt(goal, goal.weightKg))

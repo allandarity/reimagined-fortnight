@@ -12,9 +12,6 @@ import { Cockpit, WithRail } from '../components/ui/Cockpit'
 import { OneOf } from '../components/ui/OneOf'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
-import { NextGoals } from '../features/GoalCards'
-import { useGoals } from '../features/goals'
-import { useGoalVersion } from '../features/GoalVersions'
 import { Improve, liftTips, muscleTips, NextWeekLink, useLifts, useMuscles } from '../features/Improve'
 import { LiftLink } from '../features/LiftLink'
 import { NextUp } from '../features/NextUp'
@@ -45,7 +42,7 @@ export function WeekPage({ week, onWeek }: Props) {
     placeholderData: keepPreviousData,
   })
   // On a phone all of this is above the numbers
-  const above = [useOwnWeights(), useLifts(), useMuscles(), useNextWeek(), useRoutines(), useGoals()]
+  const above = [useOwnWeights(), useLifts(), useMuscles(), useNextWeek(), useRoutines()]
   return (
     <QueryView query={report} waitFor={above}>
       {(data) => (data.firstWeek ? <Week report={data} onWeek={onWeek} /> : <NoTraining />)}
@@ -57,7 +54,6 @@ function Week({ report, onWeek }: { report: WeekReport; onWeek: (week: string) =
   const today = toDay(new Date())
   const inProgress = report.start <= today && today <= report.end
   const isLast = report.start >= (report.lastWeek ?? report.start)
-  const [version] = useGoalVersion()
   return (
     <>
       <PageHeader
@@ -91,7 +87,6 @@ function Week({ report, onWeek }: { report: WeekReport; onWeek: (week: string) =
           rail={
             <>
               <WeekTips />
-              {version === 'charts' && <NextGoals />}
               <NextUp />
             </>
           }

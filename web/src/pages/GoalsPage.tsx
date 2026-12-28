@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import type { Goal } from '../api/generated'
@@ -8,27 +7,22 @@ import { Cockpit, WithRail } from '../components/ui/Cockpit'
 import { EmptyState } from '../components/ui/Notice'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
-import { Stat, StatRow } from '../components/ui/Stat'
 import { GoalChart } from '../features/GoalChart'
 import { GoalDialog } from '../features/GoalDialog'
-import { firstOfEach, GoalBar, GoalBarLegend, goalName, GoalRing, GoalState, goalTips } from '../features/GoalParts'
-import { BODY_WEIGHT, describeGoal, formatAt, formatGoal, type Period, periods, subjectOf, useGoals } from '../features/goals'
-import { useGoalVersion } from '../features/GoalVersions'
+import { firstOfEach, GoalBar, goalName, GoalRing, goalTips } from '../features/GoalParts'
+import { describeGoal, describePace, formatAt, formatGoal, nextOf, subjectOf, useGoals } from '../features/goals'
 import { Improve, useLifts } from '../features/Improve'
 import { NextTargetLine } from '../features/NextTargetLine'
 import { useOwnWeights } from '../features/WeightDue'
-import { formatDay } from '../lib/dates'
-import { formatEstimate } from '../lib/format'
+import { formatDay, formatShortDay } from '../lib/dates'
 import { usePerson } from '../lib/person'
-import { useView } from '../lib/view'
 
 /** What to set or change, and nothing when no dialog is open. */
-type Editing = { goal?: Goal; subject?: string; period?: Period } | null
+type Editing = { goal?: Goal } | null
 
 export function GoalsPage() {
   const person = usePerson()
   const goals = useGoals()
-  const [version] = useGoalVersion()
   const [editing, setEditing] = useState<Editing>(null)
   const waitFor = [useLifts(), useOwnWeights()]
   const add = (
@@ -37,14 +31,6 @@ export function GoalsPage() {
     </Button>
   )
   if (person) return <EmptyState title="Goals are private">Friends can't see yours, and you can't see theirs.</EmptyState>
-  if (version === 'charts') {
-    return (
-      <EmptyState title="No page in this version">
-        Your goals are on <Link to="/" className="underline">Week</Link>, on the page of each exercise and on{' '}
-        <Link to="/body-weight" className="underline">Weight</Link>.
-      </EmptyState>
-    )
-  }
   return (
     <>
       <PageHeader title="Goals" note="What you want to lift or weigh in 3, 6 or 12 months. Only you can see them." actions={add} />
@@ -52,11 +38,9 @@ export function GoalsPage() {
         {(all) =>
           all.length === 0 ? (
             <EmptyState title="Where do you want to be in a year?" action={add}>
-              Pick a lift or your body weight, a number and 3, 6 or 12 months. Your charts then show how far you are and what an even
-              pace would be.
+              Pick a lift or your body weight, a number and 3, 6 or 12 months. Here you then see how far you are and what an even pace
+              would be, and your charts show the goal.
             </EmptyState>
-          ) : version === 'plan' ? (
-            <YearPlan goals={all} onEdit={setEditing} />
           ) : (
             <Board goals={all} onEdit={setEditing} />
           )
@@ -72,127 +56,99 @@ interface Props {
   onEdit: (editing: Editing) => void
 }
 
-function Tips({ goals }: { goals: Goal[] }) {
-  const lifts = useLifts().data ?? []
-  const weights = useOwnWeights().data
-  return <Improve title="What to do for your goals" tips={goalTips(firstOfEach(goals), lifts, weights?.weeklyChangeKg)} />
-}
-
-const TILES = 6
-
-/** A tile for each goal, the one that is due first in front. Behind it are its numbers, what to do next time and its chart. */
+/**
+ * A tile for each lift and for body weight, with the goal that is due first. Behind it are all of its goals, with what to do beside them.
+ * The chart is under both, as it needs the width.
+ */
 function Board({ goals, onEdit }: Props) {
   const lifts = useLifts().data ?? []
-  const shown = goals.toSorted((a, b) => Number(!!a.reachedOn) - Number(!!b.reachedOn) || a.dueOn.localeCompare(b.dueOn)).slice(0, TILES)
-  const targetOf = (goal: Goal) => lifts.find(({ exercise }) => exercise.id === goal.exercise?.id)?.nextTarget
+  const weights = useOwnWeights().data
+  const inOrder = goals.toSorted((a, b) => a.dueOn.localeCompare(b.dueOn))
+  const subjects = [...Map.groupBy(inOrder, subjectOf)]
+    .map(([subject, own]) => ({ subject, own, next: nextOf(own) ?? own.at(-1)! }))
+    .toSorted((a, b) => Number(!!a.next.reachedOn) - Number(!!b.next.reachedOn) || a.next.dueOn.localeCompare(b.next.dueOn))
   return (
-    <WithRail rail={<Tips goals={goals} />}>
-      <Cockpit
-        label="Your goals"
-        tiles={shown.map((goal) => ({
-          key: goal.id,
-          label: goalName(goal),
-          value: formatGoal(goal),
-          context: describeGoal(goal).left,
-          shape: <GoalRing goal={goal} />,
-          content: (
+    <Cockpit
+      label="Your goals"
+      tiles={subjects.map(({ subject, own, next }) => {
+        const target = lifts.find(({ exercise }) => exercise.id === subject)?.nextTarget
+        // The next target says it for the one on screen
+        const others = firstOfEach(goals).filter((goal) => !target || subjectOf(goal) !== subject)
+        const tips = goalTips(others, lifts, weights?.weeklyChangeKg)
+        return {
+          key: subject,
+          label: goalName(next),
+          value: formatGoal(next),
+          context: (
             <>
-              <Card
-                title={`${goalName(goal)}: ${formatGoal(goal)} in ${goal.months} months`}
-                help={
-                  goal.exercise
-                    ? `Started at and now are what the best of four sessions is worth for ${goal.reps} reps, whatever reps you did.`
-                    : 'Measured on the trend, as a single day swings with food and water.'
-                }
-                actions={
-                  <Button className="px-3 py-1" onClick={() => onEdit({ goal })}>
-                    Change
-                  </Button>
-                }
-              >
-                <StatRow>
-                  <Stat label="Started at" value={formatAt(goal, goal.startKg) ?? '–'} context={formatDay(goal.startsOn)} />
-                  <Stat label="Now" value={formatAt(goal, goal.currentKg) ?? '–'} context={describeGoal(goal).pace} />
-                  <Stat label="Goal" value={formatGoal(goal)} context={goal.exercise && `an estimated 1RM of ${formatEstimate(goal.targetKg)}`} />
-                  <Stat label="By" value={formatDay(goal.dueOn)} context={describeGoal(goal).left} />
-                </StatRow>
-              </Card>
-              {targetOf(goal) && !goal.reachedOn && <NextTargetLine target={targetOf(goal)!} />}
-              <GoalChart goal={goal} />
+              {describeGoal(next).left}
+              {own.slice(own.indexOf(next) + 1).map((goal) => (
+                <span key={goal.id} className="block">
+                  then {formatGoal(goal)} by {formatShortDay(goal.dueOn)}
+                </span>
+              ))}
             </>
           ),
-        }))}
-      />
-    </WithRail>
+          shape: <GoalRing goal={next} />,
+          content: (
+            <>
+              <WithRail
+                rail={
+                  <>
+                    {target && <NextTargetLine target={target} />}
+                    {tips.length > 0 && <Improve title={target ? 'Your other goals' : 'What to do for your goals'} tips={tips} />}
+                  </>
+                }
+              >
+                <Card
+                  title={goalName(next)}
+                  help={
+                    <>
+                      An even pace is a straight line from where you started to your goal, and the mark on the bar is where it would be
+                      today.{' '}
+                      {next.exercise
+                        ? 'Where you are is what the best of your last four sessions is worth for the reps of the goal, whatever reps you did.'
+                        : 'Where you are is the trend, as a single day swings with food and water.'}
+                    </>
+                  }
+                >
+                  <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(15rem,100%),1fr))] gap-x-8 gap-y-6">
+                    {own.map((goal) => (
+                      <GoalRow key={goal.id} goal={goal} onChange={() => onEdit({ goal })} />
+                    ))}
+                  </ul>
+                </Card>
+              </WithRail>
+              <GoalChart exercise={next.exercise?.id} />
+            </>
+          ),
+        }
+      })}
+    />
   )
 }
 
-/** A row for each lift and a column for each period, so the steps on the way to a year from now are next to each other. */
-function YearPlan({ goals, onEdit }: Props) {
-  const [view, pick] = useView()
-  const rows = [...Map.groupBy(goals, subjectOf)].toSorted(([a], [b]) => Number(a === BODY_WEIGHT) - Number(b === BODY_WEIGHT))
-  const [picked, ofPicked] = rows.find(([subject]) => subject === view) ?? rows[0]!
-  const columns = 'grid grid-cols-3 gap-2 md:grid-cols-[minmax(0,13rem)_repeat(3,minmax(0,1fr))]'
+function GoalRow({ goal, onChange }: { goal: Goal; onChange: () => void }) {
+  const started = formatAt(goal, goal.startKg)
   return (
-    <WithRail rail={<Tips goals={goals} />}>
-      <Card>
-        <div className={`${columns} text-sm text-muted max-md:hidden`}>
-          <span className="px-3">Now</span>
-          {periods.map(({ value, label }) => (
-            <span key={value} className="px-3">
-              {label}
-            </span>
-          ))}
-        </div>
-        <ul aria-label="Goals for the year" className="flex flex-col gap-2 max-md:gap-5">
-          {rows.map(([subject, own]) => (
-            <li key={subject} className={columns}>
-              <button
-                type="button"
-                aria-pressed={subject === picked}
-                onClick={() => pick(subject)}
-                className="flex min-w-0 flex-col justify-center rounded-lg px-3 py-2 text-left hover:bg-well aria-pressed:picked max-md:col-span-3"
-              >
-                <span className="font-medium">{goalName(own[0]!)}</span>
-                <span className="text-sm text-muted">
-                  {own[0]!.exercise && 'about '}
-                  {formatAt(own[0]!, own[0]!.currentKg) ?? 'nothing to go by yet'}
-                </span>
-              </button>
-              {periods.map(({ value, label }) => {
-                const goal = own.find(({ months }) => String(months) === value)
-                return goal ? (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-label={`${goalName(goal)} in ${label}: ${formatGoal(goal)}`}
-                    onClick={() => onEdit({ goal })}
-                    className="flex min-w-0 flex-col gap-2 rounded-lg bg-well px-2 py-2 text-left ring-line hover:ring-1 md:px-3"
-                  >
-                    <span className="text-xs text-muted md:hidden">{label}</span>
-                    <strong className="font-semibold tabular-nums max-md:text-xs">{formatGoal(goal)}</strong>
-                    <GoalBar goal={goal} />
-                    <GoalState goal={goal} tight />
-                  </button>
-                ) : (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-label={`Set a goal for ${goalName(own[0]!)} in ${label}`}
-                    onClick={() => onEdit({ subject, period: value })}
-                    className="flex min-h-20 items-center justify-center gap-1.5 rounded-lg border border-dashed border-line text-sm text-muted hover:border-muted hover:text-ink"
-                  >
-                    <Plus aria-hidden className="size-4" />
-                    <span className="md:hidden">{label}</span>
-                  </button>
-                )
-              })}
-            </li>
-          ))}
-        </ul>
-        <GoalBarLegend />
-      </Card>
-      <GoalChart key={picked} goal={ofPicked[0]!} />
-    </WithRail>
+    <li className="flex flex-col gap-2">
+      <div className="flex items-start justify-between gap-4">
+        <span className="flex flex-wrap items-baseline gap-x-2">
+          <strong className="text-xl font-semibold">{formatGoal(goal)}</strong>
+          <span className="text-sm text-muted">by {formatDay(goal.dueOn)}</span>
+        </span>
+        <Button className="px-3 py-1" onClick={onChange}>
+          Change <span className="sr-only">{formatGoal(goal)}</span>
+        </Button>
+      </div>
+      <GoalBar goal={goal} />
+      <div className="flex flex-col text-sm text-muted">
+        <span>
+          Started {started && `at ${started} `}on {formatDay(goal.startsOn)}
+        </span>
+        <span>{describeGoal(goal).left}</span>
+      </div>
+      <p className="text-sm empty:hidden">{describePace(goal)}</p>
+    </li>
   )
 }

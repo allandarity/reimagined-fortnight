@@ -21,7 +21,7 @@ themselves are in `backend/src/main/java/gym`, by topic.
 | Is more work paying off? | A map of strength against volume | Exercises |
 | Whose turn is it, and what is in it? | The routine done longest ago, with a target per exercise | Week, Routines |
 | How do I compare with a friend? | Both on one scale, and progress since the start of the period | Friends |
-| Will I get where I want to be? | A goal on the chart it is about, with how far ahead of an even pace or behind it | Goals, Exercise, Weight |
+| Will I get where I want to be? | How far ahead of an even pace or behind it, and on the chart where to be by when | Goals, Exercise, Weight |
 | Is my weight really changing? | Weigh-ins as dots behind a smoothed line, plus kg per week | Weight |
 | Do I look different, and what still needs work? | Two photos side by side, with weight and the sets a week in between | Photos |
 
@@ -225,7 +225,10 @@ last four sessions:
   their line pointed after three months, and 9% after six.
 - **What is a lot.** The dialog calls 8% a good step, as about one in four lifts gained that, and says so when it is more than the 18%
   that one in ten gained. The same for all three periods: the quarter hardly differs, and a year has too few moments to trust its 25%.
-- **An even pace is a judgement.** Nobody gets stronger in a straight line, but it is easy to understand and to check.
+- **An even pace is a judgement.** It is a straight line from where someone was on the first day to the goal on the last. Nobody gets
+  stronger like that, but it is easy to understand and to check. On the first day everyone is right on it, so nothing is said about pace.
+- **Within 1 kg is on pace**, or within a quarter of the way for a goal of less than 4 kg. This is a guess. One rep more is worth about 1 kg
+  on a lift of 35 kg and more on heavier ones, so a smaller difference says nothing. For a small goal 1 kg would be half of it.
 - **Measured by estimate, reached by a real set.** Otherwise only the sessions at that weight would count on the way. The estimate goes
   back to a weight for the reps of the goal, as that is what people set.
 - **A tip for a goal is the next target**, so the two never say something different.

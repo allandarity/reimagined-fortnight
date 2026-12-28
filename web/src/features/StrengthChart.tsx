@@ -7,7 +7,6 @@ import { Legend } from '../components/charts/parts'
 import { formatDay, parseDay } from '../lib/dates'
 import { formatEstimate, formatSets } from '../lib/format'
 import { onTrend, useGoalsFor } from './goals'
-import { useGoalLook } from './GoalVersions'
 
 function strengthPoints(detail: ExerciseDetail): (TrendPoint & { session: ExerciseSession })[] {
   const recordDays = new Set(
@@ -35,7 +34,6 @@ export function StrengthChart({ detail, sessions, actions }: Props) {
   const shown = new Set(sessions.map((session) => session.workoutId))
   const points = strengthPoints(detail).filter((point) => shown.has(point.session.workoutId))
   const goals = onTrend(useGoalsFor(detail.exercise.id))
-  const look = useGoalLook()
   return (
     <ChartCard
       title="Estimated 1RM"
@@ -43,7 +41,7 @@ export function StrengthChart({ detail, sessions, actions }: Props) {
       actions={actions}
       legend={
         <Legend
-          items={[...dotsAndTrendLegend('One session', 'Best of the last four', true), ...(goals.length > 0 ? [goalLegend(look)] : [])]}
+          items={[...dotsAndTrendLegend('One session', 'Best of the last four', true), ...goalLegend(goals)]}
         />
       }
       rows={points.toReversed()}
@@ -61,7 +59,6 @@ export function StrengthChart({ detail, sessions, actions }: Props) {
           trendLabel="Best of the last four"
           format={formatEstimate}
           goals={goals}
-          goalLook={look}
           details={({ session }) => [{ label: 'sets', value: formatSets(session.sets) }]}
         />
       ) : (

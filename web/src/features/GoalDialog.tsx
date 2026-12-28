@@ -15,7 +15,6 @@ import { formatEstimate, formatPercent, formatWeight, formatWeightChange } from 
 import { usePerson } from '../lib/person'
 import { changePercent, estimateOneRepMax } from '../lib/stats'
 import { BODY_WEIGHT, formatGoal, type Period, periods, subjectOf, useGoalsChanged, useGoalsFor } from './goals'
-import { useGoalVersion } from './GoalVersions'
 import { useLifts } from './Improve'
 import { useOwnWeights } from './WeightDue'
 
@@ -24,20 +23,18 @@ interface Props {
   subject?: string
   /** The one to change. */
   goal?: Goal
-  period?: Period
   onClose: () => void
 }
 
-/** On a chart, for the versions with a page for goals. Leads there once there is one. Not on a friend's pages. */
+/** On a chart. Leads to the goal once there is one. Not on a friend's pages. */
 export function GoalButton({ subject }: { subject: string }) {
   const person = usePerson()
-  const [version] = useGoalVersion()
   const goal = useGoalsFor(subject)[0]
   const [open, setOpen] = useState(false)
-  if (person || version === 'charts') return null
+  if (person) return null
   if (goal) {
     return (
-      <Link to="/goals" search={{ view: version === 'board' ? goal.id : subject }} className="text-sm font-medium hover:underline">
+      <Link to="/goals" search={{ view: subject }} className="text-sm font-medium hover:underline">
         See your goal
       </Link>
     )
@@ -53,7 +50,7 @@ export function GoalButton({ subject }: { subject: string }) {
   )
 }
 
-export function GoalDialog({ subject: fixed, goal, period = '3', onClose }: Props) {
+export function GoalDialog({ subject: fixed, goal, onClose }: Props) {
   const lifts = useLifts().data ?? []
   const weights = useOwnWeights().data?.entries ?? []
   const today = toDay(new Date())
@@ -65,7 +62,7 @@ export function GoalDialog({ subject: fixed, goal, period = '3', onClose }: Prop
   const now = (isLift ? lift?.currentE1rmKg : weights.at(-1)?.trendKg) ?? undefined
   const [typed, setDraft] = useState(goal && { weight: String(goal.weightKg), reps: String(goal.reps ?? '') })
   const draft = typed ?? suggest(lift)
-  const [months, setMonths] = useState<Period>(goal ? (String(goal.months) as Period) : period)
+  const [months, setMonths] = useState<Period>(goal ? (String(goal.months) as Period) : '3')
   const [startsOn, setStartsOn] = useState(goal?.startsOn ?? today)
   const changed = useGoalsChanged()
   const done = async () => {

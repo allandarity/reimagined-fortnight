@@ -17,11 +17,9 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { QueryView } from '../components/ui/QueryView'
 import { Stat, StatRow } from '../components/ui/Stat'
 import { Table } from '../components/ui/Table'
-import { GoalsHere } from '../features/GoalCards'
 import { GoalButton } from '../features/GoalDialog'
 import { firstOfEach, goalTips } from '../features/GoalParts'
 import { BODY_WEIGHT, useGoalsFor } from '../features/goals'
-import { useGoalVersion } from '../features/GoalVersions'
 import { Improve, type Tip, useLifts } from '../features/Improve'
 import { useWeightsChanged } from '../features/WeightDue'
 import { WeightChart } from '../features/WeightChart'
@@ -110,7 +108,6 @@ function Weights({ series, range, onRange }: { series: BodyWeightSeries; range: 
   const entries = withinRange(series.entries, (entry) => entry.date, range)
   const person = usePerson()
   const last = series.entries.at(-1)!
-  const [version] = useGoalVersion()
   return (
     <>
       <Card>
@@ -126,7 +123,6 @@ function Weights({ series, range, onRange }: { series: BodyWeightSeries; range: 
         </StatRow>
       </Card>
       <WeightTips series={series} />
-      {version === 'charts' && <GoalsHere subject={BODY_WEIGHT} />}
       <Choice label="Period" options={ranges} value={range} onChange={onRange} />
       <WeightChart entries={entries} actions={<GoalButton subject={BODY_WEIGHT} />} />
       {!person && <WeighIns entries={entries} />}

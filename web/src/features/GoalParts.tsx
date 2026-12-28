@@ -1,4 +1,3 @@
-import { Trophy } from 'lucide-react'
 import type { Goal, LiftStatus } from '../api/generated'
 import { formatShortDay } from '../lib/dates'
 import { formatTarget, formatWeightChange } from '../lib/format'
@@ -8,10 +7,10 @@ import { LiftLink } from './LiftLink'
 
 /** How much is done, with a tick where an even pace would be today. */
 export function GoalBar({ goal }: { goal: Goal }) {
-  const [done, time] = [doneShare(goal), timeShare(goal)]
+  const time = timeShare(goal)
   return (
     <span aria-hidden className="relative block h-2 w-full rounded-full bg-level/40">
-      <span className="absolute inset-y-0 left-0 rounded-full bg-accent" style={{ width: `${done * 100}%` }} />
+      <span className="absolute inset-y-0 left-0 rounded-full bg-accent" style={{ width: `${doneShare(goal) * 100}%` }} />
       {!goal.reachedOn && time > 0 && (
         <span
           className="absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-goal outline-2 outline-card"
@@ -21,17 +20,6 @@ export function GoalBar({ goal }: { goal: Goal }) {
     </span>
   )
 }
-
-export const GoalBarLegend = () => (
-  <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
-    <li className="inline-flex items-center gap-2">
-      <span aria-hidden className="inline-block h-2 w-4 rounded-full bg-accent" /> Done so far
-    </li>
-    <li className="inline-flex items-center gap-2">
-      <span aria-hidden className="inline-block h-3.5 w-0.5 rounded-full bg-goal" /> Where you would be at an even pace
-    </li>
-  </ul>
-)
 
 const RADIUS = 13
 const AROUND = 2 * Math.PI * RADIUS
@@ -56,18 +44,6 @@ export function GoalRing({ goal }: { goal: Goal }) {
       />
       {!goal.reachedOn && <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke="var(--ink)" strokeWidth={2} />}
     </svg>
-  )
-}
-
-/** The words that go with a bar. @param tight leaves out what is to go on a phone, for next to other goals */
-export function GoalState({ goal, tight = false }: { goal: Goal; tight?: boolean }) {
-  const { left, pace } = describeGoal(goal)
-  return (
-    <span className={`flex flex-wrap items-center gap-x-1.5 text-muted ${tight ? 'text-xs md:text-sm' : 'text-sm'}`}>
-      {goal.reachedOn && <Trophy aria-hidden className="size-4 text-gold" />}
-      <span className={tight && pace ? 'max-md:hidden' : ''}>{left}</span>
-      {pace && <span className={isBehind(goal) ? 'font-medium text-ink' : ''}>{pace}</span>}
-    </span>
   )
 }
 

@@ -1,7 +1,7 @@
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { formatMonthTick, monthTicks } from '../../lib/dates'
 import { formatCompact, formatDecimal } from '../../lib/format'
-import { type ChartGoal, endWithGoals, goalAt, type GoalLook, GoalMarks } from './goalMarks'
+import { type ChartGoal, endWithGoals, goalMargin, GoalMarks, goalRows } from './goalMarks'
 import { axisStyle, crosshair, gridStyle, TooltipBox } from './parts'
 
 export interface Series {
@@ -29,7 +29,6 @@ interface Props {
   dots?: boolean
   /** Only over time. */
   goals?: ChartGoal[]
-  goalLook?: GoalLook
 }
 
 /** One or more measurements over the same days. Put a legend beside it as soon as there are two. */
@@ -42,14 +41,13 @@ export function Lines({
   domain,
   dots = false,
   goals = [],
-  goalLook = 'path',
 }: Props) {
   const first = points[0]?.x
   const last = points.at(-1)?.x
-  const time = typeof first === 'number' && typeof last === 'number' ? { first, last: endWithGoals(goals, goalLook, first, last) } : null
+  const time = typeof first === 'number' && typeof last === 'number' ? { first, last: endWithGoals(goals, first, last) } : null
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <LineChart data={points} margin={{ top: goals.length > 0 ? 24 : 8, right: 8, bottom: 0, left: 0 }}>
+      <LineChart data={points} margin={{ top: goalMargin(goals), right: 8, bottom: 0, left: 0 }}>
         <CartesianGrid {...gridStyle} />
         <XAxis
           dataKey="x"
@@ -81,7 +79,6 @@ export function Lines({
           content={({ active, payload }) => {
             const point = payload?.[0]?.payload as LinePoint | undefined
             if (!active || !point) return null
-            const goal = typeof point.x === 'number' ? goalAt(goals, goalLook, point.x) : null
             return (
               <TooltipBox
                 title={point.title}
@@ -90,13 +87,13 @@ export function Lines({
                     const value = point.values[key]
                     return value == null ? [] : [{ label, value: format(value), color }]
                   }),
-                  ...(goal == null ? [] : [{ label: 'goal', value: format(goal), color: 'var(--goal)' }]),
+                  ...(typeof point.x === 'number' ? goalRows(goals, point.x, format) : []),
                 ]}
               />
             )
           }}
         />
-        {time && <GoalMarks goals={goals} look={goalLook} first={time.first} end={time.last} />}
+        {time && <GoalMarks goals={goals} first={time.first} end={time.last} />}
         {series.map(({ key, color, dashed }) => (
           <Line
             key={key}

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import type { BodyWeightSeries, Goal } from '../api/generated'
+import type { BodyWeightSeries } from '../api/generated'
 import { getExerciseOptions } from '../api/generated/@tanstack/react-query.gen'
 import { QueryView } from '../components/ui/QueryView'
 import { withinRange } from '../lib/dates'
@@ -7,9 +7,9 @@ import { StrengthChart } from './StrengthChart'
 import { useOwnWeights } from './WeightDue'
 import { WeightChart } from './WeightChart'
 
-/** The chart a goal belongs to, the same as on the page of the exercise or on Weight. */
-export function GoalChart({ goal }: { goal: Goal }) {
-  return goal.exercise ? <LiftGoal id={goal.exercise.id} /> : <WeightGoal />
+/** The chart the goals of a lift or of body weight belong to, the same as on the page of the exercise or on Weight. */
+export function GoalChart({ exercise }: { exercise?: string }) {
+  return exercise ? <LiftGoal id={exercise} /> : <WeightGoal />
 }
 
 function LiftGoal({ id }: { id: string }) {

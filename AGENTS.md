@@ -108,7 +108,7 @@ what is someone else's.
 | Photos due | A week after the last ones, or the photo day closest to that. No reminder before the first | `PhotoDiary` |
 | Weight due | Every day without a weigh-in. No reminder before the first | `WeightDue` in the web app |
 | Goal | A weight and reps, or a body weight, within 3, 6 or 12 months. Measured on estimated 1RM or the trend, reached only by a real set | `GoalProgress` |
-| Behind pace | Under the straight line from the first day of a goal to the last. Not a prediction | `goals.ts` in the web app |
+| Behind pace | Under the straight line from the first day of a goal to the last, by more than 1 kg or a quarter of a small goal. Not a prediction | `goals.ts` in the web app |
 | Next week | Usual days, routines in turn, a few sets moved to muscles that get too few | `WeekPlanner` |
 
 - "Recent" counts back from the last workout in the log, not from today. Old exports have to work as well.
@@ -137,12 +137,13 @@ Don't bring these back or undo them without asking:
 - **The menu says it in words when photos are due.** A dot was tried and nobody could tell what it meant.
 - **The colours are Volt or Plates**, as people choose in the account menu. Blue, green and violet tints of one dark design were
   rejected as not daring.
+- **Goals are a board**: a page with a tile for each lift, and all goals of that lift behind it. Two other versions are gone: only on the
+  pages of the lifts, and a year plan with a row for each lift.
+- **A goal on a chart starts on its first day** and goes on until it is due, with the side to get to filled in. A line across the whole
+  chart looked as if the goal had always been there. Only the one to work on now is drawn: all goals up to a year from now squeezed
+  what was lifted into a corner.
 
-Still open:
-
-- Whether to optimise for size or strength, as the app doesn't know the goal.
-- How goals look. Three versions are behind `useGoalVersion` (`web/src/features/GoalVersions.tsx`): on the charts, a board and a year
-  plan. Once one is picked, the other two go, with their `GoalLook`.
+Still open: whether to optimise for size or strength, as the app doesn't know the goal.
 
 ## How to work here
 

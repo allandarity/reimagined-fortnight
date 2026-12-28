@@ -18,7 +18,6 @@ import { usePerson } from '../lib/person'
 import { estimateOneRepMax, mean, sum } from '../lib/stats'
 import { AllOutCheck } from './AllOutCheck'
 import { onTheBar, useGoalsFor } from './goals'
-import { useGoalLook } from './GoalVersions'
 import { trainedWeeks } from './trainedWeeks'
 
 const day = (session: ExerciseSession) => session.startedAt.slice(0, 10)
@@ -47,8 +46,7 @@ export function LoadSection({ detail, sessions }: Props) {
   )
   const table = { rows: topSets.toReversed(), rowKey: (session: ExerciseSession) => session.workoutId, columns }
   const relative = useRelativeStrength(sessions)
-  const goals = onTheBar(useGoalsFor(detail.exercise.id), detail.sessions)
-  const look = useGoalLook()
+  const goals = onTheBar(useGoalsFor(detail.exercise.id))
   return (
     <OneOf
       label="Show"
@@ -61,7 +59,6 @@ export function LoadSection({ detail, sessions }: Props) {
               <ChartCard title="Weight of the top set" {...table}>
                 <Lines
                   goals={goals}
-                  goalLook={look}
                   series={[{ key: 'weight', label: 'top set', color: accent }]}
                   format={formatWeight}
                   points={topSets.map((session) => ({

@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Goal } from '../api/generated'
-import { goalAt } from '../components/charts/goalMarks'
+import { goalRows } from '../components/charts/goalMarks'
 import { squat } from '../test/fixtures'
-import { describeGoal, doneShare, formatAt, isBehind, isReady } from './goals'
+import { describeGoal, describePace, doneShare, formatAt, isBehind, isReady } from './goals'
 
 beforeEach(() => vi.useFakeTimers({ now: new Date(2026, 11, 30), toFake: ['Date'] }))
 afterEach(() => vi.useRealTimers())
@@ -31,16 +31,34 @@ it('has nothing done yet for a lift that was past the goal before and slipped', 
 })
 
 it('goes down for losing weight', () => {
-  const lose: Goal = { ...goal, exercise: undefined, reps: undefined, weightKg: 76, targetKg: 76, startKg: 80, currentKg: 77 }
-  expect(doneShare(lose)).toBe(0.75)
-  expect(describeGoal(lose).pace).toBe('1 kg ahead of pace')
+  const lose: Goal = { ...goal, exercise: undefined, reps: undefined, weightKg: 76, targetKg: 76, startKg: 80, currentKg: 76.5 }
+  expect(doneShare(lose)).toBe(0.875)
+  expect(describeGoal(lose).pace).toBe('1.5 kg ahead of pace')
 })
 
-it('draws a way through every goal, or a step for each', () => {
+it('says what the pace is based on, but not on the first day', () => {
+  expect(describePace(goal)).toBe('Now 92.5 kg × 6. An even pace would be 95 kg × 6 today, so you are 2.5 kg behind pace.')
+  expect(describePace({ ...goal, startsOn: '2026-12-30', dueOn: '2027-06-30', startKg: 111 })).toBe(
+    'Starts today, so there is no pace to go by yet.',
+  )
+})
+
+it('counts as on pace within a kilo, or within a quarter of a small goal', () => {
+  const close = { ...goal, currentKg: 113.04 }
+  expect(describePace(close)).toBe('Now 94.2 kg × 6. An even pace would be 95 kg × 6 today, so you are on pace, give or take 1 kg.')
+  expect(isBehind(close)).toBe(false)
+  // From 98 kg, so 99 kg is even and half a kilo is the margin
+  expect(isBehind({ ...goal, startKg: 117.6, currentKg: 118.2 })).toBe(false)
+  expect(isBehind({ ...goal, startKg: 117.6, currentKg: 117.96 })).toBe(true)
+})
+
+it('asks for nothing on a chart before the first day, and for the next goal once one is due', () => {
   const marks = [
-    { from: 0, due: 20, start: 100, target: 130, label: 'later' },
-    { from: 0, due: 10, start: 100, target: 110, label: 'first' },
+    { from: 10, due: 20, target: 110, label: 'first', start: 100 },
+    { from: 10, due: 30, target: 130, label: 'later' },
   ]
-  expect([5, 10, 15, 25].map((x) => goalAt(marks, 'path', x))).toEqual([105, 110, 120, null])
-  expect([5, 15].map((x) => goalAt(marks, 'steps', x))).toEqual([110, 130])
+  expect([5, 15, 25, 35].map((x) => goalRows(marks, x, String).map(({ value }) => value))).toEqual([[], ['110', '105'], ['130'], []])
+  // One that is still to start leaves the chart to the one before it
+  const future = Date.now() + 1000
+  expect(goalRows([{ ...marks[0]!, due: future }, { ...marks[1]!, due: 2 * future }], 1.5 * future, String)).toEqual([])
 })
