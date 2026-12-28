@@ -84,12 +84,14 @@ class HevyCsvParserTest {
                 + WORKOUT + "\"Curl\",,\"\",,\"normal\",20,12,,,\n"
                 + WORKOUT + "\"Curl\",,\"\",1,\"normal\",20,8.5,,,\n"
                 + WORKOUT.replace("21 Dec 2026, 10:15", "yesterday") + "\"Curl\",,\"\",0,\"normal\",20,12,,,\n"
+                + WORKOUT.replace("2026", "+20260") + "\"Curl\",,\"\",0,\"normal\",20,12,,,\n"
                 + endsFirst.replace("10:15", "10:30") + "\"Curl\",,\"\",0,\"normal\",20,12,,,\n"
                 + WORKOUT + "\"Curl\",,\"\",1,\"" + "x".repeat(50) + "\",20,12,,,\n");
         assertThat(export.rejectedRows()).extracting(RejectedRow::reason).containsExactly(
                 "set_index is empty",
                 "reps is not a whole number: 8.5",
                 "start_time is not a date like \"21 Dec 2026, 10:15\": yesterday",
+                "start_time is not a date like \"21 Dec 2026, 10:15\": 21 Dec +20260, 10:15",
                 "the workout ends before it starts",
                 "unknown set_type: " + "x".repeat(40) + "…");
         assertThat(export.workouts()).isEmpty();

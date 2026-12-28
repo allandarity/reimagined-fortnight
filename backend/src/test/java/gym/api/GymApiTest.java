@@ -295,6 +295,16 @@ class GymApiTest {
                 .andExpect(jsonPath("$.detail").value("Check the address: \"f3a1\" is no valid id."));
     }
 
+    /** Java takes such dates and the contract doesn't. */
+    @Test
+    void anyRequest_yearWithoutFourDigits_isRefused() throws Exception {
+        for (String date : List.of("0000-01-01", "-5000-01-01", "+10000-01-01", "+999999999-12-31")) {
+            mvc.perform(signedIn(put("/api/v1/body-weights/{date}", date)).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"weightKg\": 80}")).andExpect(status().isBadRequest());
+            mvc.perform(signedIn(get("/api/v1/progress/week").param("start", date))).andExpect(status().isBadRequest());
+        }
+    }
+
     @Test
     void getWorkout_ofSomeoneElse_isNotFound() throws Exception {
         String workout = JsonPath.read(imported(FIRST), "$.latestWorkoutId");
