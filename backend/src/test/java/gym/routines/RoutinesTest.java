@@ -77,6 +77,22 @@ class RoutinesTest {
     }
 
     @Test
+    void find_nameUsedOnce_isRecognisedByItsExercises() {
+        List<StoredWorkout> workouts = programme();
+        StoredWorkout once = session("Push, but tired", 18, PRESS, BENCH, FLY);
+        workouts.add(once);
+        List<Routine> routines = routines(workouts);
+        assertThat(routines).extracting(Routine::name).containsExactly("Push", "Legs");
+        assertThat(routines.getFirst().matched()).containsExactly(once.id());
+    }
+
+    @Test
+    void find_nameForAnythingAtAll_isNoRoutine() {
+        assertThat(routines(List.of(session("Gym", 0, BENCH, PRESS), session("Gym", 2, SQUAT, CURL),
+                session("Gym", 4, FLY, CALVES), session("Gym", 7, BENCH, CURL)))).isEmpty();
+    }
+
+    @Test
     void find_workoutsThatFitNowhereOrCameMonthsLater_areLeftAlone() {
         List<StoredWorkout> workouts = programme();
         workouts.add(session("Evening workout", 18, "Running", "Rowing Machine", "Plank"));

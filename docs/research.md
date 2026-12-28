@@ -202,6 +202,16 @@ routine done in the six weeks before, where an exercise that is always part of i
 186 named workouts of one person, leaving out the name, this gave an answer for 174 of them and was right for 97% of those.
 Below a score of 0.35 a workout stays without a routine. Someone else's log may do better or worse.
 
+A name that was used once or twice says as little as a default one, so those workouts are matched by their exercises too. With 52
+named workouts of the same person given a name of their own, 46 came back in the right routine, 1 in another and 5 in none.
+
+A name can also be used for anything, like "Gym". So the last six workouts with a name need to have something in common: two of them
+share a quarter of their exercises on average (0.25, where 1 is the same exercises every time). In that log the real routines never
+came below 0.28, and all workouts together under one name never above 0.24. That is a narrow gap in the log of one person.
+
+A typo that comes back three times still becomes a routine of its own. "Upper A" and "Upper B" differ as little as a name and its
+typo, and share too many exercises to tell by those.
+
 ## Comparing people
 
 Absolute weights mostly show who is bigger or has trained longer, so progress since the start of the period stands next to

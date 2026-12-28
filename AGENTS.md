@@ -109,7 +109,7 @@ what is someone else's.
 | Tip | A target that asks for more than the usual rep, or sets that next week's plan moves | `Improve.tsx` in the web app |
 | Spare reps | A set at RPE 10 had a rep left if a later set at that weight or more had as many reps | `SpareReps` |
 | Sets per muscle | Main muscle counts 1, assisting ones ½. 10–20 a week is the target | `MuscleSets`, `MuscleGroup` |
-| Routine | A name used 3 times. Default Hevy names are matched by their exercises | `RoutineFinder` |
+| Routine | A name used 3 times for workouts that are alike. All others are matched by their exercises | `RoutineFinder` |
 | Photos due | A week after the last ones, or the photo day closest to that. No reminder before the first | `PhotoDiary` |
 | Weight due | Every day without a weigh-in. No reminder before the first | `WeightDue` in the web app |
 | Step goal | Steps a day, from a day on. Each day is held against the goal of that time, and the first goal also goes for the days before it | `StepDiary` |

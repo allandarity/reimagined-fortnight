@@ -14,18 +14,21 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Finds the routines in a training log. People give the workouts of a programme the same name every time, so a name that
- * keeps coming back is a routine. Workouts that kept the name Hevy gave them are matched by their exercises: on a year of
- * named workouts, that found the right routine 97% of the time.
+ * keeps coming back is a routine, unless it is used for anything. Workouts with a name that says nothing, like the one Hevy
+ * gives them, are matched by their exercises: on a year of named workouts, that found the right routine 97% of the time.
  */
 final class RoutineFinder {
 
     private static final Pattern DEFAULT_NAME = Pattern.compile(
             "((early |late )?(morning|midday|afternoon|evening|night) )?workout\\W*", Pattern.CASE_INSENSITIVE);
     private static final int TIMES_TO_BE_A_ROUTINE = 3;
+    /** Workouts with one name have at least this much in common. Someone who calls all of them "Gym" stays below it. */
+    private static final double ALIKE = 0.25;
     /** Part of the plan when done at least half of the time. */
     private static final double PLANNED_SHARE = 0.5;
     /** Below this a workout has too little in common with any routine. */
@@ -58,13 +61,32 @@ final class RoutineFinder {
                         .named().add(stored);
             }
         }
-        drafts.values().removeIf(draft -> draft.saved() == null && !isLearnable(draft));
+        // A name used once, or for anything at all, says as little as the one that Hevy gives
+        drafts.values().stream().filter(draft -> !isRoutine(draft)).forEach(draft -> unnamed.addAll(draft.named()));
+        drafts.values().removeIf(draft -> !isRoutine(draft));
         unnamed.forEach(stored -> match(stored, drafts.values()));
         return drafts.values().stream().map(RoutineFinder::toRoutine).toList();
     }
 
     private static boolean isLearnable(Draft draft) {
-        return draft.named().size() >= TIMES_TO_BE_A_ROUTINE;
+        return draft.named().size() >= TIMES_TO_BE_A_ROUTINE && likeness(draft.named()) >= ALIKE;
+    }
+
+    private static boolean isRoutine(Draft draft) {
+        return draft.saved() != null || isLearnable(draft);
+    }
+
+    /** How much the last few have in common, two at a time: from 0 for nothing to 1 for the same exercises every time. */
+    private static double likeness(List<StoredWorkout> workouts) {
+        List<List<String>> recent = workouts.reversed().stream().limit(Routine.RECENT_WORKOUTS)
+                .map(stored -> stored.workout().exerciseNames()).toList();
+        return IntStream.range(0, recent.size()).boxed()
+                .flatMap(i -> recent.stream().skip(i + 1L).map(other -> likeness(recent.get(i), other)))
+                .mapToDouble(Double::doubleValue).average().orElse(1);
+    }
+
+    private static double likeness(List<String> exercises, List<String> others) {
+        return 2.0 * exercises.stream().filter(others::contains).count() / (exercises.size() + others.size());
     }
 
     private static boolean hasDefaultName(String title) {
