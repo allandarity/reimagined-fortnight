@@ -168,6 +168,7 @@ export const workoutReview: WorkoutReview = {
         previousDate: '2026-12-09',
       },
       records: [],
+      targetResult: { outcome: 'PARTLY', weightKg: 100, reps: [12, 13] },
       nextTarget: lifts[1]!.nextTarget,
     },
     {

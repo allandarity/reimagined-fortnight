@@ -7,6 +7,7 @@ import static gym.Shorthand.training;
 import static gym.Shorthand.workout;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import gym.lifts.TargetResult.Outcome;
 import gym.log.StoredWorkout;
 import gym.training.Training;
 import java.util.List;
@@ -22,6 +23,17 @@ class WorkoutReviewsTest {
         WorkoutReviews reviews = training(first, second).workouts();
         assertThat(reviews.review(first.id()).orElseThrow().exercises().getFirst().nextTarget()).isNull();
         assertThat(reviews.review(second.id()).orElseThrow().exercises().getFirst().nextTarget()).isNotNull();
+    }
+
+    @Test
+    void review_eachWorkout_holdsItAgainstTheTargetFromBeforeIt() {
+        StoredWorkout first = workout(MONDAY, entry("Squat (Barbell)", set(100, 9)));
+        StoredWorkout second = workout(MONDAY.plusDays(2), entry("Squat (Barbell)", set(100, 10)));
+        StoredWorkout third = workout(MONDAY.plusDays(4), entry("Squat (Barbell)", set(100, 10)));
+        WorkoutReviews reviews = training(first, second, third).workouts();
+        assertThat(List.of(first, second, third)).extracting(workout -> reviews.review(workout.id()).orElseThrow()
+                        .exercises().getFirst().targetResult()).extracting(result -> result == null ? null : result.outcome())
+                .containsExactly(null, Outcome.MET, Outcome.PARTLY);
     }
 
     @Test

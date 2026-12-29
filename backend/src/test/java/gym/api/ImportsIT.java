@@ -60,6 +60,9 @@ class ImportsIT extends IntegrationTest {
                 .andExpect(jsonPath("$.exercises[0].comparison.verdict").value("UP"))
                 .andExpect(jsonPath("$.exercises[0].comparison.changePercent").value(5.0))
                 .andExpect(jsonPath("$.exercises[0].records[*].kind", contains("BEST_E1RM", "MOST_REPS")))
+                .andExpect(jsonPath("$.exercises[0].targetResult.outcome").value("PARTLY"))
+                .andExpect(jsonPath("$.exercises[0].targetResult.reps", contains(10, 9)))
+                .andExpect(jsonPath("$.exercises[1].targetResult").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.exercises[0].nextTarget.reason").value("TOP_OF_RANGE"))
                 .andExpect(jsonPath("$.exercises[0].nextTarget.weightKg").value(82.5))
                 .andExpect(jsonPath("$.exercises[1].nextTarget").doesNotHaveJsonPath());

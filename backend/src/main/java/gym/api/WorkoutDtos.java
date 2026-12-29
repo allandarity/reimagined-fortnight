@@ -7,6 +7,7 @@ import static gym.api.LiftDtos.comparison;
 import static gym.api.LiftDtos.nextTarget;
 import static gym.api.LiftDtos.record;
 import static gym.api.LiftDtos.sets;
+import static gym.api.LiftDtos.targetResult;
 import static gym.api.RoutineDtos.routineRef;
 
 import gym.api.generated.model.MuscleSetsDto;
@@ -52,6 +53,7 @@ final class WorkoutDtos {
                 .sets(sets(reviewed.sets()))
                 .comparison(comparison(reviewed.comparison()))
                 .records(reviewed.records().stream().map(record -> record(reviewed.exercise(), record)).toList())
+                .targetResult(targetResult(reviewed.targetResult()))
                 .nextTarget(nextTarget(reviewed.nextTarget()));
     }
 }

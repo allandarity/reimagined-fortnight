@@ -5,11 +5,13 @@ import { formatDay } from '../lib/dates'
 import { describeRecord, doubtAbout, formatEstimate, formatSet, formatVolume } from '../lib/format'
 import { LiftLink } from './LiftLink'
 import { NextTargetLine } from './NextTargetLine'
+import { describeResult } from './targetResult'
 
 /** What was done, how it compares and what comes next. */
 export function ExerciseReview({ reviewed }: { reviewed: ReviewedExercise }) {
   const { exercise, comparison, sets, records, notes, nextTarget } = reviewed
   const comparable = comparison.topSet != null
+  const result = describeResult(reviewed)
   return (
     <Card title={<LiftLink exercise={exercise} />} actions={comparable && <VerdictBadge comparison={comparison} />}>
       {notes && <p className="text-sm whitespace-pre-line text-muted">{notes}</p>}
@@ -52,6 +54,7 @@ export function ExerciseReview({ reviewed }: { reviewed: ReviewedExercise }) {
           })}
         </ul>
       )}
+      {result && <p className="text-sm">{result}</p>}
       {comparison.previousDate && comparison.previousTopSet && (
         <p className="text-sm text-muted">
           Last time, {formatDay(comparison.previousDate)}: top set {formatSet(comparison.previousTopSet)}

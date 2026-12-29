@@ -1328,6 +1328,32 @@ components:
           items:
             type: integer
 
+    TargetOutcome:
+      type: string
+      description: |
+        MET - every set of the target was done, at that weight or more.
+        PARTLY - the weight was lifted, for fewer reps or sets.
+        LIGHTER - every set was lighter than the target.
+      enum: [MET, PARTLY, LIGHTER]
+
+    TargetResult:
+      type: object
+      description: |
+        The target as it was before a workout, held against what was done in it. Missing without a target, as on the first
+        time. It follows the rules of today, so it can differ from what was shown back then.
+      required: [outcome, weightKg, reps]
+      properties:
+        outcome:
+          $ref: '#/components/schemas/TargetOutcome'
+        weightKg:
+          type: number
+          format: double
+        reps:
+          type: array
+          description: Reps to aim for, one per set
+          items:
+            type: integer
+
     NextSetKind:
       type: string
       description: |
@@ -1651,6 +1677,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PersonalRecord'
+        targetResult:
+          $ref: '#/components/schemas/TargetResult'
         nextTarget:
           $ref: '#/components/schemas/NextTarget'
 

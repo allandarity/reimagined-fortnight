@@ -49,7 +49,7 @@ Tints of one dark design were tried first and were too much alike. They are not 
 | Exercises | Every lift by muscle. Nothing picked shows all muscles, a muscle shows its lifts, a lift shows everything its own page has | |
 | Routines | A list of routines and next week. The one you pick has a box for every set, coloured when it differs from last time, and its volume with this plan next to the last six times | |
 | Routine | The plan, lifts up, volume, sets, duration, how often | What to improve |
-| Workout | A list of its exercises. The whole workout has tiles for lifts up, volume, sets, effort, duration | |
+| Workout | A list of its exercises. The whole workout has tiles for lifts up, targets hit, volume, sets, effort, duration | |
 | Workouts | The list itself, lifts up per routine, volume, sets, time, the last year | |
 | Compare | Each number with your friend's under it, lifts in common | |
 | Goals | A tile for each lift and for body weight, with the goal that is due first. Behind it are all goals of that lift, and the chart under them has the whole width. There can be more than six, as this is the only place to change them | The next target of that lift, and other goals that are behind |

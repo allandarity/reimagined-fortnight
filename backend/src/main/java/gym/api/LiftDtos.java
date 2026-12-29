@@ -20,7 +20,9 @@ import gym.api.generated.model.PersonalRecordDto;
 import gym.api.generated.model.RecordKindDto;
 import gym.api.generated.model.RepBestDto;
 import gym.api.generated.model.SetTypeDto;
+import gym.api.generated.model.TargetOutcomeDto;
 import gym.api.generated.model.TargetReasonDto;
+import gym.api.generated.model.TargetResultDto;
 import gym.api.generated.model.TrendDto;
 import gym.api.generated.model.VerdictDto;
 import gym.exercises.Exercise;
@@ -34,6 +36,7 @@ import gym.lifts.PersonalRecord;
 import gym.lifts.Progress;
 import gym.lifts.Session;
 import gym.lifts.SpareReps;
+import gym.lifts.TargetResult;
 import gym.lifts.Trend;
 import gym.training.Training;
 import java.util.List;
@@ -111,6 +114,11 @@ final class LiftDtos {
                 rounded(target.weightKg()), target.reps(), repRange(target.range()), target.customRange(),
                 target.basedOn(), target.skippedLightDay(), target.lastSets().stream().map(Dtos::set).toList(),
                 target.repsSoFar());
+    }
+
+    static @Nullable TargetResultDto targetResult(@Nullable TargetResult result) {
+        return result == null ? null : new TargetResultDto(TargetOutcomeDto.fromValue(result.outcome().name()),
+                rounded(result.target().weightKg()), result.target().reps());
     }
 
     static NextSetDto nextSet(NextSet next) {
