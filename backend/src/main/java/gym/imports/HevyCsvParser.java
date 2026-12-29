@@ -14,7 +14,9 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoField;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -34,8 +36,12 @@ import org.springframework.stereotype.Component;
 class HevyCsvParser {
 
     private static final CSVFormat FORMAT = CSVFormat.DEFAULT.builder().setHeader().setSkipHeaderRecord(true).get();
-    /** Hevy writes English month names whatever the language of the app. */
-    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", Locale.ENGLISH);
+    /**
+     * Hevy writes English month names whatever the language of the app. The year has exactly four digits, as a pattern
+     * would also take years that the database can't store.
+     */
+    private static final DateTimeFormatter TIME = new DateTimeFormatterBuilder().appendPattern("d MMM ")
+            .appendValue(ChronoField.YEAR_OF_ERA, 4).appendPattern(", HH:mm").toFormatter(Locale.ENGLISH);
     private static final Set<String> REQUIRED =
             Set.of("title", "start_time", "end_time", "exercise_title", "set_index", "set_type", "reps");
     private static final double KG_PER_POUND = 0.45359237;

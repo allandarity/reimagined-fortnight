@@ -17,6 +17,8 @@ public record SavedRoutine(UUID id, String name, List<Routine.Planned> plan) {
     }
 
     public static SavedRoutine named(String name, List<Routine.Planned> plan) {
-        return new SavedRoutine(Routine.idFor(name), name.strip(), plan);
+        // Postgres can't store the null character, and an import leaves it out as well
+        String stored = name.replace("\0", "").strip();
+        return new SavedRoutine(Routine.idFor(stored), stored, plan);
     }
 }

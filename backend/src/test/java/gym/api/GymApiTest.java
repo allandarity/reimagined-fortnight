@@ -295,6 +295,16 @@ class GymApiTest {
                 .andExpect(jsonPath("$.detail").value("Check the address: \"f3a1\" is no valid id."));
     }
 
+    /** Java takes such dates and the contract doesn't. */
+    @Test
+    void anyRequest_yearWithoutFourDigits_isRefused() throws Exception {
+        for (String date : List.of("0000-01-01", "-5000-01-01", "+10000-01-01", "+999999999-12-31")) {
+            mvc.perform(signedIn(put("/api/v1/body-weights/{date}", date)).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"weightKg\": 80}")).andExpect(status().isBadRequest());
+            mvc.perform(signedIn(get("/api/v1/progress/week").param("start", date))).andExpect(status().isBadRequest());
+        }
+    }
+
     @Test
     void getWorkout_ofSomeoneElse_isNotFound() throws Exception {
         String workout = JsonPath.read(imported(FIRST), "$.latestWorkoutId");
@@ -431,6 +441,10 @@ class GymApiTest {
                 .andExpect(jsonPath("$.workouts", hasSize(2)));
         mvc.perform(signedIn(post("/api/v1/routines")).contentType(MediaType.APPLICATION_JSON)
                 .content(plan.formatted(exercise, 3))).andExpect(status().isBadRequest());
+        // As in an export, a character that can't be stored doesn't count
+        mvc.perform(signedIn(post("/api/v1/routines")).contentType(MediaType.APPLICATION_JSON)
+                        .content(plan.formatted(exercise, 3).replace("push", "Pu\\u0000sh"))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("You already have a routine called Push."));
 
         mvc.perform(signedIn(put("/api/v1/routines/{id}", id)).contentType(MediaType.APPLICATION_JSON)
                 .content(plan.formatted(exercise, 5))).andExpect(status().isNoContent());
@@ -458,12 +472,12 @@ class GymApiTest {
     }
 
     @Test
-    void createRoutine_withoutANameOrWithAnExerciseTwice_isRefused() throws Exception {
+    void createRoutine_withoutANameOrWithABadExercise_isRefused() throws Exception {
         String line = "{\"exerciseId\": \"%s\", \"sets\": 3}"
                 .formatted(JsonPath.<String>read(imported(FIRST), "$.newExercises[0].id"));
         String plan = "{\"name\": \"%s\", \"exercises\": [%s]}";
         for (String refused : List.of(plan.formatted("  ", line), plan.formatted("Push", line + "," + line),
-                plan.formatted("Push", ""))) {
+                plan.formatted("Push", ""), plan.formatted("Push", "null"))) {
             mvc.perform(signedIn(post("/api/v1/routines")).contentType(MediaType.APPLICATION_JSON).content(refused))
                     .andExpect(status().isBadRequest());
         }
