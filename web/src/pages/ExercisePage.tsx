@@ -11,6 +11,7 @@ import { QueryView } from '../components/ui/QueryView'
 import { SettingsButton } from '../features/ExerciseSettings'
 import { LiftNumbers } from '../features/LiftNumbers'
 import { NextTargetLine } from '../features/NextTargetLine'
+import { SizeOrStrength } from '../features/SizeOrStrength'
 import { type Range, ranges } from '../lib/dates'
 import { muscleName } from '../lib/format'
 import { usePerson } from '../lib/person'
@@ -51,7 +52,16 @@ function Lift({ detail, range, onRange }: { detail: ExerciseDetail } & Omit<Prop
           }
         />
       </div>
-      <WithRail rail={status?.nextTarget && <NextTargetLine target={status.nextTarget} />}>
+      <WithRail
+        rail={
+          status?.nextTarget && (
+            <>
+              <SizeOrStrength exercise={exercise} target={status.nextTarget} />
+              <NextTargetLine target={status.nextTarget} />
+            </>
+          )
+        }
+      >
         <LiftNumbers detail={detail} range={range} />
       </WithRail>
     </>

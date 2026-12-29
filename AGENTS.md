@@ -106,6 +106,7 @@ what is someone else's.
 | Estimated 1RM | Epley, no estimate above 12 reps, RPE left out on purpose | `OneRepMax` |
 | Trend | Best of the last 4 sessions against the best of the 4 before. Within 2.5% is holding, and it starts anew after a break of 6 weeks | `Progress` |
 | Next target | A rep more on one set until the best set is at the top of the range, then weight. Skips one light day | `DoubleProgression` |
+| Size, strength | Build up in 8–12 or in 5–8 reps. It is saved as the rep range of the exercise, so every target follows at once | `SizeOrStrength.tsx` in the web app |
 | Next sets | Every set for next time. The heaviest get the target, lighter and drop sets stay as they were. An extra one is like the last regular set, with a fifth fewer reps after failure and a tenth fewer after RPE 10 | `NextSets` |
 | Stuck | 3 sessions in a row no better than before at that weight, in best set and total reps. Then the next target is heavier too | `DoubleProgression` |
 | Tip | A target that asks for more than the usual rep, or sets that next week's plan moves | `Improve.tsx` in the web app |
@@ -157,8 +158,8 @@ Don't bring these back or undo them without asking:
 - **An extra set never asks for as many reps as the set to failure before it.**
 - **Friends see steps and goals, but not body weight.** To do: a setting for whether friends see your body weight. Until then it stays
   hidden.
-
-Still open: whether to optimise for size or strength, as the app doesn't know the goal.
+- **Size or strength is picked per exercise**, above its next target. Not one switch for everything, as heavy sets suit a squat better
+  than a lateral raise. Until someone picks, the range follows their recent sets.
 
 ## How to work here
 

@@ -71,7 +71,16 @@ what goes together and not what causes what:
   heavier (9 times), level when they stayed (41 times) and 2% lower when they went lighter (12 times). Some of that is the formula,
   which rates heavy sets a little higher.
 
-The range comes from the last five sessions (3–5, 5–8, 8–12 or 12–20), leaving out drop sets, or is set per exercise. After
+**Size or strength is the rep range**: 8–12 or 5–8. Hard sets of both build muscle, and heavier ones are better for strength (see
+above), so strength means more weight once a set gets 8 reps instead of 12. People pick it per exercise.
+
+- **Not 3–5 for strength.** From three sets of 80 kg × 10, 9, 8 that range asks for 82.5 kg × 5, 5, 5, which is far too easy, and
+  takes weeks to get heavy. 5–8 asks for 82.5 kg × 8, 8, 7.
+- **What it does to one export**: of 52 lifts with a target, 41 are at 8–12, 9 at 5–8 and 2 at 12–20 by themselves. Strength for all
+  of them changes 38 targets, 33 of those to more weight.
+- That 5–8 is heavy enough is a guess. Heavier than that is possible with a range of your own.
+
+Without a choice the range comes from the last five sessions (3–5, 5–8, 8–12 or 12–20), leaving out drop sets. After
 one light day (more than 10% under the usual) the target builds on the session before it. A second one in a row counts as
 the new normal.
 

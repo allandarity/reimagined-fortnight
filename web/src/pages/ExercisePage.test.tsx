@@ -32,6 +32,31 @@ const detail: ExerciseDetail = {
 const page = <ExercisePage id={squat.id} range="6m" onRange={() => {}} />
 const server = { [`GET /exercises/${squat.id}`]: () => detail }
 
+it('works out another target when someone picks strength', async () => {
+  const muscles = { primaryMuscle: 'QUADS', secondaryMuscles: ['GLUTES'] } as const
+  let target = { ...lifts[1]!.nextTarget!, repRange: { min: 8, max: 12 }, customRange: false }
+  const saved: unknown[] = []
+  renderPage(page, {
+    [`GET /exercises/${squat.id}`]: () => ({
+      ...detail,
+      exercise: { ...detail.exercise, ...muscles },
+      status: { ...lifts[1]!, nextTarget: target },
+    }),
+    [`PUT /exercises/${squat.id}`]: async (request) => {
+      saved.push(await request.json())
+      target = { ...target, weightKg: 107.5, reps: [8, 7], repRange: { min: 5, max: 8 }, customRange: true }
+    },
+  })
+  const size = await screen.findByRole('button', { name: 'Size, 8–12 reps' })
+  expect(size).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByText(/This follows your recent sets/)).toBeVisible()
+  await userEvent.click(screen.getByRole('button', { name: 'Strength, 5–8 reps' }))
+  expect(await screen.findByText('107.5 kg × 8, 7')).toBeVisible()
+  expect(saved).toEqual([{ ...muscles, repRange: { min: 5, max: 8 } }])
+  expect(size).toHaveAttribute('aria-pressed', 'false')
+  expect(screen.queryByText(/This follows your recent sets/)).not.toBeInTheDocument()
+})
+
 it('says how long ago the best was, with the year', async () => {
   const status = { ...lifts[1]!, bestE1rmKg: 140, bestE1rmDate: '2025-11-03', sessionsSinceBest: 23 }
   renderPage(page, { [`GET /exercises/${squat.id}`]: () => ({ ...detail, status }) })
