@@ -28,6 +28,12 @@ it('sets a goal, and says whether a day got there', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Save goal' }))
   expect(await screen.findByText('Your goal is 8,000 a day.')).toBeVisible()
 
+  const day = screen.getByLabelText('Day')
+  await userEvent.clear(day)
+  await userEvent.type(day, '0026-12-28')
+  expect(day).toBeInvalid()
+  await userEvent.clear(day)
+  await userEvent.type(day, today)
   const save = async (steps: string) => {
     await userEvent.type(screen.getByLabelText('Steps'), steps)
     await userEvent.click(screen.getByRole('button', { name: 'Save steps' }))

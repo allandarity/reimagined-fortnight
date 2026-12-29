@@ -8,7 +8,7 @@ import { Button } from '../components/ui/Button'
 import { Dialog } from '../components/ui/Dialog'
 import { Field, Input } from '../components/ui/Field'
 import { ErrorNotice } from '../components/ui/Notice'
-import { toDay } from '../lib/dates'
+import { EARLIEST_DAY, toDay } from '../lib/dates'
 import { formatWeight } from '../lib/format'
 import { type PhotoFiles, preparePhoto } from '../lib/photos'
 import { PhotoImage, poses } from './PhotoImage'
@@ -65,7 +65,14 @@ export function AddPhotos({ photos, onClose, onSaved }: Props) {
       <form onSubmit={submit} className="flex flex-col gap-5">
         <div className="flex flex-wrap gap-3">
           <Field label="Day">
-            <Input type="date" required max={today} value={date} onChange={(event) => setDate(event.target.value)} />
+            <Input
+              type="date"
+              required
+              min={EARLIEST_DAY}
+              max={today}
+              value={date}
+              onChange={(event) => setDate(event.target.value)}
+            />
           </Field>
           <Field label="Weight in kg">
             <Input

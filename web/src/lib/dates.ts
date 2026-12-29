@@ -11,6 +11,9 @@ export function toDay(date: Date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
+/** For fields that take a day. Without an earliest one, browsers accept a year typed as "26" as the year 26. */
+export const EARLIEST_DAY = '1900-01-01'
+
 export function addDays(day: string, days: number) {
   const date = parseDay(day)
   date.setDate(date.getDate() + days)
