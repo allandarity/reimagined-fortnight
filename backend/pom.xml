@@ -58,6 +58,8 @@
             <goals><goal>generate</goal></goals>
             <configuration>
               <inputSpec>${project.basedir}/../api/openapi.yaml</inputSpec>
+              <!-- Goes by the contract alone. After a change to the settings here, run mvn clean -->
+              <skipIfSpecIsUnchanged>true</skipIfSpecIsUnchanged>
               <generatorName>spring</generatorName>
               <apiPackage>gym.api.generated</apiPackage>
               <modelPackage>gym.api.generated.model</modelPackage>

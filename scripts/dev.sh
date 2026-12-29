@@ -36,7 +36,8 @@ recompile_on_change() {
     touch logs/.compiled
     [[ "$changed" != *openapi.yaml* ]] || npm --prefix web run --silent generate || true
     echo "$(date +%T) recompiling"
-    if mvn -q -f backend/pom.xml compile; then
+    # Maven is gone before thorough optimising by the JVM pays off, so without it this takes a third less time
+    if MAVEN_OPTS="${MAVEN_OPTS:-} -XX:TieredStopAtLevel=1 -XX:+UseSerialGC" mvn -q -f backend/pom.xml compile; then
       touch backend/target/classes/.compiled
     else
       echo "That didn't compile. The api keeps running as it was."
