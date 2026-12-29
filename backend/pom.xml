@@ -46,6 +46,8 @@
   <build>
     <plugins>
       <plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin>
+      <!-- Runs the tests that end in IT, which start the api and a database, after the quick ones -->
+      <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-failsafe-plugin</artifactId></plugin>
       <plugin>
         <!-- The controllers implement what this makes of the contract, so they can't drift from it -->
         <groupId>org.openapitools</groupId>

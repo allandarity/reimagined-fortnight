@@ -37,7 +37,7 @@ test: ## Run all tests, both sides at the same time
 	@$(MAKE) --no-print-directory -j2 --output-sync=target test-api test-web
 
 test-api: ## Run the Java tests, for which podman or docker has to be running
-	mvn -q -f backend/pom.xml test
+	mvn -q -f backend/pom.xml verify
 	@echo "Java tests passed"
 
 test-web: web/node_modules ## Type check and test the web app
