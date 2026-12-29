@@ -199,16 +199,21 @@ Stopping it leaves Postgres and Keycloak running. `make down` stops those too, a
 thirty seconds didn't finish in a minute. Run them in parts then, one after the other: `npx vitest run --shard=1/2 --maxWorkers=1`
 in `web`, then `2/2`. Don't run the api tests and a browser at the same time.
 
-Tests have their own shorthand: `Shorthand` writes down sets, sessions and whole logs, `GymApiTest` goes through the whole api
-as a new user each time, and `renderPage` with `web/src/test/fixtures.ts` renders a page against a fake server that fails on
-requests it doesn't know. `renderApp` opens the whole app at an address, for what has to do with the menu or a friend. Most of a
-page is behind a tile, so a test picks that tile first. `stories.test.tsx` draws every story once. A chart draws nothing in jsdom
-until `pretendSize` gives it a size.
+Java tests that end in `IT` go through the whole api, one class per topic. They extend `IntegrationTest`, so they share one
+running api and Postgres, and every test is a new user. It also holds every answer against the contract, so a value that is
+required there but missing fails the test. Most of them skip the web server, which is quicker. `WebServerIT` is for what
+depends on it. `SignInIT` and `FriendsIT` look up the addresses in the running api, so they check a new one without a change.
+`mvn verify` runs them, `mvn test` only the quick ones.
+
+Tests have their own shorthand: `Shorthand` writes down sets, sessions and whole logs, and `renderPage` with
+`web/src/test/fixtures.ts` renders a page against a fake server that fails on requests it doesn't know. `renderApp` opens the
+whole app at an address, for what has to do with the menu or a friend. Most of a page is behind a tile, so a test picks that
+tile first. `stories.test.tsx` draws every story once. A chart draws nothing in jsdom until `pretendSize` gives it a size.
 
 A Java test is named `method_whatHappens_expectedOutcome`, as in `nextTarget_repsStoppedMoving_addsWeight`:
 
 - The method is the one the test calls for its answer, or `constructor`.
-- In `GymApiTest` it is the `operationId` from the contract, or `anyRequest` for what goes for all of them.
+- In a class that ends in `IT` it is the `operationId` from the contract, or `anyRequest` for what goes for all of them.
 - Tests of the web app are sentences: `it('says when more sets hardly help')`.
 
 ### Looking at it in a browser
@@ -246,6 +251,6 @@ Playwright is not a dependency, so install it outside the repository (`npm i pla
   minutes. Photos are the exception: they are kept until they change, so invalidate only the one that did.
 - **A new parameter in an address** has to be in the `validateSearch` of its page in `router.tsx`, or it is dropped.
 - **Never commit** `.env` or an export. `*.csv` is ignored because it is someone's personal training data, except for
-  `muscles.csv`. `GymApiTest` has a few made-up rows in the same format.
+  `muscles.csv`. `IntegrationTest` has a few made-up rows in the same format.
 
 Keep this file true: when a rule, decision or command here changes, change it here in the same commit.
