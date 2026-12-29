@@ -244,6 +244,8 @@ Playwright is not a dependency, so install it outside the repository (`npm i pla
 - **Java 25 is required**, and the machine's default may be older. `make` picks the one from `.sdkmanrc`, a bare `mvn` doesn't.
 - **Never edit generated code**: `web/src/api/generated` and `backend/target`. The first is committed, so regenerate it
   together with the contract.
+- **The Java side is only generated again when `api/openapi.yaml` changes**, not when its settings in `pom.xml` do. Run
+  `mvn clean` after changing those.
 - **The client generator has its own TypeScript 6** in `web/codegen`, because it doesn't run on the TypeScript 7 of the app.
 - **`jsdom` is pinned to 31.2.0.** With 31.3.0, Vitest 5.1.2 can't read uploaded files.
 - **Flyway refuses an edited migration** that already ran. Add a new one.
