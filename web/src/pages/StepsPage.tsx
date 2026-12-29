@@ -21,7 +21,7 @@ import { Improve } from '../features/Improve'
 import { StepGoalDialog } from '../features/StepGoalDialog'
 import { averageOf, byWeek, byWeekday, countReached, lowestWeekday, stepTips, streakOf, useSteps, useStepsChanged, verdictOf } from '../features/steps'
 import { StepsInput, useStepsInput } from '../features/StepsForm'
-import { addDays, formatDay, formatShortDay, formatWeekday, toDay, weekStart } from '../lib/dates'
+import { addDays, EARLIEST_DAY, formatDay, formatShortDay, formatWeekday, toDay, weekStart } from '../lib/dates'
 import { formatSetChange, formatWhole, plural } from '../lib/format'
 import { usePerson } from '../lib/person'
 
@@ -79,7 +79,14 @@ function FillIn() {
           <StepsInput className="w-32" {...input} />
         </Field>
         <Field label="Day">
-          <Input type="date" required max={today} value={date} onChange={(event) => setDate(event.target.value)} />
+          <Input
+            type="date"
+            required
+            min={EARLIEST_DAY}
+            max={today}
+            value={date}
+            onChange={(event) => setDate(event.target.value)}
+          />
         </Field>
         <Button type="submit" look="primary" disabled={save.isPending} className="h-10">
           Save steps
