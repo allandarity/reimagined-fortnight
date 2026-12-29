@@ -356,6 +356,28 @@ export type NextTarget = {
 };
 
 /**
+ * MET - every set of the target was done, at that weight or more.
+ * PARTLY - the weight was lifted, for fewer reps or sets.
+ * LIGHTER - every set was lighter than the target.
+ *
+ */
+export type TargetOutcome = 'MET' | 'PARTLY' | 'LIGHTER';
+
+/**
+ * The target as it was before a workout, held against what was done in it. Missing without a target, as on the first
+ * time. It follows the rules of today, so it can differ from what was shown back then.
+ *
+ */
+export type TargetResult = {
+    outcome: TargetOutcome;
+    weightKg: number;
+    /**
+     * Reps to aim for, one per set
+     */
+    reps: Array<number>;
+};
+
+/**
  * TARGET - one of the heaviest sets, which the next target is about.
  * SAME - a lighter set or a drop set, as it was last time.
  * EXTRA - one more than last time, like the last regular set. When that one was all-out, this one has fewer reps.
@@ -541,6 +563,7 @@ export type ReviewedExercise = {
     sets: Array<LoggedSet>;
     comparison: Comparison;
     records: Array<PersonalRecord>;
+    targetResult?: TargetResult;
     nextTarget?: NextTarget;
 };
 

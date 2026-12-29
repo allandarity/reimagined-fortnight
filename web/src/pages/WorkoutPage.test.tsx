@@ -58,10 +58,29 @@ it('starts with the whole workout and goes on to one exercise', async () => {
   expect(onExercise).toHaveBeenCalledWith(press.id)
 })
 
+it('says which targets were hit', async () => {
+  const hit = { ...workoutReview.exercises[1]!, targetResult: { outcome: 'MET', weightKg: 47.5, reps: [8] } as const }
+  const lighter = {
+    ...workoutReview.exercises[1]!,
+    exercise: { ...press, id: '66666666-6666-4666-8666-666666666666', name: 'Bench Press (Barbell)' },
+    targetResult: { outcome: 'LIGHTER', weightKg: 52.5, reps: [6] } as const,
+  }
+  const review = { ...workoutReview, exercises: [workoutReview.exercises[0]!, hit, lighter] }
+  renderPage(page(), { ...server, [`GET /workouts/${workout.id}`]: () => review })
+  const tile = await screen.findByRole('tab', { name: /^Targets hit/ })
+  expect(tile).toHaveTextContent('1 of 3')
+  await userEvent.click(tile)
+  const rows = within(await screen.findByRole('table', { name: 'Target by target' })).getAllByRole('row')
+  expect(rows[1]).toHaveTextContent('100 kg × 12, 13100 kg × 12, 12No')
+  expect(rows[2]).toHaveTextContent('47.5 kg × 850 kg × 8Yes')
+  expect(rows[3]).toHaveTextContent('52.5 kg × 650 kg at mostNo')
+})
+
 it('shows an exercise next to the time before', async () => {
   renderPage(page(squat.id), server)
   expect(await screen.findByRole('heading', { name: 'Set by set' })).toBeVisible()
   expect(screen.getByText('102.5 kg × 11, 11')).toBeVisible()
+  expect(screen.getByText(/^Your target was/)).toHaveTextContent('Your target was 100 kg × 12, 13. You did 100 kg × 12, 12.')
   await userEvent.click(screen.getAllByRole('button', { name: 'Table' })[0]!)
   // The warm-up is not a set to compare
   expect(screen.getByRole('table', { name: 'Set by set' })).toHaveTextContent('1100 kg × 11100 kg × 12')

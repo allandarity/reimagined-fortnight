@@ -69,7 +69,7 @@ export function doubtAbout({ spareReps, expectedReps }: LoggedSet) {
   return expectedReps ? `${expectedReps} reps looked possible` : null
 }
 
-export const formatTarget = (target: NextTarget) => `${formatWeight(target.weightKg)}\u00a0×\u00a0${target.reps.join(',\u00a0')}`
+export const formatTarget = (target: Pick<NextTarget, 'weightKg' | 'reps'>) => `${formatWeight(target.weightKg)}\u00a0×\u00a0${target.reps.join(',\u00a0')}`
 
 const hints: Partial<Record<TargetReason, string>> = {
   TOP_OF_RANGE: 'more weight',

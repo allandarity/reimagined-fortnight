@@ -133,6 +133,17 @@ public final class Lift {
         return recordsByWorkout.getOrDefault(workoutId, List.of());
     }
 
+    /** Null the first time, and when there is no weight on either side to hold against the other. */
+    public @Nullable TargetResult targetResultIn(UUID workoutId) {
+        int place = places.get(workoutId);
+        Session session = sessions.get(place);
+        if (place == 0 || session.weightedSets().findAny().isEmpty()) {
+            return null;
+        }
+        NextTarget before = DoubleProgression.nextTarget(sessions.subList(0, place), exercise.customRepRange());
+        return before == null ? null : TargetResult.of(before, session);
+    }
+
     /** The target as it stood after this workout, or null if the exercise was trained again since. */
     public @Nullable NextTarget targetAfter(UUID workoutId) {
         return sessions.getLast().workoutId().equals(workoutId) ? nextTarget() : null;

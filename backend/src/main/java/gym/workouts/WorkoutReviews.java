@@ -64,7 +64,8 @@ public final class WorkoutReviews {
     private static ReviewedExercise review(Lift lift, UUID workoutId) {
         Session session = lift.sessionIn(workoutId);
         return new ReviewedExercise(lift.exercise(), session, lift.checkedSets(session),
-                lift.compareWithPrevious(workoutId), lift.recordsIn(workoutId), lift.targetAfter(workoutId));
+                lift.compareWithPrevious(workoutId), lift.recordsIn(workoutId), lift.targetResultIn(workoutId),
+                lift.targetAfter(workoutId));
     }
 
     private List<StoredWorkout> sameRoutineUpTo(StoredWorkout stored) {

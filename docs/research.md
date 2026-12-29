@@ -91,6 +91,25 @@ RPE 10. Otherwise it is like the last regular set.
 
 Whether an extra set should be a heavy or a light one is a guess.
 
+## Was the target hit?
+
+A workout shows the target from before it next to what was done. It is hit with every set at that weight or more, in any order.
+A heavier set for fewer reps is no hit, also when it is worth more.
+
+None of it is stored, so an older target follows the rules of today and can differ from what was on screen then.
+
+This is every target in the export, from the fourth session of each lift. The person hadn't seen any of them, so it is what to
+compare with once people go by their targets:
+
+| Target | Times | Hit | That weight, for fewer reps or sets | Less weight |
+| --- | --- | --- | --- | --- |
+| A rep more at the same weight | 891 | 19% | 43% | 38% |
+| More weight, at the top of the range | 640 | 16% | 27% | 56% |
+| A rep that was left | 126 | 37% | 46% | 17% |
+| More reps, as there is no more weight | 23 | 22% | 78% | 0% |
+| More weight, as the reps are stuck | 16 | 6% | 6% | 88% |
+| All of them, with one to go lighter | 1,697 | 19% | 38% | 43% |
+
 ## Estimated 1RM: useful for the trend, not as a promise
 
 - **Formula.** Epley, `weight × (1 + reps / 30)`. The common formulas do about equally well, and all get worse above roughly

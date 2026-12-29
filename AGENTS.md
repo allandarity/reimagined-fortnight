@@ -108,6 +108,7 @@ what is someone else's.
 | Next target | A rep more on one set until the best set is at the top of the range, then weight. Skips one light day | `DoubleProgression` |
 | Next sets | Every set for next time. The heaviest get the target, lighter and drop sets stay as they were. An extra one is like the last regular set, with a fifth fewer reps after failure and a tenth fewer after RPE 10 | `NextSets` |
 | Stuck | 3 sessions in a row no better than before at that weight, in best set and total reps. Then the next target is heavier too | `DoubleProgression` |
+| Target hit | Every set of the target from before a workout was done, at that weight or more. Worked out with the rules of today | `TargetResult` |
 | Tip | A target that asks for more than the usual rep, or sets that next week's plan moves | `Improve.tsx` in the web app |
 | Spare reps | A set at RPE 10 had a rep left if a later set at that weight or more had as many reps | `SpareReps` |
 | Sets per muscle | Main muscle counts 1, assisting ones ½. 10–20 a week is the target | `MuscleSets`, `MuscleGroup` |

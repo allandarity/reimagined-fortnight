@@ -4,9 +4,13 @@ import static gym.Shorthand.MONDAY;
 import static gym.Shorthand.lift;
 import static gym.Shorthand.session;
 import static gym.Shorthand.set;
+import static gym.Shorthand.warmUp;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
+import gym.lifts.TargetResult.Outcome;
+import gym.log.LoggedSet;
+import gym.log.SetType;
 import java.util.Arrays;
 import java.util.stream.DoubleStream;
 import java.util.stream.IntStream;
@@ -84,5 +88,43 @@ class LiftTest {
         assertThat(bests).hasSize(8);
         assertThat(bests.get(2)).isEqualTo(new RepBest(3, 100, MONDAY.minusDays(200), 80.0));
         assertThat(bests.get(7)).isEqualTo(new RepBest(8, 80, MONDAY, 80.0));
+    }
+
+    /** What came of the target after 100 kg for 10 and 8 reps, which is the same weight for 10 and 9. */
+    private static Outcome outcome(LoggedSet... done) {
+        Session after = session(MONDAY.plusDays(2), done);
+        return lift(session(set(100, 10), set(100, 8)), after).targetResultIn(after.workoutId()).outcome();
+    }
+
+    @Test
+    void targetResultIn_everySetAsAskedOrBetter_isMet() {
+        assertThat(outcome(set(100, 10), set(100, 9))).isEqualTo(Outcome.MET);
+        assertThat(outcome(set(100, 9), set(100, 10))).as("in another order").isEqualTo(Outcome.MET);
+        assertThat(outcome(set(80, 5), set(102.5, 10), set(100, 9), set(100, 6))).as("heavier, and more sets")
+                .isEqualTo(Outcome.MET);
+    }
+
+    @Test
+    void targetResultIn_fewerRepsOrSetsAtTheWeight_isPartly() {
+        assertThat(outcome(set(100, 10), set(100, 8))).isEqualTo(Outcome.PARTLY);
+        assertThat(outcome(set(100, 12))).as("one set of the two").isEqualTo(Outcome.PARTLY);
+        assertThat(outcome(set(100, 10), set(95, 9))).as("the second one lighter").isEqualTo(Outcome.PARTLY);
+    }
+
+    @Test
+    void targetResultIn_nothingAtTheWeight_isLighter() {
+        assertThat(outcome(warmUp(100, 1), set(97.5, 12), set(97.5, 12))).isEqualTo(Outcome.LIGHTER);
+    }
+
+    @Test
+    void targetResultIn_nothingToHoldAgainst_isNull() {
+        Session first = session(set(100, 10));
+        LoggedSet withoutWeight = new LoggedSet(SetType.NORMAL, null, 10, null, null, null);
+        Session second = session(MONDAY.plusDays(2), withoutWeight);
+        Session third = session(MONDAY.plusDays(4), set(100, 10));
+        Lift lift = lift(first, second, third);
+        assertThat(lift.targetResultIn(first.workoutId())).as("the first time").isNull();
+        assertThat(lift.targetResultIn(second.workoutId())).as("done without a weight").isNull();
+        assertThat(lift.targetResultIn(third.workoutId())).as("no weight to build on").isNull();
     }
 }

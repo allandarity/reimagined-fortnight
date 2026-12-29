@@ -1,4 +1,4 @@
-import type { WorkoutReview } from '../api/generated'
+import type { TargetOutcome, WorkoutReview } from '../api/generated'
 import { ChangeBars } from '../components/charts/ChangeBars'
 import { ChartCard } from '../components/charts/ChartCard'
 import { Lines } from '../components/charts/Lines'
@@ -7,12 +7,14 @@ import { rpeDomain } from '../components/charts/parts'
 import { UsualBars } from '../components/charts/UsualBars'
 import { Card } from '../components/ui/Card'
 import { Cockpit } from '../components/ui/Cockpit'
+import { Table } from '../components/ui/Table'
 import {
   doubtAbout,
   formatDecimal,
   formatDuration,
   formatPercent,
   formatSet,
+  formatTarget,
   formatVolume,
   formatVolumeChange,
   formatWhole,
@@ -21,6 +23,7 @@ import {
 } from '../lib/format'
 import { Improve, liftTips, useLifts } from './Improve'
 import { LiftLink } from './LiftLink'
+import { doneForTarget } from './targetResult'
 import { VolumeChange } from './VolumeAgainst'
 import { WorkoutChart, type WorkoutMeasure, workoutShape } from './WorkoutHistory'
 
@@ -34,6 +37,8 @@ export function WorkoutOverview({ review }: { review: WorkoutReview }) {
   const before = review.routineHistory.at(-2)
   const changed = exercises.filter(({ comparison }) => comparison.changePercent != null)
   const lifted = exercises.filter(({ comparison }) => comparison.volumeKg > 0)
+  const aimed = exercises.flatMap((reviewed) => (reviewed.targetResult ? [{ ...reviewed, target: reviewed.targetResult }] : []))
+  const ended = (outcome: TargetOutcome) => aimed.filter(({ target }) => target.outcome === outcome).length
   const rated = exercises.flatMap(({ exercise, sets }) =>
     sets.filter((set) => set.type !== 'WARMUP' && set.rpe != null).map((set) => ({ exercise, set })),
   )
@@ -68,6 +73,30 @@ export function WorkoutOverview({ review }: { review: WorkoutReview }) {
                 )}
                 {chart('lifts')}
               </>
+            ),
+          },
+          aimed.length > 0 && {
+            key: 'targets',
+            label: 'Targets hit',
+            value: `${ended('MET')} of ${aimed.length}`,
+            context: ended('LIGHTER') > 0 ? `${ended('LIGHTER')} done with less weight` : undefined,
+            content: (
+              <Card
+                title="Target by target"
+                help="The targets from before this workout. You hit one with every set at that weight or more, in any order. They follow the rules of today, so for an older workout they can differ from what you saw then."
+              >
+                <Table
+                  caption="Target by target"
+                  rows={aimed}
+                  rowKey={({ exercise }) => exercise.id}
+                  columns={[
+                    { header: 'Exercise', cell: ({ exercise }) => <LiftLink exercise={exercise} /> },
+                    { header: 'Target', cell: ({ target }) => formatTarget(target) },
+                    { header: 'You did', cell: doneForTarget },
+                    { header: 'Hit', cell: ({ target }) => (target.outcome === 'MET' ? 'Yes' : 'No') },
+                  ]}
+                />
+              </Card>
             ),
           },
           {
