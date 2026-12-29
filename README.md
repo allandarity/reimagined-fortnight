@@ -55,6 +55,8 @@ behind it are in `DoubleProgression` (the next target of a lift), `SpareReps` (w
 - **Weights are taken as logged.** Whether a dumbbell exercise is logged per hand or as a total doesn't matter, as long as it
   stays the same. Exports in pounds and miles are converted.
 - **Muscle groups are guessed from the exercise name.** Correct them, or set a rep range, with "Muscles and reps" on an exercise.
+- **Train each exercise for size or strength.** Pick one above its next target, and the targets follow: 8–12 reps for size, or 5–8
+  heavier ones for strength.
 - **Routines are learned from workout names** that come back at least three times. Workouts with a default Hevy name, such as
   "Morning workout", are matched by their exercises. Changing a routine fixes its plan, until you let it learn again.
 - **Friends see each other's training**: workouts, notes, steps and goals. Body weight stays private, also when it is a goal, and so do

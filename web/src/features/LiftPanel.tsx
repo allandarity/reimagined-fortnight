@@ -11,6 +11,7 @@ import { usePerson } from '../lib/person'
 import { SettingsButton } from './ExerciseSettings'
 import { LiftNumbers } from './LiftNumbers'
 import { NextTargetLine } from './NextTargetLine'
+import { SizeOrStrength } from './SizeOrStrength'
 
 interface Props {
   lift: LiftStatus
@@ -40,6 +41,7 @@ export function LiftPanel({ lift, range, onRange }: Props) {
           </>
         }
       />
+      {detail.data && <SizeOrStrength exercise={detail.data.exercise} target={nextTarget} />}
       {nextTarget && <NextTargetLine target={nextTarget} />}
       <QueryView query={detail}>{(all) => <LiftNumbers detail={all} range={range} />}</QueryView>
     </>
